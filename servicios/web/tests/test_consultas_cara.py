@@ -220,3 +220,53 @@ def test_api(monkeypatch):
     assert "Cara: feliz. Gestos, de 0 a 1: sonrisa 0,93;" in r["datos"]
     assert cliente.get("/api/interpretacion?ver=cara").json()["narracion"] == "Te ves feliz."
     assert cliente.get("/api/interpretacion?ver=otra").status_code == 400
+
+
+# --- Estados enseñados por el usuario -----------------------------------------
+
+
+def con_postura(nombre):
+    return TRES | {"postura": {"nombre": nombre, "distancia": 0.05, "radio": 0.16}}
+
+
+BURLA = rostro("burla") | {"aprendido": {"nombre": "burla", "distancia": 0.04, "radio": 0.09}}
+ESTADOS = ("burla", "cuernos", "enojado", "gafas de sol")
+
+
+def preguntar_con_estados(texto, cara, *manos):
+    momento = elegir_momento(vision(cara, *manos), None, ESTADOS)
+    return MotorReglas().responder(texto, momento)
+
+
+@pytest.mark.parametrize(
+    ("pregunta", "esperada"),
+    [
+        ("¿Estoy haciendo burla?", "Sí, reconozco «burla» en tu cara."),
+        ("¿Qué expresión tengo?", "Reconozco «burla», que me enseñaste. Motivo."),
+        ("¿Hago los cuernos?", "Sí, reconozco «cuernos» en tu mano derecha."),
+        ("¿Llevo gafas de sol?", "No, ahora no reconozco «gafas de sol»."),
+        ("¿Estoy enojado?", "No lo parece: reconozco «burla»"),
+        ("¿Quién soy? ¿Un burla?", "No sé responder a eso. No identifico"),
+    ],
+)
+def test_preguntas_sobre_lo_ensenado(pregunta, esperada):
+    assert preguntar_con_estados(pregunta, BURLA, con_postura("cuernos")).texto.startswith(esperada)
+
+
+def test_lo_ensenado_se_describe_y_se_narra():
+    datos = vision(BURLA, con_postura("cuernos"))
+    textos = [f.texto for f in interpretar(datos)]
+    assert "Reconozco «cuernos», que me enseñaste." in textos
+    assert textos[-1] == "Reconozco «burla», que me enseñaste."
+    assert narrar(datos["resultado"]) == (
+        "Tu mano derecha muestra «cuernos». Reconozco «burla», que me enseñaste."
+    )
+    assert resumir([con_postura("cuernos")], BURLA) == (
+        "Mano derecha: «cuernos», tres dedos extendidos (índice, medio y anular). Cara: burla."
+    )
+
+
+def test_cambiar_de_postura_aprendida_es_un_cambio():
+    antes = [([TRES], None), ([con_postura("cuernos")], None)]
+    r = elegir_momento(vision(None, con_postura("cuernos"), eventos=antes), None)
+    assert r.previas == [TRES]

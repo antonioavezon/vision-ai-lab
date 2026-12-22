@@ -5,7 +5,7 @@
 {% block scripts %}<script type="module" src="{% static 'panel/calibracion.js' %}"></script>{% endblock %}
 {% block contenido %}
 <h1 class="oculto">Calibración y evaluación</h1>
-<div class="paneles entrenamiento" data-tema-pagina="{{ tema }}">
+<div class="paneles lateral" data-tema-pagina="{{ tema }}">
   {% include "panel/partes/visor.html" %}
 
   <div class="panel zona-controles">
@@ -43,7 +43,7 @@
 
         <h4>Sesión guiada</h4>
         {% if tema == 'cara' %}
-        <p class="nota">Te pide siete expresiones, con una cuenta atrás. Tarda un minuto. Para «triste» y «enojado» conviene haber guardado antes tu cara seria, en la <a href="{% url 'entrenamiento' %}#cara-6">etapa 6</a>.</p>
+        <p class="nota">Te pide siete expresiones, con una cuenta atrás. Tarda un minuto. Para «triste» y «enojado» conviene haber guardado antes tu cara seria, en la <a href="{% url 'como_funciona' %}#cara-6">etapa 6</a>.</p>
         <div class="ajustes"><button type="button" class="principal" data-guiada="cara">Empezar</button></div>
         {% else %}
         <p class="nota">Te pide siete posturas por mano, con una cuenta atrás. Con ambas tarda unos dos minutos.</p>
@@ -136,6 +136,11 @@
       </div>
       <ul id="ejemplos" class="ejemplos"></ul>
     </section>
+
+    <div class="etapas-pie">
+      <a href="{% url 'como_funciona' %}#{% if tema == 'cara' %}cara-{% endif %}8">Anterior</a>
+      <a href="{% url 'como_funciona' %}#{% if tema == 'cara' %}cara-{% endif %}10">Siguiente</a>
+    </div>
   </div>
 </div>
 {% endblock %}

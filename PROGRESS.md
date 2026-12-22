@@ -25,6 +25,7 @@ local del autor; desde `fase-8` se publican con cada etapa.
 | Rostro y «¿Cómo me siento?» | Terminado; **falta medirlo con personas** (M32 a M35) |
 | Manos y cara por igual | Terminado; **falta validarlo con personas** (M36 a M40) |
 | Enojo y test de manejar | Terminado; **falta validarlo con personas** (M41 a M44) |
+| Entrenamiento con ejemplos propios | Terminado; **falta validarlo con personas** (M45 a M49) |
 
 ## Fase 0 · 22-12-2026
 
@@ -299,3 +300,16 @@ somnoliento, y «Test de manejar» con aviso hablado.
 integración. Resultados en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md), secciones 12 y 13.
 
 **Limitación:** nada de esto se ha medido todavía con una persona ante la cámara.
+
+## Entrenamiento con ejemplos propios · 22-12-2026
+
+**Hecho:** «Cómo funciona» y «Entrenamiento» dejan de repetirse; estados propios con captura, confirmación, corrección y borrado; clasificador que
+aprende en el equipo; etapa 10; cuenta atrás en las preguntas; «Acerca de» y márgenes.
+
+**Pruebas (`scripts/probar.sh --camara`):** 714 superadas: 305 de visión, 4 con la cámara real, 337 de web, 36 de navegador, 21 de voz, 8 de
+los scripts y 3 de integración. Resultados en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md), sección 14.
+
+**Segunda comprobación:** en un navegador, crear «burla», enseñarla, reconocerla, corregirla y preguntar por ella; 42 vistas sin desplazamiento
+horizontal, a 320, 390 y 768 píxeles.
+
+**Errores encontrados y corregidos:** los «rasgos que más pesan» salían todos iguales; y cancelar entre dos ejemplos de una sesión podía perderse.

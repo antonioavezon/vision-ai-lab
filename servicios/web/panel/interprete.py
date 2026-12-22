@@ -70,6 +70,16 @@ def _describir_dedos(mano: dict, prefijo: str) -> list[Frase]:
     return frases
 
 
+def postura(mano: dict) -> str | None:
+    """Nombre de la postura que enseñó el usuario, si la reconoce."""
+    return (mano.get("postura") or {}).get("nombre")
+
+
+def _decir_postura(mano: dict, inicio: str) -> list[Frase]:
+    nombre = postura(mano)
+    return [Frase(f"{inicio} «{nombre}», que me enseñaste.", CALCULO)] if nombre else []
+
+
 def _contar(mano: dict) -> int:
     return sum(datos["estado"] == "extendido" for datos in mano["dedos"].values())
 
@@ -102,11 +112,13 @@ def interpretar_manos(manos: list[dict]) -> list[Frase]:
             Frase(f"Se ha detectado una mano {mano['lado']}.", IA),
             *_describir_dedos(mano, ""),
             Frase(_concluir("El resultado indica", _contar(mano)), CALCULO),
+            *_decir_postura(mano, "Reconozco"),
         ]
 
     frases = [Frase(f"Se han detectado {_dos_manos(manos)}.", IA)]
     for i, mano in enumerate(manos):
         frases += _describir_dedos(mano, f"en {nombrar(manos, i)}, ")
+        frases += _decir_postura(mano, f"En {nombrar(manos, i)} reconozco")
     total = sum(map(_contar, manos))
     return [*frases, Frase(_concluir("Entre ambas suman", total), CALCULO)]
 
@@ -123,6 +135,13 @@ EXPRESIONES = {
     "ojos cerrados": "Tienes los ojos cerrados.",
     "serio": "Te ves serio.",
 }
+
+
+def decir_expresion(nombre: str) -> str:
+    """Las que enseñó el usuario no tienen frase propia."""
+    return EXPRESIONES.get(nombre) or f"Reconozco «{nombre}», que me enseñaste."
+
+
 GIRO_NOTABLE = 0.5  # unos 20°
 INCLINACION_NOTABLE = 10  # grados
 
@@ -144,7 +163,7 @@ def interpretar_rostro(rostro: dict | None) -> list[Frase]:
     frases = [Frase("Se ha detectado un rostro.", IA)]
     if cabeza := describir_cabeza(rostro):
         frases.append(Frase(f"Tienes la cabeza {cabeza}.", CALCULO))
-    frases.append(Frase(EXPRESIONES[rostro["expresion"]], CALCULO))
+    frases.append(Frase(decir_expresion(rostro["expresion"]), CALCULO))
     return frases
 
 
@@ -184,6 +203,8 @@ def resumir(manos: list[dict], rostro: dict | None = None) -> str:
             texto = f"{NUMEROS[len(dedos)]} dedos extendidos{cuales}"
         if dudosos:
             texto += f", {NUMEROS[dudosos] if dudosos > 1 else 'uno'} sin determinar"
+        if nombre := postura(mano):
+            texto = f"«{nombre}», {texto}"
         partes.append(f"Mano {mano['lado']}: {texto}.")
     if rostro is not None:
         partes.append(f"Cara: {rostro['expresion']}.")
@@ -208,6 +229,8 @@ def narrar_manos(manos: list[dict]) -> str:
             return f"He detectado una mano {mano['lado']}, pero no distingo sus dedos."
         preposicion = "sin" if _contar(mano) == 0 else "con"
         duda = ". Algún dedo no se distingue bien" if dudosos else ""
+        if nombre := postura(mano):
+            return f"Tu mano {mano['lado']} muestra «{nombre}»."
         return f"He detectado una mano {mano['lado']} {preposicion} {cantidad(mano)}{duda}."
     detalle = enumerar([f"en {nombrar(manos, i)}, {cantidad(m)}" for i, m in enumerate(manos)])
     return f"He detectado dos manos: {detalle}."
@@ -221,5 +244,5 @@ def narrar(resultado: dict, ver: str = "todo") -> str:
         if ver == "cara":
             return EXPRESIONES["no visible"]
         return narrar_manos(manos)
-    expresion = EXPRESIONES[rostro["expresion"]]
+    expresion = decir_expresion(rostro["expresion"])
     return f"{narrar_manos(manos)} {expresion}" if manos else expresion

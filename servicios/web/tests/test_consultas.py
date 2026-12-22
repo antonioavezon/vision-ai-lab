@@ -212,7 +212,7 @@ def test_resumen_para_el_historial():
 
 
 @pytest.fixture
-def cliente(monkeypatch):
+def cliente(monkeypatch, db):
     datos = vision(TRES, eventos=[evento(1), evento(2, TRES)])
     monkeypatch.setattr(vistas, "consultar_resultado", lambda: datos)
     return Client(headers={"host": "127.0.0.1"})

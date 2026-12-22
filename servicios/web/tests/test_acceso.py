@@ -31,7 +31,7 @@ def test_solo_direcciones_ip_o_localhost(host, permitido):
     assert equipo_permitido(host) is permitido
 
 
-@pytest.mark.parametrize("ruta", ["/", "/recorrido/", "/acerca/", "/api/estado", "/health"])
+@pytest.mark.parametrize("ruta", ["/", "/como-funciona/", "/acerca/", "/api/estado", "/health"])
 @pytest.mark.parametrize("clave", ["", "abcd-2345"])
 def test_desde_la_red_nada_es_visible_sin_clave(ruta, clave):
     with override_settings(CLAVE_ACCESO=clave):

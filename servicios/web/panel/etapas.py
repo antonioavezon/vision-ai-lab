@@ -1,6 +1,6 @@
 """Recorrido de una imagen, desde la cámara hasta la explicación en español.
 
-Las etapas 1, 2 y 8 son comunes. Las demás existen dos veces: para las manos y para la cara.
+Las etapas 1, 2, 8 y 10 son comunes. Las demás existen dos veces: para las manos y para la cara.
 Lo que se afirma sobre el entrenamiento de los modelos procede de las fichas que publica
 Google (docs/02, secciones 2 y 9).
 """
@@ -198,6 +198,20 @@ ETAPAS = (
         "Una descripción que se puede leer o escuchar.",
         "ambos",
     ),
+    Etapa(
+        10,
+        "Entrenamiento con tus ejemplos",
+        "Aprendizaje",
+        "Un clasificador pequeño aprende los estados que tú le enseñas.",
+        "Los ejemplos que confirmaste en «Entrenamiento» y lo que se mide en cada imagen.",
+        "Cada ejemplo se resume en una lista de rasgos: distancias entre dedos, o gestos, medidas "
+        "y color de la cara. Entrenar es calcular cuánto fiarse de cada rasgo: pierde peso "
+        "el que varía entre ejemplos de un mismo estado sin ayudar a distinguirlo de otro. Para reconocer, se mide "
+        "la distancia de lo que se ve a cada ejemplo. Si está bastante cerca de uno, y claramente "
+        "más que de los otros estados, se responde ese. Si no, deciden las reglas de la etapa 6.",
+        "El estado que enseñaste, o nada. Las redes de Google no cambian: esto se entrena encima "
+        "de ellas, en tu equipo.",
+    ),
 )
 TEMAS = ("manos", "cara")
 POR_TEMA = {t: tuple(e for e in ETAPAS if e.tema in (t, "ambos")) for t in TEMAS}
@@ -241,7 +255,9 @@ APRENDIZAJE = (
     Paso(
         "Usar",
         "El resultado es un archivo de números que ya no cambia. Aquí solo se consulta: tus imágenes no lo entrenan ni salen de tu equipo.",
-        "Lo que sí puedes ajustar son los límites que deciden si un dedo está doblado, en la etapa 9.",
-        "Lo que sí puedes ajustar son los límites de cada expresión, en la etapa 9, y guardar tu cara seria como referencia.",
+        "Encima puedes ajustar los límites de cada dedo, en la etapa 9, y enseñar posturas propias, "
+        "en la 10.",
+        "Encima puedes ajustar los límites de cada expresión, en la etapa 9, y enseñar estados "
+        "propios, en la 10.",
     ),
 )

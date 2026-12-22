@@ -6,7 +6,8 @@
 - No inventar resultados ni usar datos simulados en el modo operativo. Los datos sintéticos solo van en pruebas.
 - Pedir autorización antes de usar `sudo`, tocar servicios del sistema o guardar imágenes de la cámara.
 - No detener procesos ajenos al proyecto ni modificar modelos de otras carpetas.
-- No llamar «reentrenamiento» a un ajuste de umbrales.
+- No llamar «reentrenamiento» a un ajuste de umbrales. En «Entrenamiento» sí se entrena un clasificador, pero solo el del usuario: las redes de Google no cambian.
+- No guardar ningún ejemplo sin que el usuario lo vea y lo confirme.
 - No usar los ejemplos de evaluación para ajustar límites.
 - Las pruebas nunca deben escribir en `datos/`: contiene los ejemplos del usuario.
 - No enviar peticiones que borren o cambien datos a la aplicación del usuario: usar otra instancia, con `DATOS` en una carpeta temporal.
@@ -19,6 +20,7 @@
 
 - Interfaz, documentación y mensajes en español.
 - Solo `web` puede escuchar en la red, con `RED=si` y clave de acceso. `vision` y `voz`, siempre en `127.0.0.1`.
+- Márgenes de la aplicación: 2 cm a cada lado en el PC y 4 mm en el móvil (`--margen`).
 - En pantallas estrechas no debe haber desplazamiento horizontal (desde 320 px) y la cámara va arriba.
 - Un entorno virtual por servicio, con versiones exactas.
 - Instalar solo `opencv-contrib-python`; no mezclarlo con otras variantes de OpenCV.

@@ -1,0 +1,175 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block titulo %}Cómo funciona · Vision AI Lab{% endblock %}
+{% block clase %}ancho{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'panel/como_funciona.js' %}"></script>
+<script src="{% static 'panel/estado.js' %}" defer></script>{% endblock %}
+{% block contenido %}
+<div class="paneles lateral con-intro">
+  <header class="intro">
+    <div>
+      <h1>Cómo una máquina reconoce manos y caras</h1>
+      <p class="entrada">Cada imagen pasa por ocho etapas. Aquí puedes ver cada una por separado, con tu propia mano y con tu propia cara. La 9 mide cuánto acierta y la 10 explica cómo aprende de ti. Debajo se cuenta <a href="#t-aprendizaje">cómo aprendieron los modelos</a>.</p>
+    </div>
+    <section aria-labelledby="t-estado">
+      <h2 id="t-estado">Servicios</h2>
+      <ul class="servicios" id="servicios" data-url="{% url 'estado' %}">
+        <li data-servicio="web"><b>Interfaz</b><span>Páginas y consultas</span><output>Comprobando…</output></li>
+        <li data-servicio="vision"><b>Visión</b><span>Cámara y reconocimiento</span><output>Comprobando…</output></li>
+        <li data-servicio="voz"><b>Voz</b><span>Lectura en voz alta (opcional)</span><output>Comprobando…</output></li>
+      </ul>
+      <noscript><p>Activa JavaScript para ver el estado de los servicios.</p></noscript>
+    </section>
+  </header>
+
+  {% include "panel/partes/visor.html" %}
+
+  <div class="panel zona-controles">
+    {% include "panel/partes/controles.html" %}
+    <p id="aviso" class="aviso" role="alert" hidden></p>
+    <p id="nota-imagen" class="nota"></p>
+    <div class="ajustes" data-tema-de="manos"><div data-con-mano hidden>
+      <label>Mano <select id="puntos-mano"></select></label>
+    </div></div>
+  </div>
+
+  <div class="panel zona-resultado">
+    {% include "panel/partes/etapas_nav.html" %}
+
+    {% for etapa in etapas %}
+    <section class="etapa" id="etapa-{{ etapa.tema }}-{{ etapa.numero }}" data-numero="{{ etapa.numero }}" data-tema-etapa="{{ etapa.tema }}" aria-labelledby="t-etapa-{{ etapa.tema }}-{{ etapa.numero }}"{% if not forloop.first %} hidden{% endif %}>
+      <h2 id="t-etapa-{{ etapa.tema }}-{{ etapa.numero }}" tabindex="-1">{{ etapa.numero }}. {{ etapa.nombre }} <span class="origen" data-origen="{{ etapa.origen }}">{{ etapa.origen }}</span></h2>
+      <dl class="flujo">
+        <div><dt>Entra</dt><dd>{{ etapa.entra }}</dd></div>
+        <div><dt>Qué ocurre</dt><dd>{{ etapa.ocurre }}</dd></div>
+        <div><dt>Sale</dt><dd>{{ etapa.sale }}</dd></div>
+      </dl>
+
+      {% include "panel/partes/red.html" %}
+
+      <h3>Ahora mismo</h3>
+      {% if etapa.numero == 1 %}
+      <dl class="medidas">
+        <div><dt>Resolución</dt><dd id="e1-resolucion"></dd></div>
+        <div><dt>Formato</dt><dd id="e1-formato"></dd></div>
+        <div><dt>Tamaño de esta imagen</dt><dd id="e1-tamano"></dd></div>
+        <div><dt>Frecuencia de captura</dt><dd id="e1-fps"></dd></div>
+      </dl>
+      {% elif etapa.numero == 2 %}
+      <dl class="medidas">
+        <div><dt>Dimensiones de la matriz</dt><dd id="e2-matriz"></dd></div>
+        <div><dt>Aclarado por poca luz</dt><dd id="e2-ganancia"></dd></div>
+        <div><dt>Tamaño sin comprimir</dt><dd id="e2-tamano"></dd></div>
+        <div><dt>Tiempo en prepararla</dt><dd id="e2-tiempo"></dd></div>
+        <div><dt>Píxel central (rojo, verde, azul)</dt><dd id="e2-pixel"></dd></div>
+      </dl>
+      <div class="miniaturas">
+        <figure><canvas id="e2-rojo"></canvas><figcaption>Rojo</figcaption></figure>
+        <figure><canvas id="e2-verde"></canvas><figcaption>Verde</figcaption></figure>
+        <figure><canvas id="e2-azul"></canvas><figcaption>Azul</figcaption></figure>
+        <figure><canvas id="e2-cambiados"></canvas><figcaption>Si se confundiera el orden</figcaption></figure>
+        <figure><canvas id="e2-reducida" class="cuadrada"></canvas><figcaption>Reducida a 192 × 192</figcaption></figure>
+      </div>
+      <p class="nota">En las tres primeras, más claro significa más cantidad de ese color. La red que busca manos trabaja con la imagen reducida a 192 × 192; esa última reducción la hace el modelo por dentro, y aquí se reproduce de forma aproximada. La que busca la cara recibe un cuadrado de 128 × 128, que verás en su etapa 3.</p>
+      {% elif etapa.tema == 'cara' %}
+      <p data-sin-cara class="nota">Mira a la cámara para ver tu rostro aquí.</p>
+      <div{% if etapa.numero != 3 and etapa.numero != 7 %} data-con-cara hidden{% endif %}>
+        {% if etapa.numero == 3 %}
+        <p id="e3c-resultado" class="resultado"></p>
+        <div class="miniaturas una"><figure><canvas id="e3c-zona" class="cuadrada"></canvas><figcaption>Lo que recibe la red: un cuadrado de la imagen reducido a 128 × 128, sin espejar. Compara cuántos píxeles quedan para tu cara si te alejas.</figcaption></figure></div>
+        <p id="e3c-detalle" class="nota"></p>
+        {% elif etapa.numero == 4 %}
+        <div class="miniaturas una"><figure><canvas id="e4c-recorte" class="cuadrada"></canvas><figcaption>Tu cara a 256 × 256, con un margen, como la recibe la segunda red. El modelo además la endereza.</figcaption></figure></div>
+        {% include "panel/partes/cara_puntos.html" %}
+        {% elif etapa.numero == 5 %}
+        {% include "panel/partes/cara_gestos.html" %}
+        {% elif etapa.numero == 6 %}
+        <p id="e6c-resultado" class="resultado"></p>
+        <p id="e6c-motivo" class="nota"></p>
+        {% include "panel/partes/cara_reglas.html" %}
+        {% include "panel/partes/animo.html" %}
+        {% elif etapa.numero == 7 %}
+        {% include "panel/partes/cara_linea.html" %}
+        {% include "panel/partes/cara_ajuste.html" %}
+        {% endif %}
+      </div>
+      {% elif etapa.numero == 3 %}
+      <p id="e3-resultado" class="resultado"></p>
+      <ul id="e3-manos" class="lista"></ul>
+      <p class="nota">El modelo no entrega la región que usa por dentro. El recuadro se calcula después: es el menor rectángulo que contiene los puntos de la etapa 4, con un pequeño margen.</p>
+      {% elif etapa.numero == 4 %}
+      <p data-sin-mano class="nota">Muestra una mano a la cámara para ver sus puntos.</p>
+      <div data-con-mano hidden>
+        <div class="miniaturas una"><figure><canvas id="e4-recorte" class="cuadrada"></canvas><figcaption>La mano a 224 × 224, el tamaño con que trabaja la segunda red, sin espejar. El modelo además la endereza.</figcaption></figure></div>
+        <p id="e4-lado"></p>
+        {% include "panel/partes/puntos.html" %}
+      </div>
+      {% elif etapa.numero == 5 %}
+      <p data-sin-mano class="nota">Muestra una mano a la cámara para medirla.</p>
+      <div data-con-mano hidden>{% include "panel/partes/geometria.html" %}</div>
+      {% elif etapa.numero == 6 %}
+      <p data-sin-mano class="nota">Muestra una mano a la cámara para clasificar sus dedos.</p>
+      <div data-con-mano hidden>
+        <div id="e6-medidores" class="medidores"></div>
+        <p class="nota">La marca indica el valor de tu dedo. Dobla uno despacio y mira cómo cruza los límites.</p>
+        {% include "panel/partes/estados.html" %}
+      </div>
+      {% elif etapa.numero == 7 %}
+      {% include "panel/partes/linea.html" %}
+      {% include "panel/partes/ajustes_tiempo.html" %}
+      {% elif etapa.numero == 8 %}
+      <p id="e8-texto" class="resultado"></p>
+      {% include "panel/partes/voz.html" %}
+      <h3>De dónde sale cada frase</h3>
+      <ol id="e8-frases" class="pasos"></ol>
+      {% elif etapa.numero == 10 %}
+      <p id="e10-resultado" class="resultado"></p>
+      <h4>Distancia a cada estado que enseñaste</h4>
+      <ul id="e10-distancias" class="barras distancias"></ul>
+      <p class="nota">Cuanto más corta la barra, más se parece lo que se ve a uno de tus ejemplos. La raya es el límite: por debajo, se reconoce.</p>
+      <h4>Los rasgos que más distinguen tus estados</h4>
+      <ul id="e10-pesos" class="barras"></ul>
+      <p class="nota">Es lo que se aprendió. Hacen falta al menos dos estados para tener algo que distinguir, y cambia cada vez que añades un ejemplo.</p>
+      <p><a class="boton" href="{% url 'entrenamiento' %}">Enseñar un estado</a></p>
+      {% endif %}
+    </section>
+    {% endfor %}
+
+    <div class="etapas-pie">
+      <a id="etapa-anterior" href="#1">Anterior</a>
+      <a id="etapa-siguiente" href="#2">Siguiente</a>
+    </div>
+  </div>
+</div>
+
+<section class="aprendieron" aria-labelledby="t-aprendizaje">
+  <h2 id="t-aprendizaje">Cómo aprendieron los modelos</h2>
+  <p>Las redes neuronales de esta aplicación las entrenó Google y se usan sin cambios. Esto ocurrió antes, en cinco pasos.</p>
+  <ol class="aprendizaje">
+    {% for paso in pasos %}
+    <li>
+      <h3>{{ paso.nombre }}</h3>
+      <p>{{ paso.explicacion }}</p>
+      <dl>
+        <div><dt>Manos</dt><dd>{{ paso.manos }}</dd></div>
+        <div><dt>Cara</dt><dd>{{ paso.cara }}</dd></div>
+      </dl>
+    </li>
+    {% endfor %}
+  </ol>
+  <h3>Las cinco redes</h3>
+  <div class="tabla-ancha">
+    <table class="datos-mano redes">
+      <thead><tr><th>Red</th><th>Recibe</th><th>Entrega</th></tr></thead>
+      <tbody>
+        {% for etapa in etapas %}{% if etapa.red %}<tr><th scope="row">{{ etapa.red.nombre }}<br><small>{{ etapa.tema }}, etapa {{ etapa.numero }}</small></th><td>{{ etapa.red.recibe }}</td><td>{{ etapa.red.entrega }}</td></tr>{% endif %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="nota">Fuente: las fichas que publica Google de
+    <a href="https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Hand%20Tracking%20(Lite_Full)%20with%20Fairness%20Oct%202021.pdf">las manos</a>,
+    <a href="https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf">la detección del rostro</a>,
+    <a href="https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf">sus puntos</a> y
+    <a href="https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf">sus gestos</a>, en inglés.</p>
+</section>
+{% endblock %}

@@ -49,29 +49,43 @@ def test_la_camara_es_la_pantalla_principal():
     assert html.count('aria-current="page"') == 1
 
 
-def test_recorrido_con_las_etapas_de_ambos_y_como_se_entrenaron():
-    respuesta = cliente.get("/recorrido/")
+def test_como_funciona_reune_servicios_etapas_y_aprendizaje():
+    respuesta = cliente.get("/como-funciona/")
     html = respuesta.content.decode()
     assert respuesta.status_code == 200
     assert '<html lang="es">' in html
-    for clave in ("manos", "cara"):
-        assert html.count(f' de {clave}"') == 9  # ocho etapas y la calibración
+    assert 'id="servicios"' in html
     assert all(p.nombre in html for p in APRENDIZAJE)
     assert html.count("<br><small>") == 5  # las redes neuronales
+    assert html.count(">9</a>") == 2  # la calibración de cada tema
+
+
+@pytest.mark.parametrize(
+    ("antigua", "nueva"),
+    [
+        ("/recorrido/", "/como-funciona/"),
+        ("/entrenamiento/calibracion/", "/como-funciona/calibracion/manos/"),
+        ("/entrenamiento/calibracion/cara/", "/como-funciona/calibracion/cara/"),
+    ],
+)
+def test_las_direcciones_antiguas_siguen_sirviendo(antigua, nueva):
+    r = cliente.get(antigua)
+    assert (r.status_code, r["Location"]) == (302, nueva)
+    assert cliente.get(nueva).status_code == 200
 
 
 def test_las_manos_y_la_cara_tienen_las_mismas_etapas():
-    assert [e.numero for e in POR_TEMA["manos"]] == list(range(1, 9))
-    assert [e.numero for e in POR_TEMA["cara"]] == list(range(1, 9))
+    assert [e.numero for e in POR_TEMA["manos"]] == [*range(1, 9), 10]
+    assert [e.numero for e in POR_TEMA["cara"]] == [*range(1, 9), 10]
     for etapas in POR_TEMA.values():
         assert all(e.red for e in etapas if e.origen == "IA")
         assert not any(e.red for e in etapas if e.origen != "IA")
 
 
-def test_entrenamiento_solo_muestra_la_primera_etapa():
-    html = cliente.get("/entrenamiento/").content.decode()
+def test_como_funciona_solo_muestra_la_primera_etapa():
+    html = cliente.get("/como-funciona/").content.decode()
     secciones = re.findall(r'<section class="etapa"[^>]*>', html)
-    assert len(secciones) == 13  # tres comunes y cinco de cada tema
+    assert len(secciones) == 14  # cuatro comunes y cinco de cada tema
     assert [i for i, s in enumerate(secciones) if "hidden" not in s] == [0]
 
 
@@ -80,8 +94,10 @@ def test_entrenamiento_solo_muestra_la_primera_etapa():
     [
         "/",
         "/entrenamiento/",
-        "/entrenamiento/calibracion/",
-        "/entrenamiento/calibracion/cara/",
+        "/como-funciona/",
+        "/como-funciona/calibracion/manos/",
+        "/como-funciona/calibracion/cara/",
+        "/acerca/",
         "/consulta/",
         "/configurar/",
     ],
@@ -90,6 +106,21 @@ def test_ningun_identificador_se_repite(ruta):
     """Las páginas comparten bloques; un identificador repetido rompería la interfaz."""
     ids = re.findall(r'\bid="([^"]+)"', cliente.get(ruta).content.decode())
     assert len(ids) == len(set(ids))
+
+
+@pytest.mark.parametrize(
+    ("ruta", "menu"),
+    [
+        ("/", "Cámara"),
+        ("/como-funciona/", "Cómo funciona"),
+        ("/como-funciona/calibracion/cara/", "Cómo funciona"),
+        ("/entrenamiento/", "Entrenamiento"),
+        ("/acerca/", "Acerca de"),
+    ],
+)
+def test_el_menu_indica_la_seccion(ruta, menu):
+    html = cliente.get(ruta).content.decode()
+    assert re.findall(r'aria-current="page">([^<]+)<', html) == [menu]
 
 
 def test_acerca_de_presenta_al_autor():

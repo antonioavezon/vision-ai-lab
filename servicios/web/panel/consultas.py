@@ -12,7 +12,7 @@ página seguirá mostrando los datos originales junto a cada respuesta.
 import re
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Protocol
 
@@ -24,11 +24,13 @@ from .interprete import (
     IA,
     NUMEROS,
     SISTEMA,
+    decir_expresion,
     describir_cabeza,
     enumerar,
     interpretar_manos,
     interpretar_rostro,
     nombrar,
+    postura,
     resumir,
 )
 
@@ -49,6 +51,7 @@ class Momento:
     rostro: dict | None = None
     rostro_analizado: bool = False  # distingue «no hay rostro» de «no se buscó»
     rostro_previo: dict | None = None
+    estados: tuple[str, ...] = ()  # los que enseñó el usuario
 
     def describir(self) -> str:
         nombre = {
@@ -88,12 +91,19 @@ def decimal(valor: float) -> str:
 
 
 def _firma(resultado: dict) -> tuple:
-    manos = [(m["lado"], [d["estado"] for d in m["dedos"].values()]) for m in resultado["manos"]]
+    manos = [
+        (m["lado"], postura(m) or "", [d["estado"] for d in m["dedos"].values()])
+        for m in resultado["manos"]
+    ]
     return sorted(manos), (resultado.get("rostro") or {}).get("expresion")
 
 
-def elegir_momento(respuesta: dict, evento: int | None) -> Momento:
+def elegir_momento(respuesta: dict, evento: int | None, estados: tuple[str, ...] = ()) -> Momento:
     """«respuesta» es la de «vision» en /resultado; sin «evento», se usa la imagen actual."""
+    return replace(_elegir(respuesta, evento), estados=estados)
+
+
+def _elegir(respuesta: dict, evento: int | None) -> Momento:
     eventos = respuesta["eventos"]
     if evento is not None:
         for i, e in enumerate(eventos):
@@ -573,7 +583,7 @@ def _cara_vigilia(p: Pregunta, r: dict) -> Respuesta:
 
 def _cara_expresion(p: Pregunta, r: dict) -> Respuesta:
     pedida = _expresion_pedida(p)
-    texto = EXPRESIONES[r["expresion"]]
+    texto = decir_expresion(r["expresion"])
     if pedida and not p.negada:
         parecidas = {"feliz", "contento"}
         acierta = r["expresion"] == pedida or {r["expresion"], pedida} == parecidas
@@ -641,6 +651,20 @@ def responder_cara(p: Pregunta, m: Momento) -> Respuesta:
 PALABRAS_MANO = r"manos?|dedos?|punos?|palma"
 
 
+def responder_propio(nombre: str, p: Pregunta, m: Momento) -> Respuesta | None:
+    """¿Estoy haciendo burla? None si es una expresión corriente y la cara no la muestra."""
+    if m.manos is None:
+        return None
+    vistas = [mano["lado"] for mano in m.manos if postura(mano) == nombre]
+    if vistas:
+        return Respuesta(f"Sí, reconozco «{nombre}» en tu mano {vistas[0]}.", CALCULO)
+    if m.rostro and (m.rostro.get("aprendido") or {}).get("nombre") == nombre:
+        return Respuesta(f"Sí, reconozco «{nombre}» en tu cara.", CALCULO)
+    if nombre in EXPRESIONES or p.dedos or p.dice(PALABRAS_MANO):
+        return None  # «¿estoy enojado?» también tiene respuesta sin haberlo enseñado
+    return Respuesta(f"No, ahora no reconozco «{nombre}».", CALCULO)
+
+
 def _responder_cambios(p: Pregunta, m: Momento, solo_manos: bool) -> Respuesta:
     """«¿Qué cambió?», sin más, se refiere a las manos y a la cara."""
     if m.previas is None or solo_manos or not m.rostro_analizado:
@@ -670,6 +694,10 @@ class MotorReglas:
         p = comprender(pregunta)
         if p.dice(IDENTIDAD):
             return NO_IDENTIFICO
+        propios = (e for e in momento.estados if p.dice(re.escape(normalizar(e))))
+        respuesta = next((r for e in propios if (r := responder_propio(e, p, momento))), None)
+        if respuesta:
+            return respuesta
         if p.dice(FUERA_DE_ALCANCE):
             return NO_ENTENDIDA
         habla_de_manos = bool(p.dedos) or p.dice(PALABRAS_MANO)

@@ -8,7 +8,7 @@ import contextlib
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .interprete import EXPRESIONES
+from .interprete import EXPRESIONES, decir_expresion
 from .models import Preferencia
 from .preferencias import CARA_SERIA, guardar
 from .servicios import ErrorVision, leer_expresion
@@ -47,7 +47,7 @@ def animo(request):
     return JsonResponse(
         {
             "expresion": lectura["expresion"],
-            "texto": EXPRESIONES[lectura["expresion"]],
+            "texto": decir_expresion(lectura["expresion"]),
             "motivo": lectura["motivo"],
             "gestos": gestos,
         }
@@ -61,7 +61,7 @@ def cara_seria(request):
         Preferencia.objects.filter(clave=CARA_SERIA).delete()
         return _usar({"guardada": False})
     try:
-        lectura = leer_expresion(None)
+        lectura = leer_expresion(None, solo_reglas=True)
     except ErrorVision as error:
         return _error(error)
     respuesta = EXPRESIONES[lectura["expresion"]]

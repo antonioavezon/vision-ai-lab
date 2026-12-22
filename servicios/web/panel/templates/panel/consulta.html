@@ -5,14 +5,14 @@
 {% block scripts %}<script type="module" src="{% static 'panel/consulta.js' %}"></script>{% endblock %}
 {% block contenido %}
 <h1 class="oculto">Consulta</h1>
-<div class="paneles entrenamiento">
+<div class="paneles lateral">
   {% include "panel/partes/visor.html" %}
 
   <div class="panel zona-controles">
     {% include "panel/partes/controles.html" %}
     {% include "panel/partes/animo.html" %}
     <p id="aviso" class="aviso" role="alert" hidden></p>
-    <p class="nota">Pulsa «Pausar» para congelar la imagen y preguntar por ella.</p>
+    <p class="nota">Al preguntar hay una cuenta atrás, para que te dé tiempo a colocarte. Cámbiala en «Tiempo para prepararte». También puedes pulsar «Pausar» y preguntar por la imagen congelada, sin espera.</p>
   </div>
 
   <div class="panel zona-resultado">
@@ -21,7 +21,7 @@
       <label for="momento">Sobre</label>
       <select id="momento"><option value="">La imagen actual</option></select>
       <label for="pregunta">Pregunta</label>
-      <input id="pregunta" maxlength="200" required autocomplete="off" enterkeyhint="send" placeholder="¿Cuántos dedos tengo extendidos?">
+      <input id="pregunta" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="¿Cuántos dedos tengo extendidos?">
       <button class="principal" id="enviar">Preguntar</button>
     </form>
 

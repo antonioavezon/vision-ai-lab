@@ -87,3 +87,8 @@ Objetivo de rendimiento: 30 FPS a 720p. Conseguido: 30 FPS con 24 a 45 ms de ret
 | M42 | Test de manejar: parpadear normal un minuto | Ningún aviso | Pendiente |
 | M43 | Test de manejar: cerrar los ojos dos segundos, diez veces, con y sin gafas | Diez avisos, cada uno antes de un segundo | Pendiente |
 | M44 | Test de manejar: mirar el teclado y agachar la cabeza | Anotar si avisa y cuándo | Pendiente |
+| M45 | Entrenamiento: enseñar «serio» y «burla» con la lengua fuera, tres veces cada uno | Reconoce ambos en «Cámara»; anotar aciertos y fallos en diez intentos | Pendiente |
+| M46 | Enseñar una postura propia con una mano y mostrarla con la otra | La reconoce con ambas | Pendiente |
+| M47 | Enseñar «enojado» con tu cara y repetir M41 | Anotar cuánto mejora | Pendiente |
+| M48 | Preguntar «¿Cuántas manos detectas?» estando solo y mostrar las dos | La cuenta atrás da tiempo; responde dos | Pendiente |
+| M49 | Al día siguiente, comprobar los estados enseñados con otra luz y otra ropa | Anotar si siguen reconociéndose | Pendiente |

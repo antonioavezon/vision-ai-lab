@@ -13,9 +13,12 @@ Aplicación web **local** para aprender, paso a paso, cómo una inteligencia art
 | Qué localiza | Hasta dos manos, con 21 puntos cada una | Un rostro, con 478 puntos |
 | Qué mide | Ángulos, distancias y rectitud de cada dedo | 52 gestos y ocho proporciones |
 | Qué responde | Qué dedos están extendidos o doblados, y hacia dónde apuntan | La expresión: feliz, serio, triste, sorprendido… |
-| Cómo se aprende | Ocho etapas en vivo, y cómo se entrenó cada red | Lo mismo |
+| Cómo se aprende | Diez etapas, casi todas en vivo, y cómo se entrenó cada red | Lo mismo |
+| Qué le puedes enseñar | Posturas propias, como «cuernos» | Estados propios, como «burla» |
 | Cómo se comprueba | Tus ejemplos, métricas y límites ajustables | Lo mismo |
 | Qué se le puede preguntar | «¿Cuántos dedos tengo extendidos?» | «¿Estoy sonriendo?», «¿Cómo me siento?» |
+
+En **Entrenamiento** creas un estado, lo capturas, confirmas si está bien y la aplicación aprende de él, en tu equipo.
 
 Todo se puede leer en voz alta, con seis voces en español. Incluye un **test de manejar** de demostración: si cierras los ojos demasiado tiempo, dice
 «No te duermas». No es un dispositivo de seguridad y no debe usarse conduciendo.

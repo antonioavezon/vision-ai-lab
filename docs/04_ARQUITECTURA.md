@@ -83,6 +83,8 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `analisis/anatomia_rostro.py` | Nombre de los puntos del rostro, rasgos y malla |
 | `analisis/geometria_rostro.py` | Proporciones de ojos, boca y cejas, e inclinación; sin IA |
 | `analisis/seguimiento_rostro.py` | Estabilizar la expresión con la mediana de cada gesto |
+| `analisis/apariencia.py` | Color y textura de la cara que el modelo no mide: lengua, dientes y arrugas |
+| `analisis/aprendizaje.py` | Entrenar y usar el clasificador con los ejemplos del usuario |
 | `analisis/vigilia.py` | Ojos cerrados, parpadeos y PERCLOS del último minuto |
 | `analisis/modo_rostro.py` | Encender el análisis del rostro solo mientras se pide |
 | `analisis/expresion.py` | Nombrar la expresión a partir de los gestos; reglas y límites, sin IA |
@@ -113,12 +115,14 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `panel/models.py` | Ejemplos y configuraciones, en SQLite |
 | `panel/evaluacion.py` | Métricas: funciones puras, sin base de datos ni red |
 | `panel/calibracion.py` | Guardar, comparar y exportar; vale para manos y cara |
+| `panel/aprendizaje.py` | Estados enseñados: guardar ejemplos confirmados, corregir y olvidar |
 | `panel/temas.py` | Lo que distingue a las manos de la cara: qué se guarda, cómo se evalúa y qué límites tienen |
 | `panel/evaluacion_cara.py` | Métricas de las expresiones y matriz de confusión |
 | `panel/acceso.py`, `panel/puente.py` | Clave de acceso y retransmisión del WebSocket |
 | `panel/servicios.py` | Hablar con `vision` y `voz` |
 | `static/panel/visor.js` | Imagen en vivo, conexión y botones, comunes a todas las páginas |
-| `static/panel/camara.js`, `entrenamiento.js` | Lo propio de cada página |
+| `static/panel/camara.js`, `como_funciona.js`, `entrenar.js` | Lo propio de cada página |
+| `static/panel/temporizador.js` | Cuenta atrás antes de responder o capturar |
 | `static/panel/cara.js`, `linea_cara.js` | Paneles de la cara; los de la mano están en `estados.js`, `geometria.js`, `medidores.js`, `puntos.js` y `linea.js` |
 | `static/panel/manejo.js`, `alarma.js` | «Test de manejar»: la pantalla y, aparte, cuándo debe sonar |
 | `static/panel/tema_manos.js`, `tema_cara.js` | Lo propio de cada tema en la calibración |
@@ -173,6 +177,20 @@ Si ese modelo falla, se desactiva solo y las manos se siguen reconociendo.
 | Estabilización | Votación del estado de cada dedo, 0,2 s | Mediana de cada gesto, 0,8 s: un parpadeo suele durar de 0,1 a 0,5 |
 | Se guarda de un ejemplo | 21 puntos | Once gestos y el giro; ningún punto |
 
+**Cómo aprende de los ejemplos.** `web` guarda los ejemplos y `vision` entrena con todos cada vez que cambia algo; tarda milisegundos.
+
+```mermaid
+flowchart LR
+    C["Capturar<br/>1 segundo"] --> R{"¿Está ok?"}
+    R -- "Sí" --> G["Guardar medidas<br/>nunca la imagen"] --> E["Entrenar<br/>peso de cada rasgo"]
+    R -- "No" --> X["Descartar o corregir"]
+    E --> V["En vivo: distancia<br/>al ejemplo más parecido"]
+    V -- "cerca" --> A["Estado aprendido"]
+    V -- "lejos o dudoso" --> L["Reglas de siempre"]
+```
+
+Lo aprendido manda sobre las reglas, pero no las sustituye: `expresion_reglas` conserva lo que habrían dicho.
+
 **Nunca se acumula retraso.** Un hilo lee la cámara y otro analiza. Entre ambos hay un buzón donde solo cabe el último fotograma: si
 el análisis va lento, se salta imágenes. El navegador confirma cada imagen dibujada y solo entonces
 recibe otra, siempre la más reciente. Esa confirmación sirve además para medir el retardo real.
@@ -223,6 +241,8 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 | `GET /estado` | vision | Cámara, FPS, recursos, protección y modelo |
 | `WS /ws` | vision, a través de `web` | Video, estado y órdenes; protocolo en `canal.py` |
 | `POST /clasificar`, `/clasificar_rostros` | vision | Reclasifican ejemplos guardados con los límites que se indiquen |
+| `PUT /aprendizaje` | vision | Entrena con todos los ejemplos de un tema y prueba cada uno sin haberlo visto |
+| `/api/<tema>/estados`, `/muestras`, `/contraejemplos` | web | Lo que enseña el usuario |
 | `PUT /rostro` | vision | Límites de la cara y cara seria |
 | `/api/manos/…`, `/api/cara/…` | web | Ejemplos, métricas, configuraciones, comparación y exportación de cada tema |
 | `PUT /umbrales`, `/limite`, `/imagen` | vision | Límites de clasificación, de temperatura y ajustes de imagen |

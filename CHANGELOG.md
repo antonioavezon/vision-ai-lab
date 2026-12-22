@@ -31,6 +31,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Detección del rostro y botón «¿Cómo me siento?», que describe la expresión y la lee en voz alta. Solo se analiza cuando se pide.
 - La cara tiene las mismas etapas, demostraciones, calibración y preguntas que las manos.
 - Explicación de cómo se entrenó cada red neuronal, según las fichas de Google.
+- «Entrenamiento»: enseñar estados propios de la cara o las manos, confirmar cada captura y corregir los fallos.
+- Cuenta atrás en todas las preguntas y en «¿Cómo me siento?».
+- «Cómo funciona» reúne las etapas, los servicios y cómo aprendieron los modelos.
+- «Acerca de» ampliado, con el texto justificado, y márgenes de 2 cm en el PC y 4 mm en el móvil.
 - «Test de manejar»: vigila los ojos y dice «No te duermas» si se cierran demasiado tiempo. Pregunta «¿Estoy despierto?».
 - «Enojado» exige el ceño fruncido junto con los dientes o la boca abierta, para no confundirlo con la alegría.
 - Responde también a medio lado, hasta unos 45°, y distingue «Te veo de lado» de «No puedo verte».

@@ -44,9 +44,16 @@ class Registro:
         # Sin el identificador: perder y recuperar la misma mano no es un cambio.
         firma = (
             tuple(
-                sorted((m.seguimiento.lado, tuple(m.seguimiento.estados.values())) for m in manos)
+                sorted(
+                    (
+                        m.seguimiento.lado,
+                        tuple(m.seguimiento.estados.values()),
+                        m.seguimiento.aprendido.nombre if m.seguimiento.aprendido else "",
+                    )
+                    for m in manos
+                )
             ),
-            rostro.lectura.expresion if rostro else None,
+            rostro.expresion if rostro else None,
         )
         instante = resultado.fotograma.instante
         if firma != self._candidata:

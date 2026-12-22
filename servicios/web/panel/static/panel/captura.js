@@ -1,37 +1,31 @@
 // Registro de un ejemplo: cuenta atrás y un segundo de imágenes analizadas.
-import { $ } from "./comun.js";
+import { Cancelada, Temporizador } from "./temporizador.js";
 
 const CUADROS = 10;
 const MINIMO_VISTOS = 3;
 const DURACION_MS = 1000;
 
-const esperar = (ms) => new Promise((f) => setTimeout(f, ms));
-
-export class Cancelada extends Error {}
+export { Cancelada };
 
 export class Captura {
   #cuadros = null; // solo mientras se registra
   #vistos = 0;
   #impedimento = null; // por qué no sirve lo registrado
-  cancelada = false;
 
   /** «tema» es MANOS o CARA: indica qué se guarda de cada imagen. */
   constructor(visor, tema) {
     this.visor = visor;
     this.tema = tema;
-    this.letrero = document.createElement("div");
-    this.letrero.className = "letrero";
-    this.letrero.hidden = true;
-    this.letrero.setAttribute("role", "status");
-    $("visor-mensaje").before(this.letrero);
+    this.temporizador = new Temporizador(visor);
   }
 
-  mostrar(texto, detalle = "", clase = "") {
-    this.letrero.className = `letrero ${clase}`;
-    this.letrero.hidden = !texto;
-    const grande = document.createElement("b");
-    grande.textContent = detalle;
-    this.letrero.replaceChildren(texto, grande);
+  /** Interrumpe la cuenta atrás o el registro. */
+  set cancelada(si) {
+    this.temporizador.cancelado = si;
+  }
+
+  mostrar(...textos) {
+    this.temporizador.mostrar(...textos);
   }
 
   /** Se llama con cada imagen nueva. */
@@ -46,28 +40,15 @@ export class Captura {
     }
   }
 
-  async #pausa(ms) {
-    const fin = performance.now() + ms;
-    while (performance.now() < fin) {
-      if (this.cancelada) throw new Cancelada();
-      if (this.visor.estado?.camara.estado !== "activa") throw new Error("La cámara dejó de funcionar.");
-      await esperar(50);
-    }
-  }
-
   /** Devuelve los datos medidos. «cuadros» queda vacío si el modelo no vio nada. */
   async registrar(postura, segundos) {
-    for (let s = segundos; s > 0; s--) {
-      this.mostrar(postura, s);
-      await this.#pausa(1000);
-    }
-    this.mostrar(postura, "Quieto");
+    await this.temporizador.contar(postura, segundos);
     this.#cuadros = [];
     this.#vistos = 0;
     this.#impedimento = null;
     let tomados;
     try {
-      await this.#pausa(DURACION_MS);
+      await this.temporizador.pausa(DURACION_MS);
     } finally {
       tomados = this.#cuadros;
       this.#cuadros = null;

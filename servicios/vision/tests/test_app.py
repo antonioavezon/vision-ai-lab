@@ -10,6 +10,7 @@ from test_clasificacion import CERRADO, RECTO, construir
 from vision_app import app as modulo
 from vision_app import canal
 from vision_app.analisis.analizador import Criterio
+from vision_app.analisis.aprendizaje import Aprendizaje
 from vision_app.analisis.clasificacion import Umbrales
 from vision_app.analisis.modo_rostro import ModoRostro, RostroNoDisponible
 from vision_app.analisis.seguimiento import Ajustes, Fluctuacion
@@ -42,6 +43,7 @@ def cliente(camara, procesador):
             CriterioRostro(),
             Fluctuacion(),
             Vigilia(),
+            Aprendizaje(),
             medir=lambda: Recursos(cpu_c=50.0),
             listar_camaras=lambda: CAMARAS,
             gracia_s=0.05,
@@ -353,3 +355,15 @@ def test_ajustar_el_parpadeo_largo(cliente):
         ws.send_json({"orden": "parpadeo_largo", "ms": 1200})
         esperar(lambda: ajustes.parpadeo_largo_ms == 1200)
         ws.send_json({"orden": "vigilia"})
+
+
+def test_api_de_aprendizaje(cliente):
+    puntos = [[i * 0.01, (i % 5) * 0.02, 0.0] for i in range(21)]
+    ejemplo = {"estado": "cuernos", "cuadros": [{"lado": "derecha", "puntos_metros": puntos}]}
+    r = cliente.put("/aprendizaje", json={"tema": "manos", "ejemplos": [ejemplo] * 4})
+    assert r.status_code == 200, r.text
+    assert r.json()["validacion"] == {"cuernos": {"cuernos": 4}}
+    assert "cuernos" in cliente.get("/estado").json()["aprendido"]["manos"]["radios"]
+    malo = {"tema": "manos", "ejemplos": [{"estado": "x", "cuadros": [{"lado": "derecha"}]}]}
+    assert cliente.put("/aprendizaje", json=malo).status_code == 422
+    assert "cuernos" in cliente.get("/estado").json()["aprendido"]["manos"]["radios"]

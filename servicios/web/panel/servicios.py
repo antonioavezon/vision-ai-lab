@@ -121,9 +121,14 @@ def cambiar_limite(grados: int) -> None:
     _enviar("PUT", "/limite", {"grados": grados})
 
 
-def leer_expresion(base: dict | None) -> dict:
+def leer_expresion(base: dict | None, solo_reglas: bool = False) -> dict:
     """Expresión del rostro: { expresion, motivo, gestos, giro }. Tarda cerca de un segundo."""
-    return _enviar("POST", "/expresion", {"base": base})
+    return _enviar("POST", "/expresion", {"base": base, "solo_reglas": solo_reglas})
+
+
+def entrenar(tema: str, ejemplos: list[dict]) -> dict:
+    """Entrena con todos los ejemplos: { radios, pesos, validacion }."""
+    return _enviar("PUT", "/aprendizaje", {"tema": tema, "ejemplos": ejemplos})
 
 
 def aplicar_criterio_cara(limites: dict, cara_seria: dict | None) -> None:

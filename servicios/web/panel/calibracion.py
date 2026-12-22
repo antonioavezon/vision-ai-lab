@@ -13,25 +13,10 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from . import evaluacion, evaluacion_cara
 from .etapas import POR_TEMA
 from .models import Ejemplo
-from .servicios import ErrorVision
-from .temas import CUADROS_MAXIMOS, MANOS, DatosInvalidos, Tema
+from .temas import CUADROS_MAXIMOS, MANOS, DatosInvalidos, Tema, responder_errores
 
 NOMBRE_INICIAL = "Inicial"
 Conjunto = Ejemplo.Conjunto  # el mismo para ambos temas
-
-
-def _responder_errores(vista):
-    """Convierte los errores previstos en una respuesta que la página puede mostrar."""
-
-    def envuelta(request, *args, **kwargs):
-        try:
-            return vista(request, *args, **kwargs)
-        except DatosInvalidos as error:
-            return JsonResponse({"error": str(error)}, status=400)
-        except ErrorVision as error:
-            return JsonResponse({"error": str(error)}, status=error.codigo)
-
-    return envuelta
 
 
 def _leer(request) -> dict:
@@ -94,7 +79,7 @@ def _describir(tema: Tema, ejemplo, resumen: dict) -> dict:
 
 
 @require_http_methods(["GET", "POST", "DELETE"])
-@_responder_errores
+@responder_errores
 def ejemplos(request, tema: Tema):
     if request.method == "DELETE":
         borrados, _ = tema.Ejemplo.objects.all().delete()
@@ -124,7 +109,7 @@ def ejemplo(request, tema: Tema, id):
 
 
 @require_GET
-@_responder_errores
+@responder_errores
 def metricas(request, tema: Tema, conjunto):
     """Métricas de un conjunto con los límites activos."""
     if conjunto not in Conjunto.values:
@@ -134,7 +119,7 @@ def metricas(request, tema: Tema, conjunto):
 
 
 @require_POST
-@_responder_errores
+@responder_errores
 def comparar(request, tema: Tema):
     """Compara unos límites con los activos, solo con los ejemplos de calibración.
 
@@ -168,7 +153,7 @@ def _listar_configuraciones(tema: Tema) -> JsonResponse:
 
 
 @require_http_methods(["GET", "POST"])
-@_responder_errores
+@responder_errores
 def configuraciones(request, tema: Tema):
     if request.method == "POST":
         datos = _leer(request)
@@ -185,7 +170,7 @@ def configuraciones(request, tema: Tema):
 
 
 @require_POST
-@_responder_errores
+@responder_errores
 def activar(request, tema: Tema, id):
     """Aplica una configuración a la cámara en vivo. La número 0 es la inicial."""
     elegida = get_object_or_404(tema.Configuracion, id=id) if id else None
@@ -198,7 +183,7 @@ def activar(request, tema: Tema, id):
 
 
 @require_http_methods(["DELETE"])
-@_responder_errores
+@responder_errores
 def configuracion(request, tema: Tema, id):
     elegida = get_object_or_404(tema.Configuracion, id=id)
     if elegida.activa:
@@ -211,7 +196,7 @@ def configuracion(request, tema: Tema, id):
 
 
 @require_GET
-@_responder_errores
+@responder_errores
 def exportar(request, tema: Tema, formato):
     todos = list(tema.Ejemplo.objects.order_by("id"))
     umbrales = tema.umbrales_activos()

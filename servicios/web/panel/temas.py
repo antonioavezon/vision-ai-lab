@@ -8,10 +8,18 @@ import math
 from abc import ABC, abstractmethod
 from typing import ClassVar
 
+from django.http import JsonResponse
+
 from . import evaluacion, evaluacion_cara
 from .models import Configuracion, ConfiguracionCara, Ejemplo, EjemploCara, Preferencia
 from .preferencias import CARA_SERIA
-from .servicios import aplicar_criterio_cara, aplicar_umbrales, clasificar, clasificar_caras
+from .servicios import (
+    ErrorVision,
+    aplicar_criterio_cara,
+    aplicar_umbrales,
+    clasificar,
+    clasificar_caras,
+)
 
 CUADROS_MAXIMOS = 10
 ESTADOS = {"extendido", "doblado", "parcialmente doblado"}
@@ -21,6 +29,20 @@ PUNTOS = 21
 
 class DatosInvalidos(Exception):
     """El mensaje se muestra al usuario."""
+
+
+def responder_errores(vista):
+    """Convierte los errores previstos en una respuesta que la página puede mostrar."""
+
+    def envuelta(request, *args, **kwargs):
+        try:
+            return vista(request, *args, **kwargs)
+        except DatosInvalidos as error:
+            return JsonResponse({"error": str(error)}, status=400)
+        except ErrorVision as error:
+            return JsonResponse({"error": str(error)}, status=error.codigo)
+
+    return envuelta
 
 
 class Tema(ABC):

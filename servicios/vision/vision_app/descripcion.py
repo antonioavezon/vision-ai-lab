@@ -6,9 +6,11 @@ from dataclasses import asdict
 
 from .analisis import anatomia_rostro
 from .analisis.anatomia import HUESOS, PUNTOS
+from .analisis.apariencia import NINGUNA
 from .analisis.expresion import resumir
 from .analisis.geometria import ARTICULACIONES
 from .contratos import (
+    Aprendido,
     ClasificacionDedo,
     EstadoDedo,
     Fotograma,
@@ -39,6 +41,15 @@ def _describir_dedo(
     }
 
 
+def _describir_aprendido(aprendido: Aprendido | None) -> dict | None:
+    return asdict(aprendido) if aprendido else None
+
+
+def _describir_parecidos(parecidos: dict[str, float]) -> dict[str, float]:
+    """Sin los contraejemplos, que no tienen nombre."""
+    return {n: round(d, 3) for n, d in parecidos.items() if n}
+
+
 def describir_mano(analizada: ManoAnalizada) -> dict:
     mano, geometria, seguida = analizada.mano, analizada.geometria, analizada.seguimiento
     return {
@@ -52,6 +63,8 @@ def describir_mano(analizada: ManoAnalizada) -> dict:
         # Más decimales: la interfaz repite el cálculo de los ángulos para explicarlo.
         "puntos_metros": [_redondear(p, 6) for p in mano.puntos_metros],
         "palma_cm": round(geometria.palma_cm, 2),
+        "postura": _describir_aprendido(seguida.aprendido),
+        "parecidos": _describir_parecidos(seguida.parecidos),
         "dedos": {
             dedo: _describir_dedo(medidas, analizada.dedos[dedo], seguida.estados[dedo])
             for dedo, medidas in geometria.dedos.items()
@@ -66,17 +79,26 @@ def resumir_mano(analizada: ManoAnalizada) -> dict:
         nombre: {"estado": d["estado"], "orientacion": d["orientacion"]}
         for nombre, d in completa["dedos"].items()
     }
-    return {c: completa[c] for c in ("id", "lado", "lado_modelo", "confianza_lado")} | {
+    return {c: completa[c] for c in ("id", "lado", "lado_modelo", "confianza_lado", "postura")} | {
         "dedos": dedos
     }
 
 
 def resumir_rostro(analizado: RostroAnalizado) -> dict:
     """Lo necesario para redactar y responder, sin puntos."""
-    lectura = analizado.lectura
+    lectura, visto = analizado.lectura, analizado.aprendido
+    motivo = lectura.motivo
+    if visto:
+        distancia, radio = (f"{v:.2f}".replace(".", ",") for v in (visto.distancia, visto.radio))
+        motivo = (
+            f"Se parece a tus ejemplos de «{visto.nombre}»: distancia {distancia}, y se acepta "
+            f"hasta {radio}. Sin ellos, las reglas dirían «{lectura.expresion}»."
+        )
     return {
-        "expresion": lectura.expresion,
-        "motivo": lectura.motivo,
+        "expresion": analizado.expresion,
+        "expresion_reglas": lectura.expresion,
+        "aprendido": _describir_aprendido(visto),
+        "motivo": motivo,
         "gestos": lectura.gestos,
         "destacan": analizado.destacan,  # los que superan su límite
         "giro": round(analizado.rostro.giro, 2),
@@ -94,6 +116,8 @@ def describir_rostro(analizado: RostroAnalizado) -> dict:
         "gestos_modelo": {g: round(v, 3) for g, v in rostro.gestos.items()},
         "recuadro": asdict(rostro.recuadro),
         "puntos": [_redondear(p, 4) for p in rostro.puntos],
+        "apariencia": NINGUNA | rostro.apariencia,
+        "parecidos": _describir_parecidos(analizado.parecidos),
     }
 
 

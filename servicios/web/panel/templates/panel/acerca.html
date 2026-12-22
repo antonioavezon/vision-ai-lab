@@ -1,23 +1,43 @@
 {% extends "panel/base.html" %}
 {% block titulo %}Acerca de · Vision AI Lab{% endblock %}
+{% block clase %}acerca{% endblock %}
 {% block contenido %}
 <h1>Acerca de Vision AI Lab</h1>
-<p class="entrada">Un laboratorio local para aprender, paso a paso, cómo una inteligencia artificial reconoce las manos y la cara ante la cámara.</p>
+<p class="entrada">Un laboratorio local para aprender, paso a paso, cómo una inteligencia artificial reconoce las manos y la cara ante la cámara. Todo ocurre en este equipo, con tu propia imagen, y cada resultado se puede mirar por dentro.</p>
 
 <section class="autor" aria-labelledby="t-autor">
   <h2 id="t-autor">Autor</h2>
   <p><b>{{ autor.nombre }}</b>, {{ autor.descripcion }}</p>
 </section>
 
-<section class="texto">
+<section>
   <h2>Propósito</h2>
-  <p>La mayoría de las aplicaciones de visión artificial solo entregan un resultado. Esta muestra cómo se llega a él: qué entrega la cámara, qué aporta el modelo de inteligencia artificial y qué es cálculo matemático.</p>
+  <p>La mayoría de las aplicaciones de visión artificial solo entregan un resultado. Esta muestra cómo se llega a él: qué entrega la cámara, qué aporta el modelo de inteligencia artificial y qué es simple cálculo matemático. Cuando no sabe algo, lo dice.</p>
+</section>
 
+<section>
+  <h2>Qué puedes hacer</h2>
+  <dl class="secciones">
+    <div><dt><a href="{% url 'camara' %}">Cámara</a></dt><dd>Ver en vivo tus manos y tu cara, preguntar «¿Cómo me siento?» y hacer el test de manejar, una demostración que avisa si cierras los ojos demasiado tiempo.</dd></div>
+    <div><dt><a href="{% url 'como_funciona' %}">Cómo funciona</a></dt><dd>Recorrer cada etapa por separado, desde la luz que llega a la cámara hasta la frase en español, y saber cómo se entrenaron los modelos.</dd></div>
+    <div><dt><a href="{% url 'entrenamiento' %}">Entrenamiento</a></dt><dd>Enseñar estados propios, como «burla» o una seña con la mano, y corregir a la aplicación cuando se equivoca.</dd></div>
+    <div><dt><a href="{% url 'consulta' %}">Consulta</a></dt><dd>Preguntar en español por lo que se ve y escuchar la respuesta en voz alta.</dd></div>
+    <div><dt><a href="{% url 'configurar' %}">Configurar</a></dt><dd>Elegir la cámara, ajustar la imagen y escoger la voz, su volumen y su velocidad.</dd></div>
+  </dl>
+</section>
+
+<section>
   <h2>Privacidad</h2>
-  <p>Las imágenes de la cámara se procesan en este equipo. No se guardan ni se envían a internet, y no se reconoce la identidad de nadie.</p>
-  <p>El rostro solo se analiza con la cámara encendida, en «Cámara», «Consulta» y las etapas de la cara; en «Cámara» puedes desactivarlo eligiendo «Manos». Si guardas tu cara seria, quedan once números en este equipo, y puedes borrarlos cuando quieras.</p>
+  <p>Las imágenes de la cámara se procesan en este equipo. No se guardan ni se envían a internet, y no se reconoce la identidad de nadie. El rostro solo se analiza con la cámara encendida, y en «Cámara» puedes desactivarlo eligiendo «Manos». Lo que enseñas en «Entrenamiento» se guarda como números, solo después de que lo confirmes, y puedes borrarlo cuando quieras.</p>
+</section>
 
+<section>
+  <h2>Límites</h2>
+  <p>La aplicación describe gestos, no emociones: lo que sientes de verdad no se puede saber por la cara. Se equivoca con los dedos tapados, con las caras muy giradas y con expresiones poco marcadas. No es un dispositivo médico ni de seguridad, y el test de manejar nunca debe usarse conduciendo.</p>
+</section>
+
+<section>
   <h2>Tecnología</h2>
-  <p>El modelo que localiza las manos es MediaPipe Hand Landmarker, y el que mide los gestos del rostro, MediaPipe Face Landmarker. Ambos son de Google y ya vienen entrenados. Los ángulos, las distancias y los textos se calculan aquí, sin IA. La aplicación usa además OpenCV, FastAPI, Django y Piper.</p>
+  <p>El modelo que localiza las manos es MediaPipe Hand Landmarker, y el que mide los gestos del rostro, MediaPipe Face Landmarker. Ambos son de Google y ya vienen entrenados. Los ángulos, las distancias, las reglas, los textos y el clasificador que aprende de tus ejemplos se calculan aquí. La aplicación usa además OpenCV, FastAPI, Django y las voces de Piper.</p>
 </section>
 {% endblock %}

@@ -141,6 +141,18 @@ export class Voz {
     }
   }
 
+  /** Marca los segundos de una cuenta atrás; «fuerte» suena más agudo y largo, al terminar. */
+  pitido(fuerte = false) {
+    if (!this.encendida || !this.#contexto) return;
+    const c = this.#contexto;
+    const [tono, nivel] = [c.createOscillator(), c.createGain()];
+    tono.frequency.value = fuerte ? 1320 : 660;
+    nivel.gain.value = 0.2;
+    tono.connect(nivel).connect(this.#volumen);
+    tono.start();
+    tono.stop(c.currentTime + (fuerte ? 0.25 : 0.09));
+  }
+
   /** Descarga y prepara un texto, para que pueda sonar sin espera. */
   async preparar(texto) {
     const datos = await pedirAudio(texto);

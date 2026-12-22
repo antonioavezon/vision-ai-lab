@@ -93,7 +93,7 @@ class PruebaIntegracion(unittest.TestCase):
         """«vision» no guarda nada: «web» le recuerda los límites al conectarse alguien."""
 
         def enviar(ruta, datos):
-            pagina = self.pedir("127.0.0.1", ruta="/entrenamiento/calibracion/")
+            pagina = self.pedir("127.0.0.1", ruta="/entrenamiento/")
             cookie = pagina.getheader("Set-Cookie").split(";")[0]
             r = self.pedir("127.0.0.1", "POST", ruta, body=json.dumps(datos), headers={
                 "Cookie": cookie, "X-CSRFToken": cookie.split("=")[1],
@@ -108,15 +108,22 @@ class PruebaIntegracion(unittest.TestCase):
 
         def vigentes():
             estado = leer_estado()
-            return estado["umbrales"], estado["rostro"]["limites"]
+            aprendido = list(estado["aprendido"]["manos"]["radios"])
+            return estado["umbrales"], estado["rostro"]["limites"], aprendido
 
         self.assertEqual(self.script("ejecutar.sh", "vision", "web").returncode, 0)
-        manos, cara = vigentes()
-        nuevos = manos | {"rectitud_minima": 0.5}, cara | {"sonrisa_clara": 0.6}
+        manos, cara, _ = vigentes()
+        nuevos = manos | {"rectitud_minima": 0.5}, cara | {"sonrisa_clara": 0.6}, ["cuernos"]
         for tema, umbrales in zip(("manos", "cara"), nuevos):
             ruta = f"/api/{tema}/configuraciones"
             creadas = enviar(ruta, {"nombre": "Prueba", "umbrales": umbrales})
             enviar(f"{ruta}/{creadas['configuraciones'][1]['id']}/activar", {})
+        # También lo que enseñó el usuario: tres ejemplos de una postura.
+        id = enviar("/api/manos/estados", {"nombre": "cuernos"})["estados"][0]["id"]
+        puntos = [[i * 0.01, (i % 5) * 0.02, 0.0] for i in range(21)]
+        cuadros = [{"lado": "derecha", "puntos_metros": puntos}] * 3
+        for _ in range(3):
+            enviar(f"/api/manos/estados/{id}/muestras", {"confirmado": True, "cuadros": cuadros})
         self.assertEqual(vigentes(), nuevos)
 
         self.script("detener.sh")

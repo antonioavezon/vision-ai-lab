@@ -17,14 +17,16 @@ export function preguntaPorAnimo(texto) {
 
 export class Animo {
   #visor;
+  #temporizador;
   #ocupado = false;
 
   /**
    *   alPulsar(): dentro del toque, para que el navegador permita el sonido
    *   alResponder(respuesta): { texto, motivo, … }
    */
-  constructor(visor, { alPulsar, alResponder }) {
+  constructor(visor, temporizador, { alPulsar, alResponder }) {
     this.#visor = visor;
+    this.#temporizador = temporizador;
     $("animo").addEventListener("click", () => {
       alPulsar();
       this.preguntar().then((r) => r && alResponder(r));
@@ -67,6 +69,8 @@ export class Animo {
     try {
       await this.#visor.encender(() => (salida.textContent = "Encendiendo la cámara…"));
       salida.textContent = "Mírame a la cámara…";
+      this.#temporizador.cancelado = false;
+      await this.#temporizador.contar("Mira a la cámara");
       const respuesta = await pedir("POST", ruta);
       alTerminar(respuesta);
       return respuesta;
@@ -74,6 +78,7 @@ export class Animo {
       salida.textContent = error.message;
       return null;
     } finally {
+      this.#temporizador.mostrar("");
       this.#ocupado = false;
       this.actualizar();
     }

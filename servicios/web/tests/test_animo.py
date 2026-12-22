@@ -31,7 +31,7 @@ def ver(monkeypatch):
     pedidas.aplicadas = aplicadas
 
     def fijar(expresion, gestos=GESTOS, giro=0.1):
-        def leer(base):
+        def leer(base, solo_reglas=False):
             pedidas.append(base)
             if isinstance(expresion, Exception):
                 raise expresion

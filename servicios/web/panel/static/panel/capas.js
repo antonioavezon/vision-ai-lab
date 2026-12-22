@@ -225,7 +225,8 @@ export function dibujarCapas(lienzo, datos, anatomia, { capas, espejo, elegido, 
         });
       }
     }
-    if (capas.lado) etiqueta(`Mano ${mano.lado}`, x, y - 38 * escala, COLOR_LADO[mano.lado], 26);
+    const nombre = mano.postura && (capas.lado || capas.postura) ? ` · ${mano.postura.nombre}` : "";
+    if (capas.lado || nombre) etiqueta(`Mano ${mano.lado}${nombre}`, x, y - 38 * escala, COLOR_LADO[mano.lado], 26);
 
     if (elegido?.mano === mano) {
       p.lineWidth = 4 * escala;

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 
 from .analisis.analizador import Criterio
+from .analisis.aprendizaje import Aprendizaje
 from .analisis.expresion import exigencias
 from .analisis.modo_rostro import ModoRostro
 from .analisis.seguimiento import Ajustes, Fluctuacion
@@ -35,6 +36,7 @@ class Servicio:
         criterio_rostro: CriterioRostro,
         fluctuacion_rostro: Fluctuacion,
         vigilia: Vigilia,
+        aprendizaje: Aprendizaje,
         medir: Callable[[], Recursos],
         listar_camaras: Callable[[], tuple[Camara, ...]],
         gracia_s: float = GRACIA_SIN_ESPECTADORES_S,
@@ -48,6 +50,7 @@ class Servicio:
         self.criterio_rostro = criterio_rostro
         self.fluctuacion_rostro = fluctuacion_rostro
         self.vigilia = vigilia
+        self.aprendizaje = aprendizaje
         self.camaras: tuple[Camara, ...] = ()
         self.recursos = Recursos()
         self.registro = Registro()
@@ -124,6 +127,7 @@ class Servicio:
                 "cara_seria": self.criterio_rostro.base,
                 **self.fluctuacion_rostro.describir(),
             },
+            "aprendido": self.aprendizaje.describir(),
             "estabilizacion": asdict(self.ajustes) | self.fluctuacion.describir(),
             "proteccion": {"nivel": self.proteccion.nivel, "limite_c": self.proteccion.limite_c},
         }

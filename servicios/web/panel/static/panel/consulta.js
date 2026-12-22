@@ -4,10 +4,12 @@ import { dibujarCapas } from "./capas.js";
 import { $, pedir } from "./comun.js";
 import { PanelVoz } from "./panel_voz.js";
 import { Historial } from "./historial.js";
+import { Cancelada, Temporizador } from "./temporizador.js";
 import { Visor } from "./visor.js";
 
 const CAPAS = { recuadro: true, lado: true, huesos: true, puntos: true, caraRecuadro: true, caraRasgos: true };
 const MAXIMO = 30;
+const ESTABLE_MS = 500; // para que el resultado sea el de la postura final
 
 // --- Visor -------------------------------------------------------------------
 
@@ -51,7 +53,8 @@ function mostrarMomentos(eventos) {
 
 let ultimaRespuesta = "";
 const voz = new PanelVoz(() => ultimaRespuesta);
-const animo = new Animo(visor, {
+const temporizador = new Temporizador(visor, voz.voz);
+const animo = new Animo(visor, temporizador, {
   alPulsar: () => voz.despertar(),
   alResponder: (r) => mostrarAnimo("¿Cómo me siento?", r),
 });
@@ -102,6 +105,15 @@ async function preguntar(pregunta) {
     else visor.avisar($("animo-texto").textContent);
     return;
   }
+  // La imagen congelada y los resultados anteriores no cambian: no hace falta esperar.
+  if (evento === null && visor.estado?.camara.estado === "activa" && temporizador.segundos) {
+    try {
+      await esperarTurno(pregunta);
+    } catch (error) {
+      if (!(error instanceof Cancelada)) visor.avisar(error.message);
+      return;
+    }
+  }
   try {
     mostrarRespuesta(pregunta, await pedir("POST", "/api/consulta", { pregunta, evento }));
   } catch (error) {
@@ -109,8 +121,26 @@ async function preguntar(pregunta) {
   }
 }
 
+/** Cuenta atrás. Mientras dura, el botón sirve para cancelarla. */
+let contando = false;
+async function esperarTurno(pregunta) {
+  contando = true;
+  temporizador.cancelado = false;
+  $("enviar").textContent = "Cancelar";
+  visor.lienzo.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  try {
+    await temporizador.contar(pregunta);
+    await temporizador.pausa(ESTABLE_MS);
+  } finally {
+    temporizador.mostrar("");
+    contando = false;
+    $("enviar").textContent = "Preguntar";
+  }
+}
+
 $("preguntar").addEventListener("submit", (e) => {
   e.preventDefault();
+  if (contando) return void (temporizador.cancelado = true);
   const texto = $("pregunta").value.trim();
   if (!texto) return;
   $("pregunta").value = "";

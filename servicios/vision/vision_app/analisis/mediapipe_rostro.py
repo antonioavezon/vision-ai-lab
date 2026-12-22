@@ -5,6 +5,7 @@ metro de la cámara la cara ocuparía 12 de esos píxeles y no la vería. Por es
 un cuadrado de la imagen: primero el centro y, si no hay nadie, uno de los lados.
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 import mediapipe as mp
@@ -12,6 +13,7 @@ import numpy as np
 from mediapipe.tasks.python import BaseOptions, vision
 
 from ..contratos import Punto, Recuadro, Rostro
+from .apariencia import medir_apariencia
 
 HILOS = 4
 ROSTROS_MAXIMOS = 2  # si hay varios, se usa el más grande
@@ -47,7 +49,8 @@ class RostroMediaPipe:
         ]
         if not candidatos:
             self._zona = (self._zona + 1) % len(ZONAS)
-        return max(candidatos, key=lambda c: c.recuadro.x1 - c.recuadro.x0, default=None)
+        rostro = max(candidatos, key=lambda c: c.recuadro.x1 - c.recuadro.x0, default=None)
+        return rostro and replace(rostro, apariencia=medir_apariencia(rgb, rostro))
 
     @staticmethod
     def _describir(puntos, gestos, desde: float, escala: float) -> Rostro:

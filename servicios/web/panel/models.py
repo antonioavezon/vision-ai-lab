@@ -72,6 +72,33 @@ class ConfiguracionCara(models.Model):
         ]
 
 
+class Estado(models.Model):
+    """Un estado que enseña el usuario: «burla», «enojado», una postura de la mano…"""
+
+    CONTRAEJEMPLOS = ""  # nombre reservado: lo que no es ninguno de los demás
+
+    tema = models.CharField(max_length=10)  # manos o cara
+    nombre = models.CharField(max_length=30, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["tema", "nombre"], name="estado_unico_por_tema")
+        ]
+
+
+class Muestra(models.Model):
+    """Un ejemplo confirmado. Contiene medidas, nunca la imagen."""
+
+    estado = models.ForeignKey(Estado, on_delete=models.CASCADE, related_name="muestras")
+    creada = models.DateTimeField(auto_now_add=True)
+    cuadros = models.JSONField()
+
+    class Meta:
+        ordering = ["id"]
+
+
 class Preferencia(models.Model):
     """Ajustes elegidos en «Configurar». Valen para todos los equipos que se conecten."""
 

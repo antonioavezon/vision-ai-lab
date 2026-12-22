@@ -6,7 +6,7 @@ MediaPipe por otro modelo, o la webcam por otra fuente, sin tocar el resto.
 Este archivo no debe importar OpenCV, MediaPipe ni FastAPI.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Protocol
 
@@ -148,6 +148,15 @@ class ClasificacionDedo:
 
 
 @dataclass(frozen=True, slots=True)
+class Aprendido:
+    """Un estado enseñado por el usuario y cuánto se parece a sus ejemplos."""
+
+    nombre: str
+    distancia: float  # al ejemplo más parecido; 0 es idéntico
+    radio: float  # hasta dónde se acepta
+
+
+@dataclass(frozen=True, slots=True)
 class Seguimiento:
     """Resultado estable de una mano a lo largo de varias imágenes."""
 
@@ -155,6 +164,8 @@ class Seguimiento:
     lado: Lado
     estados: dict[Dedo, EstadoDedo]
     segundos: float  # tiempo que lleva en seguimiento
+    aprendido: Aprendido | None = None  # postura que enseñó el usuario, si la reconoce
+    parecidos: dict[str, float] = field(default_factory=dict)  # distancia a cada una
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,6 +187,8 @@ class Rostro:
     gestos: dict[str, float]  # entre 0 y 1, con los nombres del modelo
     giro: float  # 0 de frente; cerca de 1 a 45° y más de 1,5 de perfil, con signo
     puntos: tuple[Punto, ...] = ()  # 478, con x, y entre 0 y 1; z en la misma escala que x
+    # Color y textura de algunas zonas; no lo mide el modelo (apariencia.py).
+    apariencia: dict[str, float] = field(default_factory=dict)
 
 
 class Expresion(StrEnum):
@@ -245,6 +258,13 @@ class RostroAnalizado:
     destacan: tuple[str, ...]  # gestos de «lectura» que superan su límite
     segundos: float  # tiempo que lleva a la vista
     vigilancia: Vigilancia
+    aprendido: Aprendido | None = None  # estado que enseñó el usuario: manda sobre las reglas
+    parecidos: dict[str, float] = field(default_factory=dict)  # distancia a cada uno
+
+    @property
+    def expresion(self) -> str:
+        """Lo que se responde: lo aprendido, si se reconoce, o lo que digan las reglas."""
+        return self.aprendido.nombre if self.aprendido else self.lectura.expresion
 
 
 class DetectorRostro(Protocol):

@@ -7,6 +7,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .acceso import clave_correcta, recordar
+from .aprendizaje import nombres
 from .autor import AUTOR
 from .consultas import MOTOR, SinDatos, describir_datos, elegir_momento, formato_hora
 from .etapas import APRENDIZAJE, ETAPAS, POR_TEMA
@@ -49,16 +50,10 @@ def camara(request):
 
 
 @require_GET
-def recorrido(request):
-    return render(
-        request, "panel/recorrido.html", {"temas": POR_TEMA, "pasos": APRENDIZAJE, "etapas": ETAPAS}
-    )
-
-
-@require_GET
 @ensure_csrf_cookie
-def entrenamiento(request):
-    return render(request, "panel/entrenamiento.html", {"etapas": ETAPAS, "temas": POR_TEMA})
+def como_funciona(request):
+    contexto = {"etapas": ETAPAS, "temas": POR_TEMA, "pasos": APRENDIZAJE}
+    return render(request, "panel/como_funciona.html", contexto)
 
 
 def _manos(respuesta: dict) -> list[dict] | None:
@@ -138,7 +133,7 @@ def preguntar(request):
     if actual is None:
         return JsonResponse({"error": "El servicio de visión no responde."}, status=503)
     try:
-        momento = elegir_momento(actual, evento)
+        momento = elegir_momento(actual, evento, (*nombres("cara"), *nombres("manos")))
     except SinDatos as error:
         return JsonResponse({"error": str(error)}, status=409)
     respuesta = MOTOR.responder(pregunta, momento)

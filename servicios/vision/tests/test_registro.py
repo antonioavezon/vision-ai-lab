@@ -66,7 +66,14 @@ def test_no_guarda_puntos_y_tiene_un_maximo():
     for i in range(MAXIMO + 5):
         eventos = v.ver(mano(extendidos=4 * (i % 2)))
     assert len(eventos) == MAXIMO
-    assert set(eventos[0].manos[0]) == {"id", "lado", "lado_modelo", "confianza_lado", "dedos"}
+    assert set(eventos[0].manos[0]) == {
+        "id",
+        "lado",
+        "lado_modelo",
+        "confianza_lado",
+        "dedos",
+        "postura",
+    }
 
 
 def test_sin_analisis_no_se_anota_nada():

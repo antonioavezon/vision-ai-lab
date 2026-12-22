@@ -421,3 +421,30 @@ PERCLOS es la parte de un minuto con los ojos cerrados al menos un 80 %, y es la
 **Error encontrado y corregido:** si el modelo perdía la cara en una sola imagen, la cuenta volvía a empezar y el aviso llegó a los 1,8 segundos.
 
 **No se ha medido con ojos reales** (M42 a M44). Es una demostración, no un dispositivo de seguridad.
+
+## 14. Aprender de los ejemplos del usuario
+
+**Manos.** 482 fotografías de personas distintas con piedra, papel, tijera u otra postura. Se enseñan tres posturas al azar y se prueba con las demás:
+
+| Ejemplos por postura | Acierta | No sabe | Confunde una con otra | Acepta posturas que no se enseñaron |
+|---:|---:|---:|---:|---:|
+| 3 | 91 % | 9 % | 0 % | 24 % |
+| 5 | 95 % | 5 % | 0 % | 33 % |
+| 10 | 98 % | 2 % | 0 % | 41 % |
+
+Lo último es su punto débil: cuantos más ejemplos, más generoso. Se corrige con «Revisar» y «ninguno de estos».
+
+**Cara.** 15 personas de Pointing'04, cada una comparada consigo misma, con hasta 15° de giro. La lengua fuera se **pintó por computador**, porque no
+había fotografías libres de ese gesto por persona:
+
+| Enseñado, con 3 ejemplos | «Burla» reconocida | Caras serias bien | Caras serias tomadas por «burla» |
+|---|---:|---:|---:|
+| Solo «burla» | 94 % | — | 17 % |
+| «Burla» y «serio» | 95 % | 98 % | 0 % |
+
+- **El límite de distancia** (0,09) queda entre lo que varía la misma cara seria (0,06; el 90 % de las veces, menos de 0,10) y pasar de seria a
+  sonriente (0,14). Una sonrisa no enseñada se rechazó siempre.
+- **La lengua no la mide el modelo de Google.** Se detecta por el color bajo el labio: de −0,15 a 1,0 con la lengua pintada.
+- **Se probaron otras fórmulas de pesos** más atrevidas: aceptaban como conocida entre el 15 y el 85 % de las sonrisas no enseñadas. Se descartaron.
+
+**Falta** comprobarlo con gestos reales de una persona, y si lo aprendido un día sirve otro (M45 a M49).

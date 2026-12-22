@@ -17,7 +17,8 @@ import math
 from collections import Counter, deque
 from dataclasses import dataclass, replace
 
-from ..contratos import Dedo, EstadoDedo, Lado, ManoAnalizada, Seguimiento
+from ..contratos import Aprendido, Dedo, EstadoDedo, Lado, ManoAnalizada, Seguimiento
+from .aprendizaje import Aprendizaje
 
 OLVIDO_S = 0.5  # una mano que desaparece menos tiempo conserva su identidad
 SALTO_BASE = 1.2  # desplazamiento admitido entre imágenes, en largos de palma
@@ -130,6 +131,8 @@ class _Pista:
         self.lado = LadoEstable()
         self.dedos = {d: Votacion(c.estado) for d, c in mano.dedos.items()}
         self.anteriores: dict[Dedo, EstadoDedo] = {d: c.estado for d, c in mano.dedos.items()}
+        self.nombre = Votacion(None)  # de la postura aprendida
+        self.postura: Aprendido | None = None  # la última reconocida
         self.centro = (0.0, 0.0)
         self.palma = 1.0
 
@@ -142,9 +145,15 @@ def _situar(mano: ManoAnalizada, ancho: int, alto: int) -> tuple[tuple[float, fl
 
 
 class Rastreador:
-    def __init__(self, ajustes: Ajustes, fluctuacion: Fluctuacion):
+    def __init__(
+        self,
+        ajustes: Ajustes,
+        fluctuacion: Fluctuacion,
+        aprendizaje: Aprendizaje | None = None,
+    ):
         self._ajustes = ajustes
         self._fluctuacion = fluctuacion
+        self._aprendizaje = aprendizaje or Aprendizaje()
         self._pistas: list[_Pista] = []
         self._ids = itertools.count(1)
 
@@ -176,7 +185,16 @@ class Rastreador:
                 estabilizados += estados[dedo] is not previo
                 sin_estabilizar += estado is not pista.anteriores[dedo]
                 pista.anteriores[dedo] = estado
-            seguimiento = Seguimiento(pista.id, lado, estados, instante - pista.inicio)
+            puntos = [(p.x, p.y, p.z) for p in mano.mano.puntos_metros]
+            parecidos = self._aprendizaje.leer_mano(lado, puntos)
+            visto = self._aprendizaje.decidir("manos", parecidos) if parecidos else None
+            if visto:
+                pista.postura = visto
+            nombre = pista.nombre.votar(visto.nombre if visto else None, instante, ventana)
+            aprendido = pista.postura if nombre and pista.postura.nombre == nombre else None
+            seguimiento = Seguimiento(
+                pista.id, lado, estados, instante - pista.inicio, aprendido, parecidos
+            )
             seguidas.append(replace(mano, seguimiento=seguimiento))
         self._fluctuacion.anotar(instante, sin_estabilizar, estabilizados)
         return tuple(seguidas)

@@ -14,12 +14,12 @@
     {% block navegacion %}<nav aria-label="Principal">
       {% with actual=request.resolver_match.url_name %}
       <a href="{% url 'camara' %}"{% if actual == 'camara' %} aria-current="page"{% endif %}>Cámara</a>
-      <a href="{% url 'recorrido' %}"{% if actual == 'recorrido' %} aria-current="page"{% endif %}>Cómo funciona</a>
+      <a href="{% url 'como_funciona' %}"{% if actual == 'como_funciona' or actual == 'calibracion' %} aria-current="page"{% endif %}>Cómo funciona</a>
       <a href="{% url 'entrenamiento' %}"{% if actual == 'entrenamiento' %} aria-current="page"{% endif %}>Entrenamiento</a>
+      <a href="{% url 'consulta' %}"{% if actual == 'consulta' %} aria-current="page"{% endif %}>Consulta</a>
+      <a href="{% url 'configurar' %}"{% if actual == 'configurar' %} aria-current="page"{% endif %}>Configurar</a>
+      <a href="{% url 'acerca' %}"{% if actual == 'acerca' %} aria-current="page"{% endif %}>Acerca de</a>
       {% endwith %}
-      <a href="{% url 'consulta' %}"{% if request.resolver_match.url_name == 'consulta' %} aria-current="page"{% endif %}>Consulta</a>
-      <a href="{% url 'configurar' %}"{% if request.resolver_match.url_name == 'configurar' %} aria-current="page"{% endif %}>Configurar</a>
-      <a href="{% url 'acerca' %}"{% if request.resolver_match.url_name == 'acerca' %} aria-current="page"{% endif %}>Acerca de</a>
     </nav>{% endblock %}
   </header>
   <main class="{% block clase %}{% endblock %}">{% block contenido %}{% endblock %}</main>

@@ -15,6 +15,7 @@ import { TablaPuntos } from "./puntos.js";
 import { Seleccion } from "./seleccion.js";
 import { TestManejo } from "./manejo.js";
 import { Narrador } from "./narrador.js";
+import { Temporizador } from "./temporizador.js";
 import { Visor } from "./visor.js";
 
 const memoria = (usada, total) =>
@@ -102,7 +103,7 @@ const manejo = new TestManejo(visor, voz.voz, () => {
   visor.analizarCara(veCara() || manejo.activo);
   narrador.reiniciar();
 });
-const animo = new Animo(visor, {
+const animo = new Animo(visor, new Temporizador(visor, voz.voz), {
   alPulsar: () => voz.despertar(),
   alResponder: (r) => voz.modo !== "no" && voz.decir(r.texto),
 });
@@ -141,7 +142,7 @@ function crearFicha(mano) {
     ficha.append(e);
     return e;
   };
-  crear("h3", "conteo", `Mano ${mano.lado}: ${contar(mano)}`);
+  crear("h3", "conteo", `Mano ${mano.lado}: ${mano.postura ? `«${mano.postura.nombre}», ` : ""}${contar(mano)}`);
   const dedos = crear("ul", "dedos", "");
   for (const [dedo, { estado }] of Object.entries(mano.dedos)) {
     const li = document.createElement("li");

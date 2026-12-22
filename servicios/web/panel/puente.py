@@ -13,6 +13,7 @@ from django.db import DatabaseError
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, WebSocketException
 
+from . import aprendizaje
 from .acceso import websocket_permitido
 from .preferencias import aplicar_en_vision
 from .servicios import ErrorVision
@@ -29,6 +30,7 @@ NO_DISPONIBLE = 1013
 def _recordar() -> None:
     for tema in TEMAS.values():
         tema.aplicar(tema.umbrales_activos())
+    aprendizaje.recordar()
     aplicar_en_vision()
 
 

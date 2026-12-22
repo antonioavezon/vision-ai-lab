@@ -2,118 +2,74 @@
 {% load static %}
 {% block titulo %}Entrenamiento · Vision AI Lab{% endblock %}
 {% block clase %}ancho{% endblock %}
-{% block scripts %}<script type="module" src="{% static 'panel/entrenamiento.js' %}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'panel/entrenar.js' %}"></script>{% endblock %}
 {% block contenido %}
 <h1 class="oculto">Entrenamiento</h1>
-<div class="paneles entrenamiento">
+<div class="paneles lateral">
   {% include "panel/partes/visor.html" %}
 
   <div class="panel zona-controles">
     {% include "panel/partes/controles.html" %}
     <p id="aviso" class="aviso" role="alert" hidden></p>
-    <p id="nota-imagen" class="nota"></p>
-    <div class="ajustes" data-tema-de="manos"><div data-con-mano hidden>
-      <label>Mano <select id="puntos-mano"></select></label>
-    </div></div>
+    <p class="ahora">Ahora reconozco: <b id="ahora" role="status">—</b></p>
+    <ul id="distancias" class="barras distancias"></ul>
   </div>
 
   <div class="panel zona-resultado">
-    {% include "panel/partes/etapas_nav.html" %}
+    <nav aria-label="Qué enseñar" class="pestanas">
+      <a href="#manos" data-tema="manos">Manos</a>
+      <a href="#cara" data-tema="cara">Cara</a>
+    </nav>
 
-    {% for etapa in etapas %}
-    <section class="etapa" id="etapa-{{ etapa.tema }}-{{ etapa.numero }}" data-numero="{{ etapa.numero }}" data-tema-etapa="{{ etapa.tema }}" aria-labelledby="t-etapa-{{ etapa.tema }}-{{ etapa.numero }}"{% if not forloop.first %} hidden{% endif %}>
-      <h2 id="t-etapa-{{ etapa.tema }}-{{ etapa.numero }}" tabindex="-1">{{ etapa.numero }}. {{ etapa.nombre }} <span class="origen" data-origen="{{ etapa.origen }}">{{ etapa.origen }}</span></h2>
-      <dl class="flujo">
-        <div><dt>Entra</dt><dd>{{ etapa.entra }}</dd></div>
-        <div><dt>Qué ocurre</dt><dd>{{ etapa.ocurre }}</dd></div>
-        <div><dt>Sale</dt><dd>{{ etapa.sale }}</dd></div>
-      </dl>
-
-      {% include "panel/partes/red.html" %}
-
-      <h3>Ahora mismo</h3>
-      {% if etapa.numero == 1 %}
-      <dl class="medidas">
-        <div><dt>Resolución</dt><dd id="e1-resolucion"></dd></div>
-        <div><dt>Formato</dt><dd id="e1-formato"></dd></div>
-        <div><dt>Tamaño de esta imagen</dt><dd id="e1-tamano"></dd></div>
-        <div><dt>Frecuencia de captura</dt><dd id="e1-fps"></dd></div>
-      </dl>
-      {% elif etapa.numero == 2 %}
-      <dl class="medidas">
-        <div><dt>Dimensiones de la matriz</dt><dd id="e2-matriz"></dd></div>
-        <div><dt>Aclarado por poca luz</dt><dd id="e2-ganancia"></dd></div>
-        <div><dt>Tamaño sin comprimir</dt><dd id="e2-tamano"></dd></div>
-        <div><dt>Tiempo en prepararla</dt><dd id="e2-tiempo"></dd></div>
-        <div><dt>Píxel central (rojo, verde, azul)</dt><dd id="e2-pixel"></dd></div>
-      </dl>
-      <div class="miniaturas">
-        <figure><canvas id="e2-rojo"></canvas><figcaption>Rojo</figcaption></figure>
-        <figure><canvas id="e2-verde"></canvas><figcaption>Verde</figcaption></figure>
-        <figure><canvas id="e2-azul"></canvas><figcaption>Azul</figcaption></figure>
-        <figure><canvas id="e2-cambiados"></canvas><figcaption>Si se confundiera el orden</figcaption></figure>
-        <figure><canvas id="e2-reducida" class="cuadrada"></canvas><figcaption>Reducida a 192 × 192</figcaption></figure>
+    <section aria-labelledby="t-ensenar">
+      <h2 id="t-ensenar" class="titulo-etapa">Enséñame un estado</h2>
+      <ol class="instrucciones">
+        <li>Elige un estado, o crea el tuyo.</li>
+        <li>Pulsa «Capturar» y colócate antes de que acabe la cuenta atrás.</li>
+        <li>Mira la imagen. Si está ok, se guarda y aprendo de ella.</li>
+      </ol>
+      <p class="nota">Con {{ minimo }} ejemplos empiezo a reconocerlo. Varía un poco entre uno y otro: más cerca, más lejos, algo girado.</p>
+      <div id="estados" class="fichas" role="group" aria-label="Estados"></div>
+      <form id="crear" class="ajustes">
+        <label>Estado nuevo <input id="nombre" maxlength="30" required autocomplete="off" placeholder="burla"></label>
+        <button>Crear</button>
+      </form>
+      <p id="consejo" class="nota"></p>
+      {% include "panel/partes/espera.html" %}
+      <div class="ajustes">
+        <button type="button" id="capturar" class="principal" disabled>Capturar</button>
+        <button type="button" id="revisar" disabled>Revisar si acierto</button>
+        <button type="button" id="cancelar" hidden>Cancelar</button>
       </div>
-      <p class="nota">En las tres primeras, más claro significa más cantidad de ese color. La red que busca manos trabaja con la imagen reducida a 192 × 192; esa última reducción la hace el modelo por dentro, y aquí se reproduce de forma aproximada. La que busca la cara recibe un cuadrado de 128 × 128, que verás en su etapa 3.</p>
-      {% elif etapa.tema == 'cara' %}
-      <p data-sin-cara class="nota">Mira a la cámara para ver tu rostro aquí.</p>
-      <div{% if etapa.numero != 3 and etapa.numero != 7 %} data-con-cara hidden{% endif %}>
-        {% if etapa.numero == 3 %}
-        <p id="e3c-resultado" class="resultado"></p>
-        <div class="miniaturas una"><figure><canvas id="e3c-zona" class="cuadrada"></canvas><figcaption>Lo que recibe la red: un cuadrado de la imagen reducido a 128 × 128, sin espejar. Compara cuántos píxeles quedan para tu cara si te alejas.</figcaption></figure></div>
-        <p id="e3c-detalle" class="nota"></p>
-        {% elif etapa.numero == 4 %}
-        <div class="miniaturas una"><figure><canvas id="e4c-recorte" class="cuadrada"></canvas><figcaption>Tu cara a 256 × 256, con un margen, como la recibe la segunda red. El modelo además la endereza.</figcaption></figure></div>
-        {% include "panel/partes/cara_puntos.html" %}
-        {% elif etapa.numero == 5 %}
-        {% include "panel/partes/cara_gestos.html" %}
-        {% elif etapa.numero == 6 %}
-        <p id="e6c-resultado" class="resultado"></p>
-        <p id="e6c-motivo" class="nota"></p>
-        {% include "panel/partes/cara_reglas.html" %}
-        {% include "panel/partes/animo.html" %}
-        {% elif etapa.numero == 7 %}
-        {% include "panel/partes/cara_linea.html" %}
-        {% include "panel/partes/cara_ajuste.html" %}
-        {% endif %}
-      </div>
-      {% elif etapa.numero == 3 %}
-      <p id="e3-resultado" class="resultado"></p>
-      <ul id="e3-manos" class="lista"></ul>
-      <p class="nota">El modelo no entrega la región que usa por dentro. El recuadro se calcula después: es el menor rectángulo que contiene los puntos de la etapa 4, con un pequeño margen.</p>
-      {% elif etapa.numero == 4 %}
-      <p data-sin-mano class="nota">Muestra una mano a la cámara para ver sus puntos.</p>
-      <div data-con-mano hidden>
-        <div class="miniaturas una"><figure><canvas id="e4-recorte" class="cuadrada"></canvas><figcaption>La mano a 224 × 224, el tamaño con que trabaja la segunda red, sin espejar. El modelo además la endereza.</figcaption></figure></div>
-        <p id="e4-lado"></p>
-        {% include "panel/partes/puntos.html" %}
-      </div>
-      {% elif etapa.numero == 5 %}
-      <p data-sin-mano class="nota">Muestra una mano a la cámara para medirla.</p>
-      <div data-con-mano hidden>{% include "panel/partes/geometria.html" %}</div>
-      {% elif etapa.numero == 6 %}
-      <p data-sin-mano class="nota">Muestra una mano a la cámara para clasificar sus dedos.</p>
-      <div data-con-mano hidden>
-        <div id="e6-medidores" class="medidores"></div>
-        <p class="nota">La marca indica el valor de tu dedo. Dobla uno despacio y mira cómo cruza los límites.</p>
-        {% include "panel/partes/estados.html" %}
-      </div>
-      {% elif etapa.numero == 7 %}
-      {% include "panel/partes/linea.html" %}
-      {% include "panel/partes/ajustes_tiempo.html" %}
-      {% elif etapa.numero == 8 %}
-      <p id="e8-texto" class="resultado"></p>
-      {% include "panel/partes/voz.html" %}
-      <h3>De dónde sale cada frase</h3>
-      <ol id="e8-frases" class="pasos"></ol>
-      {% endif %}
     </section>
-    {% endfor %}
 
-    <div class="etapas-pie">
-      <a id="etapa-anterior" href="#1">Anterior</a>
-      <a id="etapa-siguiente" href="#2">Siguiente</a>
-    </div>
+    <section id="revision" class="revision" aria-labelledby="t-revision" hidden>
+      <h3 id="t-revision" tabindex="-1">¿Está ok?</h3>
+      <canvas id="captura" role="img" aria-label="Imagen capturada"></canvas>
+      <p id="revision-texto" class="resultado"></p>
+      <p id="revision-detalle" class="nota"></p>
+      <div class="ajustes" id="revision-botones">
+        <button type="button" id="si" class="principal">Sí, guardar y entrenar</button>
+        <button type="button" id="no">No</button>
+      </div>
+      <div id="correccion" class="ajustes" hidden>
+        <label>Entonces, ¿qué era? <select id="correcto"></select></label>
+        <button type="button" id="corregir" class="principal">Guardar la corrección</button>
+        <button type="button" id="descartar">Descartar</button>
+      </div>
+      <p class="nota">La imagen solo se muestra para que la revises: se borra al responder. Se guardan sus medidas, en números y en este equipo.</p>
+    </section>
+    <p id="resultado" class="nota" role="status"></p>
+
+    <section aria-labelledby="t-aprendido">
+      <h2 id="t-aprendido">Lo que he aprendido</h2>
+      <p id="sin-estados" class="nota">Todavía nada.</p>
+      <ul id="aprendidos" class="aprendidos"></ul>
+      <p id="contra" class="nota" hidden><span id="contra-texto"></span> <button type="button" id="contra-borrar">Olvidarlos</button></p>
+      <div class="ajustes"><button type="button" id="olvidar" hidden>Olvidar todo</button></div>
+      <p class="nota">Las redes de Google no cambian: encima de ellas se entrena un clasificador pequeño, solo con tus ejemplos. Lo que enseñas manda sobre las reglas en «Cámara», «Consulta» y la voz. <a id="explicacion" href="{% url 'como_funciona' %}#10">Cómo aprende</a></p>
+    </section>
   </div>
 </div>
+{{ sugeridos|json_script:"sugeridos" }}
 {% endblock %}

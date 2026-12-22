@@ -7,19 +7,22 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 from pathlib import Path
 
+import numpy as np
 from fastapi import FastAPI, HTTPException, WebSocket
 from pydantic import BaseModel, Field, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .analisis.analizador import Analizador, Criterio
+from .analisis.aprendizaje import Aprendizaje, rasgos_cara
 from .analisis.clasificacion import Umbrales, clasificar_mano
 from .analisis.expresion import LimitesRostro, leer, leer_base, leer_guardados
 from .analisis.geometria import medir_mano
+from .analisis.geometria_rostro import medir_rostro
 from .analisis.mediapipe_manos import ManosMediaPipe
 from .analisis.mediapipe_rostro import RostroMediaPipe
 from .analisis.modo_rostro import ModoRostro, RostroNoDisponible
 from .analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
-from .analisis.seguimiento_rostro import CriterioRostro, RastreadorRostro
+from .analisis.seguimiento_rostro import CriterioRostro, RastreadorRostro, datos_de
 from .analisis.vigilia import Vigilia
 from .canal import Canal
 from .captura.camaras import listar_camaras
@@ -50,6 +53,7 @@ def crear_servicio() -> Servicio:
     criterio_rostro = CriterioRostro()
     fluctuacion_rostro = Fluctuacion()
     vigilia = Vigilia()
+    aprendizaje = Aprendizaje()
 
     def crear_procesador() -> Analizador:
         fluctuacion.reiniciar()
@@ -57,11 +61,11 @@ def crear_servicio() -> Servicio:
         vigilia.reiniciar()
         return Analizador(
             lambda: ManosMediaPipe(MODELOS / "hand_landmarker.task"),
-            Rastreador(ajustes, fluctuacion),
+            Rastreador(ajustes, fluctuacion, aprendizaje),
             criterio,
             modo_rostro,
             lambda: RostroMediaPipe(MODELOS / "face_landmarker.task"),
-            RastreadorRostro(ajustes, fluctuacion_rostro, criterio_rostro, vigilia),
+            RastreadorRostro(ajustes, fluctuacion_rostro, criterio_rostro, vigilia, aprendizaje),
         )
 
     motor = Motor(Webcam, crear_procesador, proteccion)
@@ -75,6 +79,7 @@ def crear_servicio() -> Servicio:
         criterio_rostro,
         fluctuacion_rostro,
         vigilia,
+        aprendizaje,
         Medidor().medir,
         listar_camaras,
     )
@@ -116,6 +121,7 @@ class PeticionImagen(BaseModel):
 
 class PeticionExpresion(BaseModel):
     base: dict[str, float] | None = None  # gestos de la persona cuando está seria
+    solo_reglas: bool = False  # sin tener en cuenta lo aprendido
 
 
 class PeticionCriterioRostro(BaseModel):
@@ -132,6 +138,16 @@ class RostroGuardado(BaseModel):
 
 class PeticionRostros(PeticionCriterioRostro):
     rostros: list[list[RostroGuardado]]  # varias imágenes por ejemplo
+
+
+class EjemploAprendizaje(BaseModel):
+    estado: str  # vacío si es un contraejemplo
+    cuadros: list[dict]
+
+
+class PeticionAprendizaje(BaseModel):
+    tema: str
+    ejemplos: list[EjemploAprendizaje]
 
 
 class PeticionLimite(BaseModel):
@@ -232,7 +248,23 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
             ) from None
         if not muestras:
             raise HTTPException(503, "No llegaron imágenes a tiempo para analizar el rostro.")
-        return asdict(leer(muestras, peticion.base, servicio.criterio_rostro.limites))
+        lectura = leer(muestras, peticion.base, servicio.criterio_rostro.limites)
+        respuesta = asdict(lectura) | {"aprendido": None}
+        entrenado = servicio.aprendizaje.entrenado["cara"]
+        if entrenado and lectura.gestos and not peticion.solo_reglas:
+            fotograma = servicio.motor.ultimo.fotograma
+            vistos = [m for m in muestras if m is not None]
+            rasgos = [
+                rasgos_cara(datos_de(r, medir_rostro(r, fotograma.ancho, fotograma.alto)))
+                for r in vistos
+            ]
+            if visto := entrenado.reconocer(np.median(rasgos, axis=0)):
+                respuesta |= {
+                    "expresion": visto.nombre,
+                    "aprendido": asdict(visto),
+                    "motivo": f"Se parece a tus ejemplos de «{visto.nombre}».",
+                }
+        return respuesta
 
     def leer_criterio(peticion: PeticionCriterioRostro) -> CriterioRostro:
         try:
@@ -260,6 +292,15 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
                 raise HTTPException(422, str(error)) from error
             resultados.append({"imagenes": imagenes, "final": final})
         return {"expresiones": resultados}
+
+    @app.put("/aprendizaje")
+    def aprender(peticion: PeticionAprendizaje):
+        """Entrena de nuevo con todos los ejemplos del usuario. «vision» no los guarda."""
+        ejemplos = [(e.estado, e.cuadros) for e in peticion.ejemplos]
+        try:
+            return app.state.servicio.aprendizaje.aprender(peticion.tema, ejemplos)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
 
     @app.post("/clasificar")
     def clasificar(peticion: PeticionClasificar):

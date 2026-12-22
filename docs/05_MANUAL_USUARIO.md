@@ -52,7 +52,7 @@ Solo aparecen las cámaras y resoluciones que entregan imágenes en formato MJPG
 ### ¿Cómo me siento?
 
 Está en «Cámara» y en «Consulta», donde también puedes escribir la pregunta. Pulsa el botón y mira a la cámara: si está apagada, se enciende.
-En un segundo responde y, con la voz encendida, lo lee.
+Tras una cuenta atrás responde y, con la voz encendida, lo lee.
 
 | Respuesta | Qué se ve |
 |---|---|
@@ -143,7 +143,7 @@ encuentra ninguna. Acercar la mano y mostrarla completa ayuda.
 
 ### En voz alta
 
-Aparece en «Cámara», en «Consulta» y en la etapa 8 de «Entrenamiento».
+Aparece en «Cámara», en «Consulta» y en la etapa 8 de «Cómo funciona».
 
 | Modo | Qué hace |
 |---|---|
@@ -189,9 +189,9 @@ duran al menos 0,4 segundos. Es común a todos los equipos y se borra al reinici
 
 «No disponible» significa que esa medida no existe en este momento o en este equipo; nunca se inventa un valor.
 
-## 3. Entrenamiento
+## 3. Cómo funciona
 
-Arriba eliges **Manos** o **Cara**. Ambas tienen nueve etapas: la 1, la 2 y la 8 son comunes. Al cambiar de tema sigues en la misma etapa, para
+Arriba eliges **Manos** o **Cara**. Ambas tienen diez etapas: la 1, la 2, la 8 y la 10 son comunes. Al cambiar de tema sigues en la misma etapa, para
 poder compararlas. En las etapas de IA, «Cómo se entrenó esta red» cuenta con qué ejemplos aprendió y para qué no sirve.
 
 Recorre las etapas del reconocimiento con tu propia mano y tu propia cara, en el orden que quieras. Cada una indica qué entra, qué ocurre, qué sale
@@ -207,8 +207,10 @@ y si interviene la IA o es cálculo. En pausa, puedes recorrerlas todas sobre la
 | 6. Clasificación | La medida de cada dedo frente a los límites que deciden su estado | Once gestos frente a sus límites, «¿Cómo me siento?» y tu cara seria |
 | 7. Seguimiento o estabilización | El resultado con y sin estabilizar, y sus ajustes | Lo mismo, con la expresión y siete gestos |
 | 8. Interpretación | La descripción en español y el origen de cada frase | Igual, sobre la cara |
+| 9. Calibración | Cuánto acierta con tus manos, y sus límites | Lo mismo |
+| 10. Entrenamiento | A qué distancia está tu mano de cada postura que enseñaste | Lo mismo, con tus estados |
 
-**«Entrenamiento» significa experimentar y comprender.** El modelo ya viene entrenado y nada de lo que hagas aquí lo modifica.
+Los modelos ya vienen entrenados y nada de lo que hagas los modifica. Al final de la página se cuenta cómo aprendieron.
 
 La cámara y la resolución se eligen en la página «Cámara»; aquí se usa la misma selección.
 
@@ -243,7 +245,30 @@ y exportarlos en CSV o JSON.
 **Con la cara** funciona igual, con siete expresiones en lugar de posturas. Conviene guardar antes tu cara seria, en la etapa 6. La tabla «Con qué
 se confunde cada una» muestra qué respondió ante cada expresión. De cada ejemplo se guardan once gestos y el giro de la cabeza, en números.
 
-## 4. Consulta
+## 4. Entrenamiento
+
+Aquí le enseñas a la aplicación estados propios, o le corriges los que ya conoce.
+
+1. Elige **Manos** o **Cara**, y un estado. Si no está, escríbelo en **Estado nuevo** (por ejemplo, «burla») y pulsa **Crear**.
+2. Pulsa **Capturar** y colócate antes de que acabe la cuenta atrás. Quédate quieto un segundo.
+3. Mira la imagen y responde **¿Está ok?** Con **Sí, guardar y entrenar** aprende de ella. Con **No, repetir** no se guarda nada.
+
+Con **tres ejemplos** empieza a usarlo en «Cámara», «Consulta» y la voz. Con más, y algo distintos entre sí, acierta mejor.
+
+| Consejo | Por qué |
+|---|---|
+| Enseña también «serio», tu cara normal | Sin ella, el 17 % de las caras serias pasaron por «burla» en las pruebas |
+| Exagera un poco el gesto | Lo que apenas se nota se confunde |
+| Si la misma palabra ya existe, como «enojado», tu versión sustituye a la regla | Cuando se parece a tus ejemplos; si no, decide la regla |
+
+**Revisar si acierto** captura sin decirle qué es. Si se equivoca, pulsa **No** e indica qué era. Con «ninguno de estos» aprende a no verlo donde no está.
+
+En **Lo que he aprendido** ves cuántos ejemplos tiene cada estado y su nota: aparta cada ejemplo, entrena sin él y comprueba si lo reconoce. Desde ahí
+puedes borrar un ejemplo, olvidar un estado o todo.
+
+La imagen solo se muestra para que la revises. Se guardan medidas: 21 puntos de la mano, o los gestos, proporciones y colores de la cara.
+
+## 5. Consulta
 
 Escribe una pregunta, o pulsa una de las sugeridas para copiarla en el campo, y luego **Preguntar**. Con la voz encendida, la respuesta también
 se lee. En **Sobre** eliges el momento:
@@ -254,6 +279,9 @@ se lee. En **Sobre** eliges el momento:
 | La imagen congelada | Tras pulsar «Pausar» |
 | Un resultado anterior | Uno de los últimos 50 cambios |
 
+**Hay una cuenta atrás antes de cada respuesta**, para que te dé tiempo a colocarte si estás solo. Suena un pitido por segundo. En «Tiempo para
+prepararte» eliges 0, 3, 5 o 10 segundos, y «Cancelar» la interrumpe. Con la imagen congelada o un resultado anterior no hace falta esperar.
+
 **De las manos** puedes preguntar cuántas hay, si son la izquierda o la derecha, cómo está cada dedo, cuántos están extendidos o doblados, hacia dónde
 apuntan, si tienes el puño cerrado, qué cambió o cuán seguro está el modelo. Con dos manos, añade «en la izquierda» o «en la derecha».
 
@@ -263,7 +291,7 @@ preguntas quién eres, tu edad o algo parecido, responderá que no lo deduce.
 Cada respuesta indica **a qué hora corresponde** y si procede de la IA o de un cálculo. En «Datos usados» puedes comprobarla. Si la
 pregunta no se puede responder con esos datos, lo dirá. No entiende todas las formas de preguntar: reconoce palabras clave.
 
-## 5. Configurar
+## 6. Configurar
 
 Enciende la cámara para ver los cambios al momento.
 
@@ -286,12 +314,11 @@ usen la cámara. «Volver a los valores de fábrica» repone todos, incluidos lo
 La aplicación ya aclara por su cuenta las imágenes oscuras antes de analizarlas, aunque en el video las veas igual. Estos ajustes sirven sobre
 todo para que tú veas mejor.
 
-## 6. «Cómo funciona» y «Acerca de»
+## 7. «Acerca de»
 
-La primera muestra las etapas del proyecto y si cada servicio responde. La segunda presenta al autor, cuyos datos están en
-`servicios/web/panel/autor.py`.
+Presenta al autor, cuyos datos están en `servicios/web/panel/autor.py`, y resume qué hace la aplicación, su privacidad y sus límites.
 
-## 7. Protección por temperatura
+## 8. Protección por temperatura
 
 Con el límite inicial de 95 °C:
 
@@ -307,7 +334,7 @@ se conserva al reiniciar.
 
 **Para verlo en acción:** escribe un límite inferior a la temperatura actual, pulsa «Aplicar» y espera tres segundos.
 
-## 8. Privacidad
+## 9. Privacidad
 
 - Ninguna imagen se guarda, tampoco al registrar ejemplos. Solo sale del equipo si activas el acceso por red, y únicamente hacia quien entre con la clave.
 - El rostro solo se analiza con la cámara encendida y mientras una página lo muestra, y nunca se usa para saber quién eres. Tu cara seria son once números, que quedan en este equipo hasta que los borres.
@@ -315,7 +342,7 @@ se conserva al reiniciar.
 - La cámara se apaga unos 5 segundos después de cerrar la página o cambiar de sección. Al recargar, continúa.
 - Ninguna otra página web puede conectarse a la cámara.
 
-## 9. Mensajes
+## 10. Mensajes
 
 | Mensaje | Qué hacer |
 |---|---|

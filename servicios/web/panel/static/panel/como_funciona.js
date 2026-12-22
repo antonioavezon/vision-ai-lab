@@ -1,4 +1,4 @@
-// Entrenamiento: las etapas del reconocimiento, una por una y con datos en vivo.
+// Cómo funciona: las etapas del reconocimiento, una por una y con datos en vivo.
 import { Animo } from "./animo.js";
 import { actualizarAjustes, prepararAjustes } from "./ajustes.js";
 import { borrar, dibujarCapas } from "./capas.js";
@@ -6,14 +6,16 @@ import { $, medida, mostrarLista, NO_DISPONIBLE, numero, pedirInterpretacion, po
 import { PanelesCara } from "./cara.js";
 import { PanelEstados } from "./estados.js";
 import { PanelGeometria } from "./geometria.js";
+import { barra, barrasDeDistancia, traducirRasgo } from "./distancias.js";
 import { LineaDeTiempo } from "./linea.js";
 import { LineaDeCara } from "./linea_cara.js";
 import { PanelMedidores } from "./medidores.js";
 import { PanelVoz } from "./panel_voz.js";
 import { TablaPuntos } from "./puntos.js";
+import { Temporizador } from "./temporizador.js";
 import { Visor } from "./visor.js";
 
-const TOTAL = 8;
+const ETAPAS = [1, 2, 3, 4, 5, 6, 7, 8, 10]; // la 9 tiene su propia página
 const PERIODO_MS = 200; // las miniaturas y textos no necesitan 30 cambios por segundo
 const ANCHO_MINIATURA = 240;
 // Qué se dibuja sobre la imagen en cada etapa. Las dos primeras muestran la original.
@@ -25,6 +27,7 @@ const CAPAS = {
     6: ["huesos", "puntos", "estados"],
     7: ["huesos", "puntos", "estados"],
     8: ["recuadro", "lado", "estados"],
+    10: ["huesos", "puntos", "postura"],
   },
   cara: {
     3: ["caraRecuadro"],
@@ -33,6 +36,7 @@ const CAPAS = {
     6: ["caraRasgos", "caraGestos"],
     7: ["caraRasgos", "caraExpresion"],
     8: ["caraRecuadro", "caraExpresion"],
+    10: ["caraRasgos", "caraExpresion"],
   },
 };
 
@@ -86,7 +90,7 @@ const visor = new Visor({
 prepararAjustes(visor);
 
 const voz = new PanelVoz(() => $("e8-texto").textContent);
-const animo = new Animo(visor, {
+const animo = new Animo(visor, new Temporizador(visor, voz.voz), {
   alPulsar: () => voz.despertar(),
   alResponder: (r) => voz.modo !== "no" && voz.decir(r.texto),
 });
@@ -289,7 +293,25 @@ async function interpretacion() {
 }
 
 // Las etapas 5, 6 y 7 se actualizan con los paneles que comparten con «Cámara».
-const COMUN = { 1: captura, 2: preprocesamiento, 8: interpretacion };
+/** Etapa 10: a qué distancia está lo que se ve de cada estado enseñado. */
+function aprendizaje() {
+  const info = visor.estado?.aprendido[tema];
+  if (!info) return;
+  const hay = Object.keys(info.radios).length > 0;
+  const visto = tema === "cara" ? visor.cara : (tabla.mano ?? null);
+  const nombre = tema === "cara" ? visto?.aprendido?.nombre : visto?.postura?.nombre;
+  $("e10-resultado").textContent = !hay
+    ? "Aún no has enseñado ningún estado con tres ejemplos."
+    : !visto
+      ? tema === "cara" ? "Mira a la cámara." : "Muestra una mano."
+      : nombre
+        ? `Reconozco «${nombre}».`
+        : "No se parece lo suficiente a ninguno: deciden las reglas.";
+  $("e10-distancias").replaceChildren(...barrasDeDistancia(visto?.parecidos ?? {}, info.radios));
+  $("e10-pesos").replaceChildren(...info.pesos.map(({ rasgo, peso }) => barra(traducirRasgo(rasgo), numero(peso, 2), peso)));
+}
+
+const COMUN = { 1: captura, 2: preprocesamiento, 8: interpretacion, 10: aprendizaje };
 const CONTENIDO = {
   manos: { ...COMUN, 3: deteccion, 4: puntos },
   cara: { ...COMUN, 3: deteccionCara, 4: puntosCara, 6: clasificacionCara },
@@ -308,8 +330,8 @@ function actualizar(yaMismo = false) {
 const direccion = (t, n) => `#${t === "cara" ? "cara-" : ""}${n}`;
 
 function leerDireccion() {
-  const [, deCara, n] = location.hash.match(/^#(cara-)?(\d)$/) ?? [];
-  return [deCara ? "cara" : "manos", Math.min(Math.max(Number(n) || 1, 1), TOTAL)];
+  const [, deCara, n] = location.hash.match(/^#(cara-)?(\d+)$/) ?? [];
+  return [deCara ? "cara" : "manos", ETAPAS.includes(Number(n)) ? Number(n) : 1];
 }
 
 function irA([nuevoTema, numeroEtapa], enfocar) {
@@ -332,15 +354,20 @@ function irA([nuevoTema, numeroEtapa], enfocar) {
     if (a.dataset.etapa === String(etapa)) a.setAttribute("aria-current", "step");
     else a.removeAttribute("aria-current");
   }
+  // Entre la 8 y la 10 está la calibración, que tiene su propia página.
+  const ir = (n) => (n === 9 ? `calibracion/${tema}/` : direccion(tema, n));
   $("etapa-anterior").hidden = etapa === 1;
-  $("etapa-anterior").href = direccion(tema, etapa - 1);
-  // Tras la última, sigue la calibración, que tiene su propia página.
-  $("etapa-siguiente").href = etapa < TOTAL ? direccion(tema, etapa + 1) : `calibracion/${tema}/`;
+  $("etapa-anterior").href = ir(etapa - 1);
+  $("etapa-siguiente").hidden = etapa === ETAPAS.at(-1);
+  $("etapa-siguiente").href = ir(etapa + 1);
   visor.analizarCara(tema === "cara");
   aplicarEspejo();
   actualizar(true);
   if (enfocar) visible.querySelector("h2").focus({ preventScroll: true });
 }
 
-addEventListener("hashchange", () => irA(leerDireccion(), true));
+addEventListener("hashchange", () => {
+  // Los enlaces a otras partes de la página, como «#t-aprendizaje», no cambian de etapa.
+  if (/^#(cara-)?\d+$/.test(location.hash)) irA(leerDireccion(), true);
+});
 irA(leerDireccion(), false);

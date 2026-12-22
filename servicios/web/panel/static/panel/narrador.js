@@ -2,7 +2,7 @@
 
 /** Resume lo que se ve. No incluye medidas, que varían en cada imagen. */
 const firmar = (manos, cara) =>
-  JSON.stringify([manos.map((m) => [m.lado, Object.values(m.dedos).map((d) => d.estado)]).sort(), cara?.expresion]);
+  JSON.stringify([manos.map((m) => [m.lado, m.postura?.nombre ?? "", Object.values(m.dedos).map((d) => d.estado)]).sort(), cara?.expresion]);
 
 export class Narrador {
   #firma = null;

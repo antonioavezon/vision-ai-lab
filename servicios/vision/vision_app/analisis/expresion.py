@@ -6,6 +6,12 @@ La sonrisa y la sorpresa se reconocen igual en casi todo el mundo. Las cejas y l
 no: hay personas que serias tienen las cejas más bajas que otras enojadas. Por eso «triste»
 y «enojado» se comparan con la cara seria de la propia persona, si la guardó. Sin ella se
 exige mucho más, y es probable que una tristeza leve se tome por seriedad (docs/07, sección 12).
+
+«Serio» es el punto intermedio: ni alegre, ni triste, ni enojado. El enojo frunce el ceño, y
+a veces enseña los dientes, lo que la red confunde con una sonrisa. Ni los dientes ni un ceño
+leve bastan por separado: se exigen a la vez. Una sonrisa muy marcada siempre es alegría. El
+modelo mide la posición de las cejas, no las arrugas de la piel, así que un ceño que apenas
+las mueve pasa inadvertido.
 """
 
 import statistics
@@ -29,7 +35,16 @@ GESTOS = {
     "ojo_derecho_cerrado": ("eyeBlinkRight",),
     "boca_abierta": ("jawOpen",),
     "labio_inferior_arriba": ("mouthShrugLower",),
+    "dientes": (
+        "mouthUpperUpLeft",
+        "mouthUpperUpRight",
+        "mouthLowerDownLeft",
+        "mouthLowerDownRight",
+    ),
 }
+
+
+COMPLETAR = {"dientes": 0.0}  # gestos que no existían en lo guardado por versiones anteriores
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +61,13 @@ class LimitesRostro:
     guino_diferencia: float = 0.35
     enojo_cejas: float = 0.8
     enojo_cejas_aumento: float = 0.25
+    # Con la boca abierta o los dientes a la vista basta un ceño menor. Se suma al de la cara
+    # seria, si se guardó.
+    enojo_boca: float = 0.3
+    enojo_boca_cejas: float = 0.1
+    enojo_dientes: float = 0.25
+    enojo_dientes_cejas: float = 0.2
+    alegria_segura: float = 0.8  # desde esta sonrisa, nunca se considera enojo
     tristeza_comisuras: float = 0.2
     tristeza_comisuras_aumento: float = 0.08
     tristeza_labio: float = 0.4
@@ -78,6 +100,7 @@ def leer_base(datos: dict | None) -> dict[str, float] | None:
     """Comprueba la cara seria recibida. Lanza ValueError si no es válida."""
     if datos is None:
         return None
+    datos = COMPLETAR | datos
     correcta = set(datos) == set(GESTOS) and all(
         type(v) in (int, float) and 0 <= v <= 1 for v in datos.values()
     )
@@ -96,6 +119,7 @@ def exigencias(base: dict[str, float] | None, limites: LimitesRostro) -> dict[st
         "ojo_izquierdo_cerrado": u.ojos_cerrados,
         "ojo_derecho_cerrado": u.ojos_cerrados,
         "boca_abierta": u.sorpresa_boca,
+        "dientes": u.enojo_dientes,
     }
     if base is None:
         propias = {
@@ -164,6 +188,7 @@ def leer_guardados(
 
     Cada cuadro contiene los gestos que produjo «resumir» y el giro.
     """
+    cuadros = [(COMPLETAR | gestos, giro) for gestos, giro in cuadros]
     for gestos, _ in cuadros:
         if set(gestos) != set(GESTOS):
             raise ValueError("Los gestos guardados no son válidos.")
@@ -185,6 +210,21 @@ def clasificar(
         return Expresion.OJOS_CERRADOS, f"Ambos ojos cerrados: {_n(min(izquierdo, derecho))}."
     if abs(izquierdo - derecho) >= u.guino_diferencia and max(izquierdo, derecho) >= UN_OJO_CERRADO:
         return Expresion.GUINO, "Un ojo está mucho más cerrado que el otro."
+    reposo = base["cejas_abajo"] if base else 0.0
+    for gesto, texto, minimo, ceno in (
+        ("boca_abierta", "Boca abierta", u.enojo_boca, u.enojo_boca_cejas + reposo),
+        ("dientes", "Dientes a la vista", u.enojo_dientes, u.enojo_dientes_cejas + reposo),
+    ):
+        # Enseñar los dientes es propio de la sonrisa: solo cuentan si no la hay.
+        tope = u.alegria_segura if gesto == "boca_abierta" else u.sonrisa_leve
+        if g[gesto] >= minimo and g["cejas_abajo"] >= ceno and g["sonrisa"] < tope:
+            motivo = (
+                f"{texto} ({_n(g[gesto])}) y ceño fruncido a la vez "
+                f"({_n(g['cejas_abajo'])}, desde {_n(ceno)})."
+            )
+            if g["sonrisa"] >= u.sonrisa_leve:
+                motivo += " La boca parece sonreír, pero el ceño indica lo contrario."
+            return Expresion.ENOJADO, motivo
     if g["sonrisa"] >= u.sonrisa_clara:
         motivo = f"Sonrisa clara: {_n(g['sonrisa'])}, desde {_n(u.sonrisa_clara)}."
         return Expresion.FELIZ, motivo
@@ -203,7 +243,7 @@ def clasificar(
             return f"{texto}: {_n(g[gesto])}, desde {_n(desde[gesto])}."
         return f"{texto} que en tu cara seria: {_n(g[gesto])} frente a {_n(base[gesto])}."
 
-    mas = "Cejas más bajas" if base else "Cejas muy bajas"
+    mas = "Ceño más fruncido" if base else "Ceño muy fruncido"
     if destaca("cejas_abajo"):
         return Expresion.ENOJADO, explicar(mas, "cejas_abajo")
     if destaca("comisuras_abajo"):
@@ -223,7 +263,8 @@ def clasificar(
         return Expresion.CONTENTO, f"Sonrisa leve: {_n(g['sonrisa'])}."
     if base is None:
         return Expresion.SERIO, (
-            "No destaca ningún gesto. Para distinguir mejor «triste» y «enojado», "
+            "Ni alegre, ni triste, ni enojado: no destaca ningún gesto. "
+            "Para distinguir mejor «triste» y «enojado», "
             "guarda tu cara seria."
         )
-    return Expresion.SERIO, "Tus gestos son casi los de tu cara seria."
+    return Expresion.SERIO, "Ni alegre, ni triste, ni enojado: casi igual que tu cara seria."

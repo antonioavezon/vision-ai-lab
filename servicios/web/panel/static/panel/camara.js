@@ -13,6 +13,7 @@ import { LineaDeCara } from "./linea_cara.js";
 import { PanelVoz } from "./panel_voz.js";
 import { TablaPuntos } from "./puntos.js";
 import { Seleccion } from "./seleccion.js";
+import { TestManejo } from "./manejo.js";
 import { Narrador } from "./narrador.js";
 import { Visor } from "./visor.js";
 
@@ -56,7 +57,7 @@ async function describir() {
 }
 
 const visor = new Visor({
-  conectar: () => visor.analizarCara(veCara()),
+  conectar: () => visor.analizarCara(veCara() || manejo.activo),
   anatomia(anatomia) {
     tabla.definirAnatomia(anatomia);
     cara.definirAnatomia(anatomia);
@@ -69,12 +70,14 @@ const visor = new Visor({
     cara.actualizar(visor.ultimo, visor.estado?.rostro);
     dibujarSobreImagen();
     mostrarResultado();
-    narrador.observar(veManos() ? visor.manos : [], veCara() ? visor.cara : null);
+    manejo.observar(visor.cara);
+    if (!manejo.activo) narrador.observar(veManos() ? visor.manos : [], veCara() ? visor.cara : null);
   },
   estado() {
     if (visor.ultimo) tabla.actualizar(visor.ultimo, visor.manos, true); // coincide con la imagen en pausa
     seleccion.actualizar();
     animo.actualizar();
+    manejo.actualizar();
     cara.actualizar(visor.ultimo, visor.estado?.rostro, true);
     if (visor.estado) {
       historial.actualizar(visor.estado);
@@ -95,6 +98,10 @@ const visor = new Visor({
 });
 
 const seleccion = new Seleccion(visor);
+const manejo = new TestManejo(visor, voz.voz, () => {
+  visor.analizarCara(veCara() || manejo.activo);
+  narrador.reiniciar();
+});
 const animo = new Animo(visor, {
   alPulsar: () => voz.despertar(),
   alResponder: (r) => voz.modo !== "no" && voz.decir(r.texto),
@@ -190,7 +197,7 @@ function pasosCara(rostro) {
     lista.push(
       ["IA", "Otra red sitúa 478 puntos en la cara."],
       ["IA", "Una tercera lee esos puntos y mide 52 gestos, de 0 a 1."],
-      ["Cálculo", "Unas reglas comparan diez de ellos con sus límites y eligen la expresión."],
+      ["Cálculo", "Unas reglas comparan once de ellos con sus límites y eligen la expresión."],
       ["Cálculo", "De cada gesto se usa el valor central de los últimos instantes, para que un parpadeo no se note."],
     );
   }
@@ -301,7 +308,7 @@ for (const casilla of casillas) {
 /** Muestra solo lo elegido. Sin la cara, tampoco se analiza. */
 function aplicarVer() {
   for (const e of document.querySelectorAll("[data-ver]")) e.hidden = ver !== "todo" && e.dataset.ver !== ver;
-  visor.analizarCara(veCara());
+  visor.analizarCara(veCara() || manejo.activo);
   narrador.reiniciar();
   mostrarResultado();
   dibujarSobreImagen();

@@ -22,7 +22,7 @@ const MEDIDAS = [
   ["inclinacion", "Inclinación de la cabeza", []],
 ];
 
-/** Medidores de los diez gestos frente a su límite. */
+/** Medidores de los once gestos frente a su límite. */
 class Medidores {
   #filas = {};
 

@@ -14,6 +14,7 @@ from vision_app.analisis.clasificacion import Umbrales
 from vision_app.analisis.modo_rostro import ModoRostro, RostroNoDisponible
 from vision_app.analisis.seguimiento import Ajustes, Fluctuacion
 from vision_app.analisis.seguimiento_rostro import CriterioRostro
+from vision_app.analisis.vigilia import Vigilia
 from vision_app.captura.camaras import Camara, Modo
 from vision_app.monitor.proteccion import Proteccion
 from vision_app.monitor.recursos import Recursos
@@ -40,6 +41,7 @@ def cliente(camara, procesador):
             ModoRostro(),
             CriterioRostro(),
             Fluctuacion(),
+            Vigilia(),
             medir=lambda: Recursos(cpu_c=50.0),
             listar_camaras=lambda: CAMARAS,
             gracia_s=0.05,
@@ -341,3 +343,13 @@ def test_reclasificar_rostros_guardados(cliente):
     ]
     datos["rostros"] = [[{"gestos": {"sonrisa": 1}, "giro": 0}]]
     assert cliente.post("/clasificar_rostros", json=datos).status_code == 422
+
+
+def test_ajustar_el_parpadeo_largo(cliente):
+    ajustes = cliente.app.state.servicio.ajustes
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        ws.send_json({"orden": "parpadeo_largo", "ms": 100})
+        assert "entre 0,3 y 3" in recibir(ws, "aviso")["texto"]
+        ws.send_json({"orden": "parpadeo_largo", "ms": 1200})
+        esperar(lambda: ajustes.parpadeo_largo_ms == 1200)
+        ws.send_json({"orden": "vigilia"})

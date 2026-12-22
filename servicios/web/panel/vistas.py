@@ -26,6 +26,7 @@ PREGUNTAS_MANOS = (
     "¿Qué cambió respecto de la posición anterior?",
     "¿Tengo el dedo índice extendido?",
     "¿Cuántos dedos están orientados hacia arriba?",
+    "¿Tengo el puño cerrado?",
 )
 PREGUNTAS_CARA = (
     "¿Ves mi cara?",
@@ -36,6 +37,7 @@ PREGUNTAS_CARA = (
     "¿Tengo las cejas levantadas?",
     "¿Hacia dónde tengo girada la cabeza?",
     "¿Qué cambió en mi expresión?",
+    "¿Estoy despierto?",
 )
 VER = ("todo", "manos", "cara")
 

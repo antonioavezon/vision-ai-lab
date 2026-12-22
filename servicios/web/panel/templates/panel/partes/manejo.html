@@ -1,0 +1,29 @@
+<section class="manejo" aria-label="Test de manejar">
+  <button type="button" id="manejo" aria-pressed="false" disabled>Test de manejar</button>
+  <div id="manejo-panel" hidden>
+    <p id="manejo-estado" class="resultado" role="status"></p>
+    <div class="medidor uno">
+      <p><b>Ojos cerrados ahora</b> · <span id="manejo-cerrados">0,0 s</span></p>
+      <div class="pista"><i id="manejo-marca"></i></div>
+    </div>
+    <dl class="medidas">
+      <div><dt>Avisos en este test</dt><dd id="manejo-avisos">0</dd></div>
+      <div><dt>Parpadeos en el último minuto</dt><dd id="manejo-parpadeos">0</dd></div>
+      <div><dt>Parpadeos largos en el último minuto</dt><dd id="manejo-largos">0</dd></div>
+      <div><dt>Tiempo con los ojos cerrados (PERCLOS)</dt><dd id="manejo-perclos">0 %</dd></div>
+      <div><dt>Duración del test</dt><dd id="manejo-tiempo">0:00</dd></div>
+    </dl>
+    <div class="deslizador">
+      <label for="manejo-limite">Avisar si cierras los ojos más de <output id="manejo-limite-valor" for="manejo-limite"></output></label>
+      <input type="range" id="manejo-limite" min="300" max="2000" step="100" value="700">
+    </div>
+  </div>
+  <p id="manejo-aviso" class="nota" role="status"></p>
+  <details>
+    <summary>Qué mide el test de manejar</summary>
+    <p class="nota"><b>Es una demostración: hazla sentado frente al equipo, nunca conduciendo.</b> No detecta el sueño ni sustituye el descanso.</p>
+    <p class="nota">Un parpadeo normal dura hasta medio segundo, y se alarga con el sueño. Si mantienes los ojos cerrados más del límite, suena «No te duermas», aunque la voz esté apagada, y se repite hasta que los abras. También avisa si deja de verte.</p>
+    <p class="nota">Además calcula qué parte del último minuto has tenido los ojos cerrados. Se llama PERCLOS y es la medida de somnolencia más estudiada. Aquí se responde «somnoliento» desde el 15 % o con dos parpadeos largos: son límites de este proyecto, sin validar con personas.</p>
+    <p class="nota">Mirar hacia abajo baja los párpados y puede parecer que los cierras.</p>
+  </details>
+</section>

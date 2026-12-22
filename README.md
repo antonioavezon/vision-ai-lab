@@ -17,7 +17,8 @@ Aplicación web **local** para aprender, paso a paso, cómo una inteligencia art
 | Cómo se comprueba | Tus ejemplos, métricas y límites ajustables | Lo mismo |
 | Qué se le puede preguntar | «¿Cuántos dedos tengo extendidos?» | «¿Estoy sonriendo?», «¿Cómo me siento?» |
 
-Todo se puede leer en voz alta, con seis voces en español.
+Todo se puede leer en voz alta, con seis voces en español. Incluye un **test de manejar** de demostración: si cierras los ojos demasiado tiempo, dice
+«No te duermas». No es un dispositivo de seguridad y no debe usarse conduciendo.
 
 ## Propósito
 

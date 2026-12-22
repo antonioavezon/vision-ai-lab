@@ -42,6 +42,16 @@ def rostro(giro=0.0, **gestos):
         ({}, E.SERIO),
         ({"sonrisa": 0.9, "cejas_abajo": 0.85}, E.FELIZ),  # al reír también bajan las cejas
         ({"sonrisa": 0.9, "ojo_izquierdo_cerrado": 0.6, "ojo_derecho_cerrado": 0.6}, E.FELIZ),
+        ({"sonrisa": 0.9, "cejas_abajo": 0.85, "boca_abierta": 0.12}, E.FELIZ),
+        ({"sonrisa": 0.7, "cejas_abajo": 0.2, "boca_abierta": 0.4}, E.ENOJADO),  # con dientes
+        ({"cejas_abajo": 0.2, "boca_abierta": 0.4}, E.ENOJADO),
+        ({"sonrisa": 0.9, "boca_abierta": 0.4}, E.FELIZ),  # una carcajada, sin ceño
+        ({"cejas_abajo": 0.05, "boca_abierta": 0.4}, E.SERIO),
+        ({"cejas_abajo": 0.3, "dientes": 0.4}, E.ENOJADO),  # dientes y ceño, a la vez
+        ({"dientes": 0.4}, E.SERIO),  # solo dientes no es enojo
+        ({"cejas_abajo": 0.3}, E.SERIO),  # ni solo un ceño leve
+        ({"cejas_abajo": 0.3, "dientes": 0.6, "sonrisa": 0.6}, E.FELIZ),
+        ({"sonrisa": 0.9, "cejas_abajo": 0.6, "boca_abierta": 0.5}, E.FELIZ),  # a carcajadas
         ({"sonrisa": 0.4}, E.CONTENTO),
         ({"boca_abierta": 0.5, "cejas_arriba": 0.7}, E.SORPRENDIDO),
         ({"boca_abierta": 0.5}, E.SERIO),  # hablar no es sorprenderse
@@ -61,6 +71,13 @@ def test_sin_referencia(gestos, esperada):
     [
         ({"cejas_abajo": 0.7}, {"cejas_abajo": 0.75}, E.SERIO),
         ({"cejas_abajo": 0.1}, {"cejas_abajo": 0.5}, E.ENOJADO),
+        # Quien tiene las cejas bajas de por sí también puede reír con la boca abierta.
+        ({"cejas_abajo": 0.7}, {"cejas_abajo": 0.75, "sonrisa": 0.9, "boca_abierta": 0.4}, E.FELIZ),
+        (
+            {"cejas_abajo": 0.7},
+            {"cejas_abajo": 0.85, "sonrisa": 0.6, "boca_abierta": 0.4},
+            E.ENOJADO,
+        ),
         ({"comisuras_abajo": 0.02}, {"comisuras_abajo": 0.12}, E.TRISTE),
         ({"comisuras_abajo": 0.25}, {"comisuras_abajo": 0.27}, E.SERIO),
         ({"cejas_juntas_arriba": 0.1}, {"cejas_juntas_arriba": 0.5}, E.TRISTE),
@@ -88,8 +105,10 @@ def test_los_limites_se_pueden_cambiar():
     assert leer([rostro(sonrisa=0.8)], None, estrictos).expresion is E.CONTENTO
 
 
-def test_la_cara_seria_debe_tener_los_diez_gestos():
+def test_la_cara_seria_debe_tener_todos_los_gestos():
     completa = resumir([rostro()])
+    antigua = {g: v for g, v in completa.items() if g != "dientes"}
+    assert leer_base(antigua) == completa
     assert leer_base(completa) == completa
     assert leer_base(None) is None
     for mala in ({}, {"sonrisa": 0.5}, completa | {"sonrisa": 2}):
@@ -115,6 +134,12 @@ def test_un_ejemplo_guardado_se_relee_igual():
     assert imagenes == [E.CONTENTO, E.FELIZ, E.FELIZ]
     assert final is leer(vistos).expresion is E.FELIZ
     assert leer_guardados([], None, LimitesRostro()) == ([], None)
+
+
+def test_explica_por_que_una_boca_sonriente_es_un_enojo():
+    motivo = leer([rostro(sonrisa=0.7, cejas_abajo=0.2, boca_abierta=0.4)]).motivo
+    assert "ceño fruncido a la vez (0,20, desde 0,10)" in motivo
+    assert "La boca parece sonreír" in motivo
 
 
 def test_un_parpadeo_no_cambia_la_respuesta():

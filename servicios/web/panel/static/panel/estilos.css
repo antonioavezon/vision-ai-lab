@@ -333,6 +333,13 @@ input:not([type]) { font: inherit; color: var(--texto); background: var(--panel)
 .pestanas a { padding: .55rem; text-align: center; text-decoration: none; font-weight: 600; }
 .pestanas a + a { border-left: 1px solid var(--linea); }
 .pestanas [aria-current] { background: var(--acento); color: light-dark(#fff, #08201d); }
+.manejo { margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--linea); }
+.manejo > p { margin: .6rem 0 0; }
+.manejo > p:empty { display: none; }
+.manejo > details { margin-top: .6rem; }
+#manejo-panel { margin-top: .8rem; }
+#manejo-panel .medidas { margin: .4rem 0 1rem; }
+.visor.alerta::after { content: ""; position: absolute; inset: 0; border: .5rem solid #e5484d; border-radius: 10px; pointer-events: none; }
 .segmentos { display: flex; flex-wrap: wrap; gap: .4rem; margin: .9rem 0 0; padding: .9rem 0 0; border: 0; border-top: 1px solid var(--linea); min-width: 0; }
 .segmentos legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .segmentos label { flex: 1 1 auto; }

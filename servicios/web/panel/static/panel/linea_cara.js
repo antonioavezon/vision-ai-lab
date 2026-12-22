@@ -6,7 +6,7 @@ const GESTOS = {
   sonrisa: "Sonrisa",
   boca_abierta: "Boca abierta",
   cejas_arriba: "Cejas altas",
-  cejas_abajo: "Cejas bajas",
+  cejas_abajo: "Ceño",
   comisuras_abajo: "Comisuras",
   ojo_derecho_cerrado: "Ojo derecho",
   ojo_izquierdo_cerrado: "Ojo izq.",

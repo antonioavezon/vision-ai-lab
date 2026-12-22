@@ -215,6 +215,25 @@ class MedidasRostro:
     inclinacion: float  # grados; positivos si la cabeza cae hacia el hombro izquierdo
 
 
+class EstadoVigilia(StrEnum):
+    """Lo que sugieren los ojos. No es un diagnóstico."""
+
+    OBSERVANDO = "observando"  # aún no hay suficientes datos
+    DESPIERTO = "despierto"
+    SOMNOLIENTO = "somnoliento"
+    OJOS_CERRADOS = "ojos cerrados"  # desde hace demasiado
+
+
+@dataclass(frozen=True, slots=True)
+class Vigilancia:
+    estado: EstadoVigilia
+    cerrados_s: float  # cuánto llevan cerrados ahora
+    parpadeos: int  # normales, en el último minuto
+    largos: int
+    perclos: float  # parte del último minuto con los ojos cerrados, de 0 a 1
+    observado_s: float  # tiempo con los ojos a la vista en el último minuto
+
+
 @dataclass(frozen=True, slots=True)
 class RostroAnalizado:
     """Reúne lo que afirma la IA («rostro») y lo que se calcula a partir de ello."""
@@ -225,6 +244,7 @@ class RostroAnalizado:
     lectura: Lectura  # teniendo en cuenta las anteriores
     destacan: tuple[str, ...]  # gestos de «lectura» que superan su límite
     segundos: float  # tiempo que lleva a la vista
+    vigilancia: Vigilancia
 
 
 class DetectorRostro(Protocol):

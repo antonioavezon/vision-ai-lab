@@ -1,10 +1,10 @@
 // Nombres en español de los gestos del rostro, y sus colores en los gráficos.
 
-/** Los diez que consultan las reglas; ver expresion.py en el servicio de visión. */
+/** Los que consultan las reglas; ver expresion.py en el servicio de visión. */
 export const NOMBRE_GESTO = {
   sonrisa: "sonrisa",
   comisuras_abajo: "comisuras hacia abajo",
-  cejas_abajo: "cejas bajas",
+  cejas_abajo: "ceño fruncido",
   cejas_juntas_arriba: "centro de las cejas alto",
   cejas_arriba: "cejas altas",
   ojos_abiertos: "ojos muy abiertos",
@@ -12,20 +12,22 @@ export const NOMBRE_GESTO = {
   ojo_derecho_cerrado: "ojo derecho cerrado",
   boca_abierta: "boca abierta",
   labio_inferior_arriba: "labio inferior alto",
+  dientes: "dientes a la vista",
 };
 
 /** Qué expresión puede provocar cada uno. */
 export const PROVOCA = {
   sonrisa: "feliz",
   comisuras_abajo: "triste",
-  cejas_abajo: "enojado",
+  cejas_abajo: "enojado; con la boca abierta basta mucho menos",
   cejas_juntas_arriba: "triste o sorprendido",
   cejas_arriba: "sorprendido, con la boca abierta",
   ojos_abiertos: "sorprendido, con la boca abierta",
   ojo_izquierdo_cerrado: "ojos cerrados o guiño",
   ojo_derecho_cerrado: "ojos cerrados o guiño",
-  boca_abierta: "sorprendido, con las cejas altas",
+  boca_abierta: "sorprendido, con las cejas altas; enojado, con el ceño fruncido",
   labio_inferior_arriba: "triste",
+  dientes: "enojado, solo si además frunces el ceño",
 };
 
 const PARTES = {

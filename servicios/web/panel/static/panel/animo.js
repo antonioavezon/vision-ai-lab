@@ -2,11 +2,6 @@
 // Lo usan «Cámara» y «Consulta», con la plantilla partes/animo.html
 import { $, numero, pedir, preferencias } from "./comun.js";
 
-const ESPERA_CAMARA_MS = 10_000;
-const AJUSTE_DE_LUZ_MS = 1000; // recién encendida, la cámara aún regula el brillo
-
-const pausa = (ms) => new Promise((listo) => setTimeout(listo, ms));
-
 /**
  * ¿Es la pregunta del botón? «Consulta» la responde igual: enciende la cámara y observa un
  * segundo. Las demás preguntas sobre la cara se contestan con la imagen que se ve.
@@ -70,7 +65,7 @@ export class Animo {
     this.actualizar();
     $("animo-detalle").hidden = true;
     try {
-      await this.#encender(salida);
+      await this.#visor.encender(() => (salida.textContent = "Encendiendo la cámara…"));
       salida.textContent = "Mírame a la cámara…";
       const respuesta = await pedir("POST", ruta);
       alTerminar(respuesta);
@@ -82,22 +77,6 @@ export class Animo {
       this.#ocupado = false;
       this.actualizar();
     }
-  }
-
-  async #encender(salida) {
-    const visor = this.#visor;
-    const lista = () => visor.estado?.camara.estado === "activa" && visor.ultimo?.manos;
-    if (lista()) return;
-    const estaba = visor.estado?.camara.estado;
-    salida.textContent = "Encendiendo la cámara…";
-    if (estaba === "pausada") visor.enviar({ orden: "reanudar" });
-    else if (!visor.enMarcha) visor.iniciar();
-    for (const inicio = performance.now(); !lista(); await pausa(100)) {
-      const ahora = visor.estado?.camara;
-      if (ahora?.estado === "error" && performance.now() - inicio > 1000) throw new Error(ahora.mensaje);
-      if (performance.now() - inicio > ESPERA_CAMARA_MS) throw new Error("La cámara no respondió. Vuelve a intentarlo.");
-    }
-    if (estaba !== "pausada") await pausa(AJUSTE_DE_LUZ_MS);
   }
 
   #guardar() {

@@ -10,6 +10,7 @@ from .analisis.expresion import exigencias
 from .analisis.modo_rostro import ModoRostro
 from .analisis.seguimiento import Ajustes, Fluctuacion
 from .analisis.seguimiento_rostro import CriterioRostro
+from .analisis.vigilia import Vigilia
 from .captura.camaras import Camara
 from .descripcion import hora_de, resumir_mano, resumir_rostro
 from .monitor.proteccion import Proteccion
@@ -33,6 +34,7 @@ class Servicio:
         modo_rostro: ModoRostro,
         criterio_rostro: CriterioRostro,
         fluctuacion_rostro: Fluctuacion,
+        vigilia: Vigilia,
         medir: Callable[[], Recursos],
         listar_camaras: Callable[[], tuple[Camara, ...]],
         gracia_s: float = GRACIA_SIN_ESPECTADORES_S,
@@ -45,6 +47,7 @@ class Servicio:
         self.modo_rostro = modo_rostro
         self.criterio_rostro = criterio_rostro
         self.fluctuacion_rostro = fluctuacion_rostro
+        self.vigilia = vigilia
         self.camaras: tuple[Camara, ...] = ()
         self.recursos = Recursos()
         self.registro = Registro()

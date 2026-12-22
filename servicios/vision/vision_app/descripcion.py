@@ -80,6 +80,7 @@ def resumir_rostro(analizado: RostroAnalizado) -> dict:
         "gestos": lectura.gestos,
         "destacan": analizado.destacan,  # los que superan su límite
         "giro": round(analizado.rostro.giro, 2),
+        "vigilancia": asdict(analizado.vigilancia),
         "medidas": {c: round(v, 3) for c, v in asdict(analizado.medidas).items()},
     }
 

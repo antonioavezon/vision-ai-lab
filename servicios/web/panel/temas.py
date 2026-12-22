@@ -33,7 +33,11 @@ class Tema(ABC):
 
     def umbrales_activos(self) -> dict:
         activa = self.Configuracion.objects.filter(activa=True).first()
-        return activa.umbrales if activa else self.INICIALES
+        return self.completar(activa.umbrales) if activa else self.INICIALES
+
+    def completar(self, umbrales: dict) -> dict:
+        """Añade los límites que no existían cuando se guardó la configuración."""
+        return self.INICIALES | umbrales
 
     @abstractmethod
     def leer(self, datos: dict) -> dict:
@@ -203,6 +207,11 @@ class Cara(Tema):
         "guino_diferencia": 0.35,
         "enojo_cejas": 0.8,
         "enojo_cejas_aumento": 0.25,
+        "enojo_boca": 0.3,
+        "enojo_boca_cejas": 0.1,
+        "enojo_dientes": 0.25,
+        "enojo_dientes_cejas": 0.2,
+        "alegria_segura": 0.8,
         "tristeza_comisuras": 0.2,
         "tristeza_comisuras_aumento": 0.08,
         "tristeza_labio": 0.4,
@@ -213,7 +222,7 @@ class Cara(Tema):
     GESTOS: ClassVar = {
         "sonrisa": "Sonrisa",
         "comisuras_abajo": "Comisuras hacia abajo",
-        "cejas_abajo": "Cejas bajas",
+        "cejas_abajo": "Ceño fruncido",
         "cejas_juntas_arriba": "Centro de las cejas alto",
         "cejas_arriba": "Cejas altas",
         "ojos_abiertos": "Ojos muy abiertos",
@@ -221,6 +230,7 @@ class Cara(Tema):
         "ojo_derecho_cerrado": "Ojo derecho cerrado",
         "boca_abierta": "Boca abierta",
         "labio_inferior_arriba": "Labio inferior alto",
+        "dientes": "Dientes a la vista",
     }
 
     def cara_seria(self) -> dict | None:

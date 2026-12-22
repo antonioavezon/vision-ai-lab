@@ -113,7 +113,7 @@ def test_otras_formas_de_preguntar(pregunta, esperada):
         "¿Cuánto mide mi pulgar?",
         "¿Cuántos años tengo?",
         "¿Llevo un anillo en el anular?",
-        "¿Tengo cara de sueño?",
+        "¿Tengo cara de cansado?",
         "¿Qué hora es?",
         "¿Va a llover mañana?",
         "el índice",

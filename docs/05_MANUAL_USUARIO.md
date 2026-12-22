@@ -58,8 +58,8 @@ En un segundo responde y, con la voz encendida, lo lee.
 |---|---|
 | Te ves feliz / contento | Sonrisa clara / leve |
 | Te ves triste | Comisuras bajas, labio inferior alto o centro de las cejas alto |
-| Te ves serio | No destaca ningún gesto |
-| Te ves enojado | Cejas muy bajas |
+| Te ves serio | El punto intermedio: ni alegre, ni triste, ni enojado |
+| Te ves enojado | Ceño muy fruncido, o fruncido y con los dientes a la vista o la boca abierta |
 | Te ves sorprendido | Boca abierta y cejas u ojos muy abiertos |
 | Me estás guiñando un ojo / Tienes los ojos cerrados | Lo que indica |
 | Te veo de lado, mírame a la cámara | Estás girado más de unos 45°. A medio lado sí responde |
@@ -68,6 +68,24 @@ En un segundo responde y, con la voz encendida, lo lee.
 **Describe tu expresión, no lo que sientes.** La sonrisa se reconoce bien. «Triste» y «enojado» son difíciles, porque cada cara en reposo es
 distinta: sin una referencia, casi siempre responderá «serio». Para mejorarlo, abre **Cómo se decide**, ponte serio, mira de frente y pulsa **Guardar mi cara
 seria**. Es de una sola persona; con otra, bórrala o guárdala de nuevo.
+
+**Enojado o feliz.** Ambos pueden enseñar los dientes, así que por sí solos no cuentan: para «enojado» se exige además el ceño fruncido. Una sonrisa
+muy marcada es siempre «feliz». La red mide dónde están las cejas, no las arrugas de la frente, y a veces no nota un ceño evidente.
+
+### Test de manejar
+
+> **Es una demostración para hacer sentado frente al equipo. Nunca la uses conduciendo**: no detecta el sueño ni sustituye el descanso.
+
+Pulsa **Test de manejar**. Enciende la cámara si hace falta y vigila tus ojos hasta que pulses **Terminar el test**.
+
+| Situación | Qué ocurre |
+|---|---|
+| Parpadeo normal, de hasta medio segundo | Nada; solo se cuenta |
+| Ojos cerrados más del límite (0,7 s; se puede cambiar) | Dos tonos y «No te duermas», con la imagen en rojo. Se repite cada 2,5 s hasta que los abras |
+| No se te ve durante 2 segundos | «No puedo verte, mírame a la cámara» |
+
+Suena **aunque la voz esté apagada**, con el volumen de «Configurar». El panel muestra además PERCLOS, la parte del último minuto con los ojos
+cerrados. Responde «somnoliento» desde el 15 % o con dos parpadeos largos. Mirar hacia abajo baja los párpados y puede provocar un aviso.
 
 ### Examinar la mano
 
@@ -98,7 +116,7 @@ cuáles son.
 
 ### Examinar la cara
 
-- **Por qué se clasificó así:** diez gestos, de 0 a 1, y el límite desde el que cuenta cada uno. Se mueven si guardas tu cara seria.
+- **Por qué se clasificó así:** once gestos, de 0 a 1, y el límite desde el que cuenta cada uno. Se mueven si guardas tu cara seria.
 - **Gestos y medidas:** los ocho gestos más altos de los 52 que entrega la red, junto a proporciones calculadas con los puntos.
 - **Coordenadas de 26 puntos:** pulsa uno para resaltarlo en la imagen.
 
@@ -186,7 +204,7 @@ y si interviene la IA o es cálculo. En pausa, puedes recorrerlas todas sobre la
 | 3. Detección | La región de cada mano | La región del rostro y el cuadrado de 128 × 128 que recibe la red |
 | 4. Puntos anatómicos | La mano recortada como la recibe el modelo y sus 21 puntos | La cara recortada, la malla de 478 puntos y 26 con nombre |
 | 5. Geometría; en la cara, gestos y medidas | Los ángulos y su cálculo paso a paso | Los gestos que más se notan y ocho medidas, con un cálculo paso a paso |
-| 6. Clasificación | La medida de cada dedo frente a los límites que deciden su estado | Diez gestos frente a sus límites, «¿Cómo me siento?» y tu cara seria |
+| 6. Clasificación | La medida de cada dedo frente a los límites que deciden su estado | Once gestos frente a sus límites, «¿Cómo me siento?» y tu cara seria |
 | 7. Seguimiento o estabilización | El resultado con y sin estabilizar, y sus ajustes | Lo mismo, con la expresión y siete gestos |
 | 8. Interpretación | La descripción en español y el origen de cada frase | Igual, sobre la cara |
 
@@ -223,7 +241,7 @@ no demuestra nada. Por eso la comparación solo usa los de calibración.
 y exportarlos en CSV o JSON.
 
 **Con la cara** funciona igual, con siete expresiones en lugar de posturas. Conviene guardar antes tu cara seria, en la etapa 6. La tabla «Con qué
-se confunde cada una» muestra qué respondió ante cada expresión. De cada ejemplo se guardan diez gestos y el giro de la cabeza, en números.
+se confunde cada una» muestra qué respondió ante cada expresión. De cada ejemplo se guardan once gestos y el giro de la cabeza, en números.
 
 ## 4. Consulta
 
@@ -292,7 +310,7 @@ se conserva al reiniciar.
 ## 8. Privacidad
 
 - Ninguna imagen se guarda, tampoco al registrar ejemplos. Solo sale del equipo si activas el acceso por red, y únicamente hacia quien entre con la clave.
-- El rostro solo se analiza con la cámara encendida y mientras una página lo muestra, y nunca se usa para saber quién eres. Tu cara seria son diez números, que quedan en este equipo hasta que los borres.
+- El rostro solo se analiza con la cámara encendida y mientras una página lo muestra, y nunca se usa para saber quién eres. Tu cara seria son once números, que quedan en este equipo hasta que los borres.
 - Todos los que entren ven y manejan la misma cámara.
 - La cámara se apaga unos 5 segundos después de cerrar la página o cambiar de sección. Al recargar, continúa.
 - Ninguna otra página web puede conectarse a la cámara.

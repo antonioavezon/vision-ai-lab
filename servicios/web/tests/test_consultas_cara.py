@@ -14,7 +14,18 @@ from panel.temas import CARA
 DE_CARA = vistas.PREGUNTAS_CARA
 
 
-def rostro(expresion="serio", destacan=(), giro=0.0, inclinacion=0.0, **gestos):
+DESPIERTO = {
+    "estado": "despierto",
+    "cerrados_s": 0.0,
+    "parpadeos": 14,
+    "largos": 0,
+    "perclos": 0.04,
+}
+
+
+def rostro(
+    expresion="serio", destacan=(), giro=0.0, inclinacion=0.0, vigilancia=DESPIERTO, **gestos
+):
     return {
         "expresion": expresion,
         "motivo": "Motivo.",
@@ -22,6 +33,7 @@ def rostro(expresion="serio", destacan=(), giro=0.0, inclinacion=0.0, **gestos):
         "destacan": list(destacan),
         "giro": giro,
         "medidas": {"inclinacion": inclinacion},
+        "vigilancia": vigilancia,
     }
 
 
@@ -64,6 +76,12 @@ def preguntar(texto, cara, *manos, **resto):
         ("¿Tengo la boca abierta?", "No, tienes la boca cerrada o casi cerrada: 0,05 de 1."),
         ("¿Tengo las cejas levantadas?", "No, tienes las cejas en una posición normal."),
         ("¿Hacia dónde tengo girada la cabeza?", "Estás casi de frente a la cámara"),
+        (
+            "¿Estoy despierto?",
+            "Pareces despierto. En el último minuto tuviste los ojos cerrados el 4 %",
+        ),
+        ("¿Tengo sueño?", "Pareces despierto."),
+        ("¿Me estoy durmiendo?", "Pareces despierto."),
         ("¿Cuántas caras ves?", "Veo un rostro. Si hay varios, solo analizo el más grande."),
         ("¿Qué tan seguro estás de mi expresión?", "El modelo no entrega una confianza"),
         ("¿Qué cambió en mi expresión?", "No hay un resultado anterior con el que comparar."),
@@ -91,7 +109,20 @@ def test_preguntas_sobre_la_cara(pregunta, esperada):
         ("¿Tengo la boca abierta?", rostro(destacan=["boca_abierta"]), "Sí, tienes la boca ab"),
         ("¿Tengo la boca cerrada?", rostro(destacan=["boca_abierta"]), "No, tienes la boca ab"),
         ("¿Tengo las cejas levantadas?", rostro(destacan=["cejas_arriba"]), "Sí, tienes las ce"),
-        ("¿Tengo las cejas bajas?", rostro(destacan=["cejas_abajo"]), "Sí, tienes las cejas b"),
+        ("¿Tengo las cejas bajas?", rostro(destacan=["cejas_abajo"]), "Sí, tienes el ceño fru"),
+        ("¿Estoy frunciendo el ceño?", rostro("enojado", ["cejas_abajo"]), "Sí, tienes el ceño"),
+        ("¿Estoy frunciendo el ceño?", rostro(), "No, tienes las cejas en una posición normal"),
+        (
+            "¿Estoy despierto?",
+            rostro(vigilancia=DESPIERTO | {"estado": "ojos cerrados", "cerrados_s": 1.2}),
+            "Llevas los ojos cerrados 1,20 segundos.",
+        ),
+        ("¿Tengo sueño?", rostro(vigilancia=DESPIERTO | {"estado": "observando"}), "Aún no lo sé"),
+        (
+            "¿Tengo sueño?",
+            rostro(vigilancia=DESPIERTO | {"estado": "somnoliento", "perclos": 0.2, "largos": 1}),
+            "Pareces somnoliento. En el último minuto tuviste los ojos cerrados el 20 % del tiempo y",
+        ),
         ("¿Estoy sonriendo?", rostro("contento"), "Un poco: tienes una sonrisa leve"),
         ("¿Estoy sonriendo?", rostro(), "No estás sonriendo"),
         ("¿Estoy contento?", FELIZ, "Sí: te ves feliz."),
@@ -124,7 +155,7 @@ def test_nunca_identifica(pregunta):
     assert "No identifico a las personas" in r.texto
 
 
-@pytest.mark.parametrize("pregunta", ["¿Tengo cara de sueño?", "¿De qué color son mis ojos?"])
+@pytest.mark.parametrize("pregunta", ["¿Tengo cara de cansado?", "¿De qué color son mis ojos?"])
 def test_lo_que_no_sabe_de_la_cara(pregunta):
     assert not preguntar(pregunta, FELIZ).entendida
 

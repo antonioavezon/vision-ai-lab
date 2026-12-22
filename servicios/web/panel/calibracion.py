@@ -161,7 +161,7 @@ def _listar_configuraciones(tema: Tema) -> JsonResponse:
         "activa": not any(c.activa for c in guardadas),
     }
     otras = [
-        {"id": c.id, "nombre": c.nombre, "umbrales": c.umbrales, "activa": c.activa}
+        {"id": c.id, "nombre": c.nombre, "umbrales": tema.completar(c.umbrales), "activa": c.activa}
         for c in guardadas
     ]
     return JsonResponse({"configuraciones": [inicial, *otras]})
@@ -189,7 +189,7 @@ def configuraciones(request, tema: Tema):
 def activar(request, tema: Tema, id):
     """Aplica una configuración a la cámara en vivo. La número 0 es la inicial."""
     elegida = get_object_or_404(tema.Configuracion, id=id) if id else None
-    tema.aplicar(elegida.umbrales if elegida else tema.INICIALES)
+    tema.aplicar(tema.completar(elegida.umbrales) if elegida else tema.INICIALES)
     with transaction.atomic():
         tema.Configuracion.objects.filter(activa=True).update(activa=False)
         if elegida:

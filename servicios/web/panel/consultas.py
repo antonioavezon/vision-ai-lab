@@ -171,7 +171,7 @@ DIRECCIONES = (
 )
 # Se comprueban primero: mencionar un dedo no convierte la pregunta en respondible.
 FUERA_DE_ALCANCE = (
-    r"color\w*|ropa|anillo\w*|reloj|unas?|gafas|lentes|barba|bigote|pelo|sueno|cansad\w*|guap\w*"
+    r"color\w*|ropa|anillo\w*|reloj|unas?|gafas|lentes|barba|bigote|pelo|cansad\w*|guap\w*"
     r"|mide\w*|miden|largo|grande|centimetros|grados|angulos?|distancia|piensa\w*|pienso"
 )
 IDENTIDAD = r"quien|edad|anos|nombre|persona\w*|hombre|mujer|me llamo|me conoces|genero|raza"
@@ -475,10 +475,11 @@ EXPRESION_DE = (  # el orden importa: «ojos cerrados» no es un estado de los d
     ("serio", r"seri[oa]"),
     ("guiño", r"guin\w*"),
 )
-OJOS, BOCA, CEJAS = r"ojos?|parpad\w*", r"boca|labios?", r"cejas?"
+OJOS, BOCA, CEJAS = r"ojos?|parpad\w*", r"boca|labios?|dientes", r"cejas?|ceno|frente"
 SONRISA = r"sonri\w*|rei\w*|rio|riendo"
 CABEZA = r"cabeza|de perfil|de lado|gir\w*|inclinad\w*"
 ANIMO = r"expresion\w*|animo|(?:me|te) (?:siento|sientes|veo|ves)|como estoy"
+SUENO = r"suenos?|somnolient\w*|despiert\w*|dormi\w*|durm\w*|duerm\w*"
 CARA = r"caras?|rostros?"
 
 
@@ -488,7 +489,7 @@ def _expresion_pedida(p: Pregunta) -> str | None:
 
 def es_de_cara(p: Pregunta) -> bool:
     return _expresion_pedida(p) is not None or p.dice(
-        f"{OJOS}|{BOCA}|{CEJAS}|{SONRISA}|{CABEZA}|{ANIMO}|{CARA}"
+        f"{OJOS}|{BOCA}|{CEJAS}|{SONRISA}|{CABEZA}|{ANIMO}|{SUENO}|{CARA}"
     )
 
 
@@ -527,12 +528,12 @@ def _cara_cejas(p: Pregunta, r: dict) -> Respuesta:
     if {"cejas_arriba", "cejas_juntas_arriba"} & set(r["destacan"]):
         estado, arriba = "tienes las cejas levantadas", True
     elif "cejas_abajo" in r["destacan"]:
-        estado, arriba = "tienes las cejas bajas", False
+        estado, arriba = "tienes el ceño fruncido, con las cejas bajas", False
     else:
         estado, arriba = "tienes las cejas en una posición normal", None
     if p.dice(r"levant\w*|alt[ao]s?|arriba|subid\w*"):
         estado = f"{'sí' if arriba else 'no'}, {estado}"
-    elif p.dice(r"baj[ao]s?|abajo|frunc\w*"):
+    elif p.dice(r"baj[ao]s?|abajo|frunc\w*|arrug\w*"):
         estado = f"{'sí' if arriba is False else 'no'}, {estado}"
     medida = f"altas {_valor(r, 'cejas_arriba')}, bajas {_valor(r, 'cejas_abajo')}"
     return Respuesta(f"{_mayuscula(estado)}. De 0 a 1: {medida}.", CALCULO)
@@ -552,6 +553,22 @@ def _cara_cabeza(p: Pregunta, r: dict) -> Respuesta:
     if cabeza := describir_cabeza(r):
         return Respuesta(f"Tienes la cabeza {cabeza}.", CALCULO)
     return Respuesta("Estás casi de frente a la cámara, con la cabeza recta.", CALCULO)
+
+
+def _cara_vigilia(p: Pregunta, r: dict) -> Respuesta:
+    v = r["vigilancia"]
+    largos = {0: "ningún parpadeo largo", 1: "un parpadeo largo"}.get(
+        v["largos"], f"{v['largos']} parpadeos largos"
+    )
+    cerrados = round(v["perclos"] * 100)
+    medida = f"En el último minuto tuviste los ojos cerrados el {cerrados} % del tiempo y {largos}."
+    textos = {
+        "observando": "Aún no lo sé: necesito verte los ojos al menos diez segundos.",
+        "despierto": f"Pareces despierto. {medida}",
+        "somnoliento": f"Pareces somnoliento. {medida}",
+        "ojos cerrados": f"Llevas los ojos cerrados {decimal(v['cerrados_s'])} segundos.",
+    }
+    return Respuesta(textos[v["estado"]], CALCULO)
 
 
 def _cara_expresion(p: Pregunta, r: dict) -> Respuesta:
@@ -577,6 +594,7 @@ def cambio_de_cara(m: Momento) -> str | None:
 
 
 REGLAS_CARA = (
+    (SUENO, _cara_vigilia),
     (OJOS, _cara_ojos),
     (BOCA, _cara_boca),
     (CEJAS, _cara_cejas),

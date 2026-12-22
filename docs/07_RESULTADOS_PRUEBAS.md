@@ -385,3 +385,39 @@ Agachar la cabeza unos 30° no empeora el resultado. Levantarla sí: sin cara se
 | Retardo hasta la pantalla | Entre 24 y 45 ms | 42 ms |
 
 La respuesta tarda unos 0,9 s con la cámara en marcha. El tiempo de encenderla depende de cada cámara.
+
+### Enojado, feliz y serio
+
+El criterio, definido por el autor: **serio** es el punto intermedio, ni alegre ni triste; **enojado** frunce el ceño, y puede enseñar los dientes
+o no; **alegre** abre más la boca. El riesgo es confundir los dientes del enojo con una sonrisa.
+
+La mitad de las fotografías de FER2013 sirvió para elegir los límites y la otra, para comprobarlos. En esta segunda mitad:
+
+| Etiqueta de la foto | Responde «enojado», antes | Ahora | Efecto en lo demás |
+|---|---:|---:|---|
+| Enojo (419) | Menos de 4 % | **11 %** | Los tomados por «feliz» bajan del 9,5 % al 8,1 % |
+| Feliz (859) | — | 0,8 % | «Feliz» se mantiene: 63,6 % antes, 63,4 % ahora |
+| Neutral (591) | — | 0 % | «Serio» se mantiene en 86,5 % |
+
+- **Ceño y dientes, por separado, no sirven.** Un ceño moderado aparece en el 17 % de los enojos, pero también en el 8 % de las caras neutrales.
+- **Achicar los ojos no distingue la alegría**: en las bocas abiertas de estas fotografías aparece igual en ambos casos.
+- **La red no mide las arrugas de la frente**, solo la posición de las cejas. A una persona con el ceño claramente arrugado le dio 0,02 de 1. Por
+  eso la mayoría de los enojos sigue saliendo como «serio». Medir las arrugas en la propia imagen sería el siguiente paso.
+
+## 13. Test de manejar
+
+**Definiciones.** Un parpadeo dura de 0,1 a 0,5 segundos y puede llegar a 2 o 3 al quedarse dormido ([revisión](https://pmc.ncbi.nlm.nih.gov/articles/PMC6760410)).
+PERCLOS es la parte de un minuto con los ojos cerrados al menos un 80 %, y es la medida que mejor se relacionó con la pérdida de atención en los
+[ensayos del Departamento de Transporte de EE. UU.](https://rosap.ntl.bts.gov/view/dot/113). No se encontró un límite aceptado por todos: los de
+0,7 segundos, 15 % y dos parpadeos largos **los eligió este proyecto**. Aquí se considera cerrado desde 0,55 de 1, que no equivale exactamente al 80 %.
+
+| Comprobación, con ojos cerrados simulados sobre una fotografía | Resultado |
+|---|---|
+| Tiempo hasta el aviso, con el límite en 0,7 s | 0,73 a 0,75 s, en cuatro repeticiones |
+| Repetición con los ojos cerrados | Cada 2,5 s |
+| Parpadeo de 0,3 s | No avisa |
+| Sin rostro | Avisa a los 2 s |
+
+**Error encontrado y corregido:** si el modelo perdía la cara en una sola imagen, la cuenta volvía a empezar y el aviso llegó a los 1,8 segundos.
+
+**No se ha medido con ojos reales** (M42 a M44). Es una demostración, no un dispositivo de seguridad.

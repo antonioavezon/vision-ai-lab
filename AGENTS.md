@@ -12,6 +12,7 @@
 - No enviar peticiones que borren o cambien datos a la aplicación del usuario: usar otra instancia, con `DATOS` en una carpeta temporal.
 - Mantener separados IA, cálculo determinístico e interpretación.
 - Manos y cara tienen el mismo peso: lo que se añada a una, se ofrece también para la otra.
+- El test de manejar es una demostración: no presentarlo nunca como un sistema de seguridad.
 - No identificar personas ni deducir su edad, género o estado de ánimo real a partir del rostro.
 
 ## Convenciones

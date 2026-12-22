@@ -63,7 +63,7 @@ def test_muestra_los_gestos_en_que_se_basa(cliente, ver):
     ver("serio")
     gestos = cliente.post("/api/animo").json()["gestos"]
     assert gestos[0] == {"nombre": "Sonrisa", "valor": 0.1, "serio": None}
-    assert len(gestos) == 10
+    assert len(gestos) == len(CARA.GESTOS)
 
 
 def test_la_cara_seria_se_usa_para_comparar_y_se_puede_borrar(cliente, ver):

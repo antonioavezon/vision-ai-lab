@@ -83,6 +83,7 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `analisis/anatomia_rostro.py` | Nombre de los puntos del rostro, rasgos y malla |
 | `analisis/geometria_rostro.py` | Proporciones de ojos, boca y cejas, e inclinación; sin IA |
 | `analisis/seguimiento_rostro.py` | Estabilizar la expresión con la mediana de cada gesto |
+| `analisis/vigilia.py` | Ojos cerrados, parpadeos y PERCLOS del último minuto |
 | `analisis/modo_rostro.py` | Encender el análisis del rostro solo mientras se pide |
 | `analisis/expresion.py` | Nombrar la expresión a partir de los gestos; reglas y límites, sin IA |
 | `analisis/anatomia.py` | Nombre y dedo de cada punto, y huesos que los unen |
@@ -119,6 +120,7 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `static/panel/visor.js` | Imagen en vivo, conexión y botones, comunes a todas las páginas |
 | `static/panel/camara.js`, `entrenamiento.js` | Lo propio de cada página |
 | `static/panel/cara.js`, `linea_cara.js` | Paneles de la cara; los de la mano están en `estados.js`, `geometria.js`, `medidores.js`, `puntos.js` y `linea.js` |
+| `static/panel/manejo.js`, `alarma.js` | «Test de manejar»: la pantalla y, aparte, cuándo debe sonar |
 | `static/panel/tema_manos.js`, `tema_cara.js` | Lo propio de cada tema en la calibración |
 | `templates/panel/partes/` | Bloques que comparten las páginas |
 
@@ -168,8 +170,8 @@ Si ese modelo falla, se desactiva solo y las manos se siguen reconociendo.
 
 | | Manos | Cara |
 |---|---|---|
-| Estabilización | Votación del estado de cada dedo, 0,2 s | Mediana de cada gesto, 0,8 s: un parpadeo dura hasta 0,4 |
-| Se guarda de un ejemplo | 21 puntos | Diez gestos y el giro; ningún punto |
+| Estabilización | Votación del estado de cada dedo, 0,2 s | Mediana de cada gesto, 0,8 s: un parpadeo suele durar de 0,1 a 0,5 |
+| Se guarda de un ejemplo | 21 puntos | Once gestos y el giro; ningún punto |
 
 **Nunca se acumula retraso.** Un hilo lee la cámara y otro analiza. Entre ambos hay un buzón donde solo cabe el último fotograma: si
 el análisis va lento, se salta imágenes. El navegador confirma cada imagen dibujada y solo entonces
@@ -226,7 +228,7 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 | `PUT /umbrales`, `/limite`, `/imagen` | vision | Límites de clasificación, de temperatura y ajustes de imagen |
 | `POST /expresion` | vision | Analiza el rostro un instante: expresión, motivo y gestos |
 | `POST /api/animo` | web | Lo anterior, redactado en español |
-| `POST` y `DELETE /api/animo/cara-seria` | web | Guarda o borra la referencia: diez números |
+| `POST` y `DELETE /api/animo/cara-seria` | web | Guarda o borra la referencia: once números |
 | `GET /resultado` | vision | Último resultado y cambios recientes, sin imágenes |
 | `POST /api/voz` | web | Audio WAV de un texto, con una de las voces instaladas |
 | `POST /api/consulta` | web | Respuesta, su origen, el momento y los datos usados |

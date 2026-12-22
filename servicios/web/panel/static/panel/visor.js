@@ -5,6 +5,8 @@ import { Canal } from "./canal.js";
 import { borrar } from "./capas.js";
 import { $, pedir, preferencias, recordarCasilla } from "./comun.js";
 
+const ESPERA_CAMARA_MS = 10_000;
+const AJUSTE_DE_LUZ_MS = 1000; // recién encendida, la cámara aún regula el brillo
 const EN_MARCHA = ["activa", "pausada", "iniciando", "reconectando"];
 
 export class Visor {
@@ -92,6 +94,23 @@ export class Visor {
   iniciar(seleccion) {
     if (seleccion) this.recordar(seleccion);
     this.enviar({ orden: "iniciar", ...(seleccion ?? this.preferida()) });
+  }
+
+  /** Enciende la cámara, o la reanuda, y espera a que haya imágenes analizadas. */
+  async encender(alEsperar = () => {}) {
+    const pausa = (ms) => new Promise((listo) => setTimeout(listo, ms));
+    const lista = () => this.estado?.camara.estado === "activa" && this.ultimo?.manos;
+    if (lista()) return;
+    const estaba = this.estado?.camara.estado;
+    alEsperar();
+    if (estaba === "pausada") this.enviar({ orden: "reanudar" });
+    else if (!this.enMarcha) this.iniciar();
+    for (const inicio = performance.now(); !lista(); await pausa(100)) {
+      const ahora = this.estado?.camara;
+      if (ahora?.estado === "error" && performance.now() - inicio > 1000) throw new Error(ahora.mensaje);
+      if (performance.now() - inicio > ESPERA_CAMARA_MS) throw new Error("La cámara no respondió. Vuelve a intentarlo.");
+    }
+    if (estaba !== "pausada") await pausa(AJUSTE_DE_LUZ_MS);
   }
 
   /** Se guarda en el servidor: vale para todos los equipos. */

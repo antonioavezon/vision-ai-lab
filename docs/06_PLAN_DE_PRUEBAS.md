@@ -83,3 +83,7 @@ Objetivo de rendimiento: 30 FPS a 720p. Conseguido: 30 FPS con 24 a 45 ms de ret
 | M38 | Otra sesión de la cara, para evaluar, sin cambiar los límites después de verla | Anotar la exactitud y su margen | Pendiente |
 | M39 | Hacer las ocho preguntas sobre la cara con distintos gestos | Las respuestas coinciden con lo que haces | Pendiente |
 | M40 | Parpadear con normalidad durante 30 segundos | La expresión estable no cambia; la línea «sin estabilizar» sí puede hacerlo | Pendiente |
+| M41 | Enojarse con y sin enseñar los dientes, y reír a carcajadas, cinco veces cada una | Anotar los aciertos, con y sin cara seria guardada | Pendiente |
+| M42 | Test de manejar: parpadear normal un minuto | Ningún aviso | Pendiente |
+| M43 | Test de manejar: cerrar los ojos dos segundos, diez veces, con y sin gafas | Diez avisos, cada uno antes de un segundo | Pendiente |
+| M44 | Test de manejar: mirar el teclado y agachar la cabeza | Anotar si avisa y cuándo | Pendiente |

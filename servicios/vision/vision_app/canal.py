@@ -12,6 +12,8 @@ Del navegador al servicio, texto JSON:
   - {"orden": "buscar_camaras"}, {"orden": "limite", "grados": 95}
   - {"orden": "estabilizacion", "ventana_ms": 300, "memoria_lado_ms": 2000}
   - {"orden": "rostro", "activo": true}: analiza el rostro mientras la página lo muestre
+  - {"orden": "vigilia"}: vuelve a contar los parpadeos desde cero
+  - {"orden": "parpadeo_largo", "ms": 700}
   - {"mostrado": 123}: confirma que dibujó el fotograma 123. Hasta entonces no se
     envía otro, y así un navegador lento no acumula retraso.
 """
@@ -152,6 +154,13 @@ class Canal:
                 if type(datos.get("activo")) is not bool:
                     raise OrdenInvalida("Indica si se debe activar o no.")
                 self._servicio.modo_rostro.mostrar(self, datos["activo"])
+            case "vigilia":
+                self._servicio.vigilia.reiniciar()
+            case "parpadeo_largo":
+                try:
+                    self._servicio.ajustes.fijar_parpadeo_largo(datos.get("ms"))
+                except ValueError as error:
+                    raise OrdenInvalida(str(error)) from None
             case "estabilizacion":
                 try:
                     self._servicio.ajustes.fijar(

@@ -24,6 +24,7 @@ local del autor; desde `fase-8` se publican con cada etapa.
 | 14 · Optimización y pruebas finales | Terminada en lo automático; **faltan validación con personas y Docker** |
 | Rostro y «¿Cómo me siento?» | Terminado; **falta medirlo con personas** (M32 a M35) |
 | Manos y cara por igual | Terminado; **falta validarlo con personas** (M36 a M40) |
+| Enojo y test de manejar | Terminado; **falta validarlo con personas** (M41 a M44) |
 
 ## Fase 0 · 22-12-2026
 
@@ -288,3 +289,13 @@ límites, y dieciséis vistas sin desplazamiento horizontal a 320 y 390 píxeles
 **Error antiguo corregido:** se escribía «pulgar y índice» en lugar de «pulgar e índice».
 
 **Limitación:** la exactitud de la cara con personas reales aún no está medida (M37 y M38).
+
+## Enojo, somnolencia y test de manejar · 22-12-2026
+
+**Hecho:** «enojado» exige ceño y dientes o boca abierta a la vez; «serio» se explica como punto intermedio; vigilancia de los ojos, estado despierto o
+somnoliento, y «Test de manejar» con aviso hablado.
+
+**Pruebas (`scripts/probar.sh`):** 643 superadas: 287 de visión, 288 de web, 36 de navegador, 21 de voz, 8 de los scripts y 3 de
+integración. Las 4 con la cámara real no se repitieron, porque estaba en uso. Resultados en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md), secciones 12 y 13.
+
+**Limitación:** nada de esto se ha medido todavía con una persona ante la cámara.

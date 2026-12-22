@@ -34,7 +34,13 @@ class Ajustes:
 
     ventana_ms: int = 200  # medido en docs/07, sección 8
     memoria_lado_ms: int = 2000
-    ventana_rostro_ms: int = 800  # más del doble de lo que dura un parpadeo
+    ventana_rostro_ms: int = 800
+    parpadeo_largo_ms: int = 700  # los normales duran hasta unos 500
+
+    def fijar_parpadeo_largo(self, ms: object) -> None:
+        if type(ms) is not int or not 300 <= ms <= 3000:
+            raise ValueError("El parpadeo largo debe estar entre 0,3 y 3 segundos.")
+        self.parpadeo_largo_ms = ms
 
     def fijar(
         self, ventana_ms: object, memoria_lado_ms: object, ventana_rostro_ms: object = None

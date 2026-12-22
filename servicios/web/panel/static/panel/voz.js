@@ -141,6 +141,37 @@ export class Voz {
     }
   }
 
+  /** Descarga y prepara un texto, para que pueda sonar sin espera. */
+  async preparar(texto) {
+    const datos = await pedirAudio(texto);
+    await this.despertar();
+    return this.#contexto.decodeAudioData(datos);
+  }
+
+  /**
+   * Dos tonos y, si está preparada, una frase. Suena aunque la lectura esté apagada: solo se
+   * usa cuando la persona ha pedido que se la avise.
+   */
+  alarma(audio) {
+    this.callar();
+    const c = this.#contexto;
+    [0, 0.18].forEach((retraso) => {
+      const tono = c.createOscillator();
+      const nivel = c.createGain();
+      tono.frequency.value = 880;
+      nivel.gain.value = 0.35;
+      tono.connect(nivel).connect(this.#volumen);
+      tono.start(c.currentTime + retraso);
+      tono.stop(c.currentTime + retraso + 0.12);
+    });
+    if (!audio) return;
+    const fuente = c.createBufferSource();
+    fuente.buffer = audio;
+    fuente.connect(this.#volumen);
+    fuente.start(c.currentTime + 0.35);
+    this.#fuente = fuente;
+  }
+
   #reproducir(audio) {
     return new Promise((terminar) => {
       const fuente = this.#contexto.createBufferSource();

@@ -56,7 +56,7 @@ def animo(request):
 
 @require_http_methods(["POST", "DELETE"])
 def cara_seria(request):
-    """Guarda los gestos de la persona cuando está seria (diez números, sin imagen) o los borra."""
+    """Guarda los gestos de la persona cuando está seria (once números, sin imagen) o los borra."""
     if request.method == "DELETE":
         Preferencia.objects.filter(clave=CARA_SERIA).delete()
         return _usar({"guardada": False})

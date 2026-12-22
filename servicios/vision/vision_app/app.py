@@ -20,6 +20,7 @@ from .analisis.mediapipe_rostro import RostroMediaPipe
 from .analisis.modo_rostro import ModoRostro, RostroNoDisponible
 from .analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
 from .analisis.seguimiento_rostro import CriterioRostro, RastreadorRostro
+from .analisis.vigilia import Vigilia
 from .canal import Canal
 from .captura.camaras import listar_camaras
 from .captura.imagen import aplicar_controles, leer_controles
@@ -48,17 +49,19 @@ def crear_servicio() -> Servicio:
     modo_rostro = ModoRostro()
     criterio_rostro = CriterioRostro()
     fluctuacion_rostro = Fluctuacion()
+    vigilia = Vigilia()
 
     def crear_procesador() -> Analizador:
         fluctuacion.reiniciar()
         fluctuacion_rostro.reiniciar()
+        vigilia.reiniciar()
         return Analizador(
             lambda: ManosMediaPipe(MODELOS / "hand_landmarker.task"),
             Rastreador(ajustes, fluctuacion),
             criterio,
             modo_rostro,
             lambda: RostroMediaPipe(MODELOS / "face_landmarker.task"),
-            RastreadorRostro(ajustes, fluctuacion_rostro, criterio_rostro),
+            RastreadorRostro(ajustes, fluctuacion_rostro, criterio_rostro, vigilia),
         )
 
     motor = Motor(Webcam, crear_procesador, proteccion)
@@ -71,6 +74,7 @@ def crear_servicio() -> Servicio:
         modo_rostro,
         criterio_rostro,
         fluctuacion_rostro,
+        vigilia,
         Medidor().medir,
         listar_camaras,
     )
@@ -120,7 +124,7 @@ class PeticionCriterioRostro(BaseModel):
 
 
 class RostroGuardado(BaseModel):
-    """Los diez gestos medidos en una imagen, tal como los entregó «describir_rostro»."""
+    """Los once gestos medidos en una imagen, tal como los entregó «describir_rostro»."""
 
     gestos: dict[str, float]
     giro: float

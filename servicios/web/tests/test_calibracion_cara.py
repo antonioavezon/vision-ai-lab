@@ -168,3 +168,16 @@ def test_medir():
     assert m["estabilidad"] == pytest.approx(0.875)
     assert m["por_expresion"]["triste"] == {"duda": 1}
     assert medir([])["exactitud"] is None
+
+
+def test_una_configuracion_antigua_se_completa(cliente):
+    """Si se añade un límite nuevo, lo guardado antes debe seguir sirviendo."""
+    antigua = {
+        c: v
+        for c, v in ESTRICTOS.items()
+        if not c.startswith(("enojo_boca", "enojo_dientes", "alegria"))
+    }
+    ConfiguracionCara.objects.create(nombre="Antigua", umbrales=antigua, activa=True)
+    assert CARA.umbrales_activos() == ESTRICTOS
+    lista = cliente.get("/api/cara/configuraciones").json()["configuraciones"]
+    assert lista[1]["umbrales"] == ESTRICTOS

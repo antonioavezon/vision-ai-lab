@@ -11,6 +11,7 @@ Del navegador al servicio, texto JSON:
   - {"orden": "pausar"}, {"orden": "reanudar"}, {"orden": "detener"}
   - {"orden": "buscar_camaras"}, {"orden": "limite", "grados": 95}
   - {"orden": "estabilizacion", "ventana_ms": 300, "memoria_lado_ms": 2000}
+  - {"orden": "rostro", "activo": true}: muestra el recuadro del rostro
   - {"mostrado": 123}: confirma que dibujó el fotograma 123. Hasta entonces no se
     envía otro, y así un navegador lento no acumula retraso.
 """
@@ -64,6 +65,7 @@ class Canal:
             pass
         finally:
             self._servicio.motor.desuscribir(avisar)
+            self._servicio.modo_rostro.mostrar(self, False)
 
     # --- Hacia el navegador ---------------------------------------------------
 
@@ -146,6 +148,10 @@ class Canal:
                     self._servicio.proteccion.fijar_limite(grados)
                 except ValueError as error:
                     raise OrdenInvalida(str(error)) from None
+            case "rostro":
+                if type(datos.get("activo")) is not bool:
+                    raise OrdenInvalida("Indica si se debe activar o no.")
+                self._servicio.modo_rostro.mostrar(self, datos["activo"])
             case "estabilizacion":
                 try:
                     self._servicio.ajustes.fijar(

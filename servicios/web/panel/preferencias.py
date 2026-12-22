@@ -15,6 +15,7 @@ from .servicios import ErrorVision, ajustar_imagen, cambiar_limite, leer_imagen
 # Texto fijo elegido por el autor para comparar las voces.
 FRASE_DE_PRUEBA = "Antonio, no me cambies la voz, por favor... elige la mía"
 VELOCIDADES = (0.5, 2.0)
+CARA_SERIA = "cara_seria"  # la guarda y la usa animo.py
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,7 @@ def leer() -> dict:
         "voz": voz,
         "limite_c": guardadas.get("limite_c"),  # None: el de TEMPERATURA_MAXIMA
         "imagen": guardadas.get("imagen", {}),  # valores por cámara
+        "cara_seria": CARA_SERIA in guardadas,
     }
 
 
@@ -78,7 +80,7 @@ def contexto(request) -> dict:
     if request.path == "/entrar/":
         return {}
     p = leer()
-    return {"preferencias": {"video": p["video"], "voz": p["voz"]}}
+    return {"preferencias": {c: p[c] for c in ("video", "voz", "cara_seria")}}
 
 
 @require_GET

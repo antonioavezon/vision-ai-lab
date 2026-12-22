@@ -11,6 +11,7 @@ export const COLOR_DEDO = {
   anular: "#7c93ff",
   meñique: "#e07cf5",
 };
+const COLOR_ROSTRO = "#c4f1be";
 const COLOR_PALMA = "#f1f3f5";
 const TINTA = "#101616";
 
@@ -74,6 +75,15 @@ export function dibujarCapas(lienzo, datos, anatomia, { capas, espejo, elegido }
     p.stroke();
   }
 
+  // Solo llega si se está analizando, así que se dibuja siempre: que se sepa.
+  if (datos.rostro) {
+    const { x0, y0, x1, y1 } = datos.rostro;
+    const [x, y] = enPantalla([espejo ? x1 : x0, y0], lienzo, espejo);
+    p.strokeStyle = COLOR_ROSTRO;
+    p.lineWidth = 4 * escala;
+    p.strokeRect(x, y, (x1 - x0) * ancho, (y1 - y0) * alto);
+    etiqueta("Rostro", x, y - 38 * escala, COLOR_ROSTRO, 26);
+  }
   for (const mano of datos.manos ?? []) {
     const puntos = mano.puntos_imagen.map((q) => enPantalla(q, lienzo, espejo));
     const { x0, y0, x1, y1 } = mano.recuadro;

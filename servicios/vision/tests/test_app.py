@@ -11,6 +11,7 @@ from vision_app import app as modulo
 from vision_app import canal
 from vision_app.analisis.analizador import Criterio
 from vision_app.analisis.clasificacion import Umbrales
+from vision_app.analisis.modo_rostro import ModoRostro, RostroNoDisponible
 from vision_app.analisis.seguimiento import Ajustes, Fluctuacion
 from vision_app.captura.camaras import Camara, Modo
 from vision_app.monitor.proteccion import Proteccion
@@ -35,6 +36,7 @@ def cliente(camara, procesador):
             Ajustes(),
             Fluctuacion(),
             Criterio(),
+            ModoRostro(),
             medir=lambda: Recursos(cpu_c=50.0),
             listar_camaras=lambda: CAMARAS,
             gracia_s=0.05,
@@ -155,8 +157,9 @@ def test_al_cerrar_la_pagina_se_apaga_la_camara(cliente, camara):
         ws.send_json(INICIAR)
         recibir(ws, "fotograma")
         assert camara.abiertas == 1
-    esperar(lambda: camara.abiertas == 0)
-    assert motor_de(cliente).estado is EstadoCamara.DETENIDA
+    # La cámara se cierra un instante antes de que cambie el estado.
+    esperar(lambda: motor_de(cliente).estado is EstadoCamara.DETENIDA)
+    assert camara.abiertas == 0
 
 
 def test_una_pagina_congelada_no_mantiene_la_camara_encendida(cliente, camara, monkeypatch):
@@ -270,3 +273,39 @@ def test_cambiar_el_limite_de_temperatura(cliente):
     assert cliente.put("/limite", json={"grados": 80}).status_code == 200
     assert cliente.get("/estado").json()["proteccion"]["limite_c"] == 80
     assert cliente.put("/limite", json={"grados": 300}).status_code == 422
+
+
+def test_la_expresion_necesita_la_camara_encendida(cliente):
+    r = cliente.post("/expresion", json={})
+    assert r.status_code == 409
+    assert "apagada" in r.json()["detail"]
+
+
+def test_mostrar_el_rostro_termina_al_cerrar_la_pagina(cliente):
+    modo = cliente.app.state.servicio.modo_rostro
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        ws.send_json({"orden": "rostro", "activo": "si"})
+        assert recibir(ws, "aviso")["texto"]
+        assert not modo.activo
+        ws.send_json({"orden": "rostro", "activo": True})
+        esperar(lambda: modo.activo)
+    esperar(lambda: not modo.activo)
+
+
+def test_la_expresion_con_la_camara_encendida(cliente, monkeypatch):
+    modo = cliente.app.state.servicio.modo_rostro
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        ws.send_json(INICIAR)
+        recibir(ws, "fotograma")
+        monkeypatch.setattr(modo, "observar", lambda _: [None] * 10)
+        assert cliente.post("/expresion", json={}).json()["expresion"] == "no visible"
+        monkeypatch.setattr(modo, "observar", lambda _: [])
+        assert cliente.post("/expresion", json={}).status_code == 503
+
+        def fallar(_):
+            raise RostroNoDisponible
+
+        monkeypatch.setattr(modo, "observar", fallar)
+        r = cliente.post("/expresion", json={})
+        assert r.status_code == 503
+        assert "descargar_modelos" in r.json()["detail"]

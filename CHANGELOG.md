@@ -28,6 +28,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - En «Consulta», las preguntas sugeridas se copian en el campo y, con la voz encendida, cada respuesta se lee.
 - Con poca luz, la imagen se aclara y se suaviza antes de analizarla (Fase 14).
 - La voz usa 30 veces menos CPU (Fase 14).
+- Detección del rostro y botón «¿Cómo me siento?», que describe la expresión y la lee en voz alta. Solo se analiza cuando se pide.
 - Historial de cambios común a todos los equipos.
 
 ### Corregido

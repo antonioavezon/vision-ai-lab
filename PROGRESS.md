@@ -22,6 +22,7 @@ local del autor; desde `fase-8` se publican con cada etapa.
 | 13 · Voz con Piper | Aprobada (etiqueta `fase-13`) |
 | Sección «Configurar» | Aprobada |
 | 14 · Optimización y pruebas finales | Terminada en lo automático; **faltan validación con personas y Docker** |
+| Rostro y «¿Cómo me siento?» | Terminado; **falta medirlo con personas** (M32 a M34) |
 
 ## Fase 0 · 22-12-2026
 
@@ -253,3 +254,17 @@ los scripts y 3 de integración. Resultados en [`docs/07`](docs/07_RESULTADOS_PR
 **Errores encontrados y corregidos:** el servicio de voz mantenía ocupados más de tres núcleos; con poca luz apenas se detectaban manos.
 
 **La fase no se puede dar por aprobada todavía.** Faltan la sesión de evaluación (M23), varias pruebas manuales y la validación con Docker.
+
+## Rostro y «¿Cómo me siento?» · 22-12-2026
+
+**Hecho:** localización del rostro, nueve respuestas, comparación con la cara seria propia, botón en «Cámara» y «Consulta», y lectura en voz alta.
+
+**Pruebas (`scripts/probar.sh --camara`):** 496 superadas: 227 de visión, 4 con la cámara real, 207 de web, 26 de navegador, 21 de voz, 8 de
+los scripts y 3 de integración. Resultados en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md), sección 12.
+
+**Segunda comprobación:** en un navegador con fotografías, con la cámara apagada, en marcha y en pausa, y en tres tamaños de pantalla.
+
+**Errores encontrados y corregidos:** los rostros a un metro no se veían; un fallo del modelo de rostros habría detenido el de manos; y una prueba
+antigua fallaba una de cada cuarenta veces, por comprobar el apagado de la cámara un instante antes de tiempo.
+
+**Limitación:** sin la cara seria guardada, «triste» y «enojado» casi nunca se reconocen.

@@ -74,3 +74,6 @@ Objetivo de rendimiento: 30 FPS a 720p. Conseguido: 30 FPS con 24 a 45 ms de ret
 | M29 | Probar las seis voces en «Configurar» y elegir una | Se distinguen bien y la elegida se usa en las demás secciones | Pendiente |
 | M30 | Pegar un texto de varios párrafos | Lo lee completo, sin pausas extrañas | Pendiente |
 | M31 | Cambiar brillo y exposición con la cámara encendida | La imagen cambia al momento y se conserva al reiniciar | Pendiente |
+| M32 | Pulsar «¿Cómo me siento?» sonriendo, serio y tapándote la cara | «Feliz», «serio» y «no puedo verte» | Pendiente |
+| M33 | Guardar tu cara seria y repetir con cara triste y enojada, cinco veces cada una | Anotar los aciertos: aún no hay ninguna medición con personas | Pendiente |
+| M34 | Preguntar a un metro y a dos, y con poca luz | Responde bien a un metro; a dos puede no verte | Pendiente |

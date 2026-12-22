@@ -169,6 +169,22 @@ class ManoAnalizada:
 
 
 @dataclass(frozen=True, slots=True)
+class Rostro:
+    """Lo que afirma el modelo sobre un rostro. No contiene nada que permita identificarlo."""
+
+    recuadro: Recuadro
+    gestos: dict[str, float]  # entre 0 y 1, con los nombres del modelo
+    giro: float  # 0 de frente; -1 o 1 de perfil
+
+
+class DetectorRostro(Protocol):
+    """Modelo que localiza el rostro principal y mide sus gestos."""
+
+    def detectar(self, rgb: np.ndarray, instante: float) -> Rostro | None: ...
+    def cerrar(self) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
 class Analisis:
     """Lo obtenido de un fotograma y cuánto tardó cada paso."""
 
@@ -178,6 +194,7 @@ class Analisis:
     calculo_ms: float
     entrada: tuple[int, int] = (0, 0)  # ancho y alto de la imagen entregada al modelo
     ganancia: float = 1.0  # cuánto se aclaró; 1 si no hizo falta
+    rostro: Rostro | None = None  # solo si se pidió analizarlo
 
 
 @dataclass(frozen=True, slots=True)

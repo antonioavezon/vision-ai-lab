@@ -1,0 +1,21 @@
+<section class="animo" aria-label="Expresión del rostro">
+  <button type="button" id="animo" disabled>¿Cómo me siento?</button>
+  <p id="animo-texto" class="resultado" role="status"></p>
+  <div id="animo-detalle" hidden>
+    <p id="animo-motivo" class="nota"></p>
+  </div>
+  <details>
+    <summary>Cómo se decide</summary>
+    <p class="nota">Al pulsar el botón se analiza tu rostro durante un segundo. Una red neuronal mide tus gestos entre 0 y 1, y unas reglas eligen la palabra. Describe tu expresión: lo que sientes de verdad no se puede saber por la cara.</p>
+    <table id="animo-gestos" class="datos-mano" hidden>
+      <thead><tr><th scope="col">Gesto</th><th scope="col">Ahora</th><th scope="col">Tu cara seria</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="nota">«Triste» y «enojado» son las más difíciles, porque cada cara en reposo es distinta. Para acertar más, guarda la tuya: ponte serio, mira a la cámara y pulsa el botón. Se guardan diez números, no la imagen, y sirven para una sola persona.</p>
+    <div class="ajustes">
+      <button type="button" id="cara-guardar" disabled>Guardar mi cara seria</button>
+      <button type="button" id="cara-borrar" hidden>Borrarla</button>
+    </div>
+    <p id="cara-estado" class="nota" role="status"></p>
+  </details>
+</section>

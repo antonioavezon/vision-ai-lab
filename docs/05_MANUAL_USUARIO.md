@@ -37,7 +37,28 @@ Las casillas **Mostrar sobre la imagen** activan cada capa por separado, tambié
 - **Nombres de los dedos** y **Coordenadas de las puntas.**
 - **Ángulos** y **Largo de los huesos:** si la mano se ve pequeña, se omiten los textos que no caben junto a su hueso; acércala.
 
+- **Rostro:** localiza tu cara mientras la casilla esté marcada.
+
 Solo aparecen las cámaras y resoluciones que entregan imágenes en formato MJPG.
+
+### ¿Cómo me siento?
+
+Está en «Cámara» y en «Consulta», donde también puedes escribir la pregunta. Pulsa el botón y mira a la cámara: si está apagada, se enciende.
+En un segundo responde y, con la voz encendida, lo lee.
+
+| Respuesta | Qué se ve |
+|---|---|
+| Te ves feliz / contento | Sonrisa clara / leve |
+| Te ves triste | Comisuras bajas, labio inferior alto o centro de las cejas alto |
+| Te ves serio | No destaca ningún gesto |
+| Te ves enojado | Cejas muy bajas |
+| Te ves sorprendido | Boca abierta y cejas u ojos muy abiertos |
+| Me estás guiñando un ojo / Tienes los ojos cerrados | Lo que indica |
+| No puedo verte, mírame a la cámara | No hay rostro, está de lado o muy lejos (más de un metro y medio, aproximadamente) |
+
+**Describe tu expresión, no lo que sientes.** La sonrisa se reconoce bien. «Triste» y «enojado» son difíciles, porque cada cara en reposo es
+distinta: sin una referencia, casi siempre responderá «serio». Para mejorarlo, abre **Cómo se decide**, ponte serio y pulsa **Guardar mi cara
+seria**. Es de una sola persona; con otra, bórrala o guárdala de nuevo.
 
 ### Examinar la mano
 
@@ -245,6 +266,7 @@ se conserva al reiniciar.
 ## 8. Privacidad
 
 - Ninguna imagen se guarda, tampoco al registrar ejemplos. Solo sale del equipo si activas el acceso por red, y únicamente hacia quien entre con la clave.
+- El rostro solo se analiza cuando lo pides, y nunca se usa para saber quién eres. Tu cara seria son diez números, que quedan en este equipo hasta que los borres.
 - Todos los que entren ven y manejan la misma cámara.
 - La cámara se apaga unos 5 segundos después de cerrar la página o cambiar de sección. Al recargar, continúa.
 - Ninguna otra página web puede conectarse a la cámara.
@@ -256,6 +278,7 @@ se conserva al reiniciar.
 | «No se pudo abrir la cámara…» | Cierra la videollamada o el programa que la use y pulsa «Iniciar» |
 | «La cámara dejó de entregar imágenes. Reintentando…» | Revisa la conexión; se recupera sola |
 | «El modelo no está disponible…» | Ejecuta `scripts/verificar_entorno.sh` y reinicia |
+| «El modelo de rostros no está disponible…» | Ejecuta `scripts/descargar_modelos.sh` y vuelve a iniciar la cámara |
 | «La voz no está disponible…» | El resto funciona. Ejecuta `scripts/ejecutar.sh voz` |
 | «Sin conexión con el servicio de visión» | Ejecuta `scripts/ejecutar.sh` |
 | «No se encontró ninguna cámara compatible» | Conéctala y pulsa «Buscar cámaras» |

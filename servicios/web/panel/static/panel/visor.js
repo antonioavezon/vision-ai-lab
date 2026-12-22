@@ -20,13 +20,16 @@ export class Visor {
 
   /**
    * «al» contiene funciones opcionales:
-   *   fotograma(): hay una imagen nueva · estado(): cambió el estado
+   *   conectar(): se abrió la conexión · fotograma(): hay una imagen nueva · estado(): cambió el estado
    *   anatomia(anatomia) · borrar(): ya no hay imagen · espejo(): se activó o desactivó
    */
   constructor(al) {
     this.al = al;
     this.canal = new Canal(`ws://${location.host}/ws`, {
-      conectar: () => this.avisar(""),
+      conectar: () => {
+        this.avisar("");
+        al.conectar?.();
+      },
       aviso: (texto) => this.avisar(texto),
       fotograma: (mensaje) => this.#dibujar(mensaje),
       anatomia: (anatomia) => {

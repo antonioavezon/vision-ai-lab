@@ -20,6 +20,8 @@ Cada fase se cierra solo con evidencias. El estado actual está en [`PROGRESS.md
 | 13 | Voz con Piper | Tres modalidades, sin repetir ni superponer; la aplicación funciona sin Piper |
 | 14 | Optimización y pruebas finales | Todos los escenarios de `docs/06_PLAN_DE_PRUEBAS.md` con resultado registrado |
 
+Añadido después a petición del usuario: detección del rostro y «¿Cómo me siento?».
+
 ## Procedimiento al cerrar cada fase
 
 1. Ejecutar las pruebas y revisar los resultados.

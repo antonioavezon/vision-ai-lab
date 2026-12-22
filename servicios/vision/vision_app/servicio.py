@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 
 from .analisis.analizador import Criterio
+from .analisis.modo_rostro import ModoRostro
 from .analisis.seguimiento import Ajustes, Fluctuacion
 from .captura.camaras import Camara
 from .descripcion import hora_de, resumir_mano
@@ -27,6 +28,7 @@ class Servicio:
         ajustes: Ajustes,
         fluctuacion: Fluctuacion,
         criterio: Criterio,
+        modo_rostro: ModoRostro,
         medir: Callable[[], Recursos],
         listar_camaras: Callable[[], tuple[Camara, ...]],
         gracia_s: float = GRACIA_SIN_ESPECTADORES_S,
@@ -36,6 +38,7 @@ class Servicio:
         self.ajustes = ajustes
         self.fluctuacion = fluctuacion
         self.criterio = criterio
+        self.modo_rostro = modo_rostro
         self.camaras: tuple[Camara, ...] = ()
         self.recursos = Recursos()
         self.registro = Registro()

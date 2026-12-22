@@ -91,6 +91,18 @@ Dos reglas de diseño:
 2. **No identificar una mano por su posición en la lista.** El orden cambió entre configuraciones con la misma imagen.
    El seguimiento propio (Fase 9) deberá emparejarlas por cercanía y lateralidad.
 
+### 2.5 Rostro y expresión
+
+**MediaPipe Face Landmarker** (3,7 MB, Apache 2.0) sitúa 478 puntos y mide 52 gestos entre 0 y 1, como «sonrisa» o «ceja baja». Se eligió porque
+usa la misma biblioteca, corre en CPU y **no reconoce emociones ni identidades**: entrega gestos, y las reglas para nombrarlos son del proyecto.
+
+| Opción | Resultado [medido] | Decisión |
+|---|---|---|
+| Reglas sobre los gestos | Prudentes: ante la duda, «serio» | **Elegida** |
+| Clasificador entrenado con FER2013 a partir de los gestos | 61,5 % con esas fotos, pero 6 a 8 aciertos de 14 en rostros nítidos: confundía a personas serias | Descartada |
+
+Las cifras de las reglas están en [`07`](07_RESULTADOS_PRUEBAS.md), sección 12.
+
 ## 3. Captura de la cámara
 
 Cadena real durante 240 fotogramas a 1280×720, **sin manos en escena** y sin guardar imágenes [medido]:
@@ -223,6 +235,7 @@ margen en los 8 GB de VRAM. No se descargó ni se probó. Un LLM solo podrá **e
 ## 9. Fuentes
 
 - [MediaPipe Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker)
+- [MediaPipe Face Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker)
 - [MediaPipe Gesture Recognizer](https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer)
 - [MediaPipe: configuración de Python](https://developers.google.com/edge/mediapipe/solutions/setup_python)
 - [MediaPipe: versiones](https://github.com/google-ai-edge/mediapipe/releases)

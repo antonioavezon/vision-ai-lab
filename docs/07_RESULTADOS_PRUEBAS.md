@@ -315,3 +315,48 @@ la aplicación nunca abre imágenes con Pillow. Aún no hay versión corregida; 
 Versión actual construida y ejecutada con **Podman**: entrada por red con clave, voz, 13 ajustes de imagen y cámara a 30,0 FPS. `vision` y `voz` no
 tienen salida a internet. Con **Docker no se ha probado**, porque el servicio estaba detenido; queda por comprobar allí si `web` pierde la salida y si
 la cámara necesita desactivar el etiquetado de SELinux, como en Podman.
+
+## 12. Rostro y expresión
+
+### Desde qué distancia se ve un rostro
+
+El modelo busca rostros en una copia de 128 × 128 píxeles. Al entregarle la imagen completa de 1280×720 no veía los más pequeños; ahora recibe
+un cuadrado, primero el del centro y después los lados. Ancho del rostro en la imagen de 1280:
+
+| Rostro | Imagen completa | Por zonas |
+|---|---|---|
+| 140 px, unos 85 cm | 0 de 12 imágenes en una foto; 12 de 12 en otra | 12 de 12 en ambas |
+| 90 a 110 px, algo más de un metro | De 0 a 12 de 12, según la foto y el ruido | 12 de 12 en dos fotos; de 0 a 10 de 12 en la tercera |
+| 60 px, unos dos metros | No se ve | Solo a veces |
+
+La distancia es aproximada, para una cámara de 78° de ángulo. Con un cuarto de la luz, los resultados son parecidos.
+
+### Cuánto acierta
+
+Con 3219 fotografías públicas de FER2013 (48 × 48 píxeles, etiquetas dudosas), **sin cara seria de referencia**:
+
+| Etiqueta de la foto | Lo que responde |
+|---|---|
+| Feliz (678) | **63 % feliz**, 10 % contento, 22 % serio |
+| Neutral (670) | **87 % serio**, 7 % triste, 3 % feliz o contento |
+| Sorpresa (659) | **46 % sorprendido**, 44 % serio |
+| Triste (605) | 77 % serio, **7 % triste** |
+| Enojo (607) | 66 % serio, **1 % enojado** |
+
+En 17 rostros nítidos: los tres enojados no se reconocieron, las dos sonrisas claras sí, y de los nueve neutrales solo uno, un niño con la boca
+abierta, recibió otra respuesta que «serio» o «contento».
+
+**Conclusiones.** «Feliz» y «serio» son utilizables. **«Triste» y «enojado» no lo son sin referencia**: «triste» aparece tanto en caras tristes como
+en neutrales. Se prefirió fallar hacia «serio» antes que atribuir una emoción a quien no la muestra. Comparar con la cara seria propia debería
+ayudar, pero **no está medido**: esas fotografías no indican qué imágenes son de la misma persona. Es la prueba M33.
+
+Las fotografías solo se usaron para medir. No están en el repositorio ni en la aplicación.
+
+### Rendimiento
+
+| 1280×720, con una mano y un rostro | Solo manos | Manos y rostro |
+|---|---:|---:|
+| Inferencia | 9,1 ms | 13,2 ms |
+| Imágenes por segundo | 29,8 | 29,8 |
+
+La respuesta tarda unos 0,9 s con la cámara en marcha. El tiempo de encenderla depende de cada cámara.

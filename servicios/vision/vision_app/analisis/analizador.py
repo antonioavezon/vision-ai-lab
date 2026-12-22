@@ -1,13 +1,25 @@
 """Encadena las etapas del análisis y mide cuánto tarda cada una."""
 
+import logging
 import time
 from collections.abc import Callable
 
-from ..contratos import Analisis, DetectorManos, Fotograma, Mano, ManoAnalizada
+from ..contratos import (
+    Analisis,
+    DetectorManos,
+    DetectorRostro,
+    Fotograma,
+    Mano,
+    ManoAnalizada,
+    Rostro,
+)
 from .clasificacion import INICIALES, Umbrales, clasificar_mano
 from .geometria import medir_mano, recuadro
+from .modo_rostro import ModoRostro
 from .preproceso import preparar
 from .seguimiento import Rastreador
+
+registro = logging.getLogger(__name__)
 
 
 class Criterio:
@@ -29,16 +41,23 @@ class Analizador:
         crear_detector: Callable[[], DetectorManos],
         rastreador: Rastreador,
         criterio: Criterio | None = None,
+        modo_rostro: ModoRostro | None = None,
+        crear_detector_rostro: Callable[[], DetectorRostro] | None = None,
     ):
         self._detector = crear_detector()
         self._rastreador = rastreador
         self._criterio = criterio or Criterio()
+        self._modo_rostro = modo_rostro or ModoRostro()
+        self._modo_rostro.marcar_fallido(False)
+        self._crear_detector_rostro = crear_detector_rostro
+        self._detector_rostro: DetectorRostro | None = None  # se carga la primera vez
 
     def analizar(self, fotograma: Fotograma) -> Analisis:
         inicio = time.perf_counter()
         imagen = preparar(fotograma.jpeg, fotograma.ancho)
         preparada = time.perf_counter()
         manos = self._detector.detectar(imagen.rgb, fotograma.instante)
+        rostro = self._buscar_rostro(imagen.rgb, fotograma.instante)
         detectada = time.perf_counter()
         # Las medidas en píxeles se refieren a la imagen original, no a la reducida.
         ancho, alto = fotograma.ancho, fotograma.alto
@@ -52,7 +71,24 @@ class Analizador:
             calculo_ms=(fin - detectada) * 1000,
             entrada=(imagen.rgb.shape[1], imagen.rgb.shape[0]),
             ganancia=imagen.ganancia,
+            rostro=rostro,
         )
+
+    def _buscar_rostro(self, rgb, instante: float) -> Rostro | None:
+        if not self._modo_rostro.activo or self._crear_detector_rostro is None:
+            return None
+        try:
+            if self._detector_rostro is None:
+                self._detector_rostro = self._crear_detector_rostro()
+            rostro = self._detector_rostro.detectar(rgb, instante)
+        except Exception:  # noqa: BLE001 - el rostro nunca debe impedir reconocer las manos
+            registro.exception("El modelo de rostros falló")
+            self._modo_rostro.marcar_fallido(True)
+            return None
+        self._modo_rostro.anotar(rostro)
+        return rostro
 
     def cerrar(self) -> None:
         self._detector.cerrar()
+        if self._detector_rostro is not None:
+            self._detector_rostro.cerrar()

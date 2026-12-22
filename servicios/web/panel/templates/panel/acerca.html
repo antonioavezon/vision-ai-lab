@@ -15,8 +15,9 @@
 
   <h2>Privacidad</h2>
   <p>Las imágenes de la cámara se procesan en este equipo. No se guardan ni se envían a internet, y no se reconoce la identidad de nadie.</p>
+  <p>El rostro solo se analiza cuando lo pides, con «¿Cómo me siento?» o con la opción «Rostro». Si guardas tu cara seria, quedan diez números en este equipo, y puedes borrarlos cuando quieras.</p>
 
   <h2>Tecnología</h2>
-  <p>El modelo que localiza las manos es MediaPipe Hand Landmarker, de Google, ya entrenado. Los ángulos, las distancias y los textos se calculan aquí, sin IA. La aplicación usa además OpenCV, FastAPI, Django y Piper.</p>
+  <p>El modelo que localiza las manos es MediaPipe Hand Landmarker, y el que mide los gestos del rostro, MediaPipe Face Landmarker. Ambos son de Google y ya vienen entrenados. Los ángulos, las distancias y los textos se calculan aquí, sin IA. La aplicación usa además OpenCV, FastAPI, Django y Piper.</p>
 </section>
 {% endblock %}

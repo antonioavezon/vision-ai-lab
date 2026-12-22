@@ -1,6 +1,7 @@
 # Vision AI Lab
 
-Aplicación web **local** para aprender, paso a paso, cómo una inteligencia artificial reconoce una mano ante la cámara.
+Aplicación web **local** para aprender, paso a paso, cómo una inteligencia artificial reconoce una mano ante la cámara. También describe tu
+expresión cuando se lo pides con **«¿Cómo me siento?»**.
 
 **Autor:** Antonio Avezon, ingeniero especializado en desarrollo informático, tecnologías asistidas con inteligencia artificial.
 
@@ -24,7 +25,7 @@ La aplicación son tres servicios que se comunican entre sí:
 | Servicio | Qué hace | Tecnología | Puerto |
 |---|---|---|---:|
 | `web` | Interfaz que abres en el navegador; única puerta de entrada | Django | 8010 |
-| `vision` | Lee la cámara y reconoce las manos | FastAPI, OpenCV, MediaPipe | 8011 |
+| `vision` | Lee la cámara, reconoce las manos y, si lo pides, la expresión del rostro | FastAPI, OpenCV, MediaPipe | 8011 |
 | `voz` | Lee los resultados en voz alta | Piper | 8012 |
 
 ```text

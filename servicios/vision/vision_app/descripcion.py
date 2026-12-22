@@ -93,6 +93,7 @@ def describir_resultado(resultado: Resultado) -> dict:
         "alto": fotograma.alto,
         "entrada": analisis.entrada if analisis else None,
         "ganancia": round(analisis.ganancia, 2) if analisis else None,
+        "rostro": asdict(analisis.rostro.recuadro) if analisis and analisis.rostro else None,
         "manos": [describir_mano(m) for m in analisis.manos] if analisis else None,
     }
 

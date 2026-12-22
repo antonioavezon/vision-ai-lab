@@ -1,5 +1,6 @@
 // Pantalla principal: cámara, resultado, mediciones y examen de la mano.
 import { actualizarAjustes, prepararAjustes } from "./ajustes.js";
+import { Animo } from "./animo.js";
 import { COLOR_DEDO, dibujarCapas } from "./capas.js";
 import { $, medida, mostrarLista, NO_DISPONIBLE, numero, pedir, pedirInterpretacion, porcentaje, recordarCasilla } from "./comun.js";
 import { PanelEstados } from "./estados.js";
@@ -45,6 +46,7 @@ async function describir() {
 }
 
 const visor = new Visor({
+  conectar: () => $("ver-rostro").checked && pedirRostro(),
   anatomia(anatomia) {
     tabla.definirAnatomia(anatomia);
     geometria.definirAnatomia(anatomia);
@@ -59,6 +61,7 @@ const visor = new Visor({
   estado() {
     if (visor.ultimo) tabla.actualizar(visor.ultimo, visor.manos, true); // coincide con la imagen en pausa
     seleccion.actualizar();
+    animo.actualizar();
     if (visor.estado) {
       historial.actualizar(visor.estado);
     }
@@ -75,6 +78,10 @@ const visor = new Visor({
 });
 
 const seleccion = new Seleccion(visor);
+const animo = new Animo(visor, {
+  alPulsar: () => voz.despertar(),
+  alResponder: (r) => voz.modo !== "no" && voz.decir(r.texto),
+});
 
 // --- Resultado ---------------------------------------------------------------
 
@@ -136,7 +143,7 @@ function crearFicha(mano) {
 /** Explica cada etapa con los datos reales de la última imagen. */
 function pasos() {
   if (!visor.ultimo) return [];
-  const { ancho, alto, manos, entrada, ganancia } = visor.ultimo;
+  const { ancho, alto, manos, entrada, ganancia, rostro } = visor.ultimo;
   const sinComprimir = ancho * alto * 3;
   const lista = [
     ["Cámara", `Entrega un JPEG de ${numero(visor.bytes / 1024)} KiB, ${numero(sinComprimir / visor.bytes)} veces menor que la imagen sin comprimir.`],
@@ -150,6 +157,7 @@ function pasos() {
     ],
     ["IA", "Una red neuronal busca palmas de manos. Cuando encuentra una, la sigue en las imágenes siguientes sin volver a buscarla."],
   );
+  if (rostro) lista.push(["IA", "Otro modelo sitúa 478 puntos en tu rostro y mide sus gestos. No sirve para saber quién eres."]);
   if (manos.length) {
     lista.push(
       ["IA", "Otra red sitúa 21 puntos en cada mano e indica si es izquierda o derecha."],
@@ -236,6 +244,10 @@ for (const casilla of casillas) {
   const { capa } = casilla.dataset;
   recordarCasilla(casilla, `capa-${capa}`, CAPAS_INICIALES.includes(capa), dibujarSobreImagen);
 }
+
+// El rostro solo se analiza mientras se pide. El servicio lo olvida al cerrar la página.
+const pedirRostro = () => visor.enviar({ orden: "rostro", activo: $("ver-rostro").checked });
+recordarCasilla($("ver-rostro"), "ver-rostro", false, pedirRostro);
 
 $("capas").addEventListener("click", (evento) => {
   tabla.elegirCerca(...visor.posicion(evento), visor.capas, visor.espejo);

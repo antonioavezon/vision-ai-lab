@@ -92,6 +92,12 @@ h3 { font-size: 1rem; margin: 0; }
 .controles, .ajustes { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem .8rem; margin-top: .9rem; }
 .controles { margin-top: 0; }
 .controles { align-items: center; }
+.animo { margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--linea); }
+.panel .animo .resultado { margin: .6rem 0 0; }
+.panel .animo .resultado:empty { display: none; }
+.animo details { margin-top: .6rem; }
+#animo-gestos :is(th, td):first-child { text-align: left; }
+#cara-estado { margin-top: .5rem; }
 .opciones { margin-top: .8rem; }
 .opciones:not([open]) { margin-bottom: -.8rem; }
 .capas { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 0; min-width: 0; padding: .5rem .8rem .7rem; border: 1px solid var(--linea); border-radius: 7px; }

@@ -119,3 +119,8 @@ def ajustar_imagen(camara: str, valores: dict) -> dict:
 
 def cambiar_limite(grados: int) -> None:
     _enviar("PUT", "/limite", {"grados": grados})
+
+
+def leer_expresion(base: dict | None) -> dict:
+    """Expresión del rostro: { expresion, motivo, gestos }. Tarda cerca de un segundo."""
+    return _enviar("POST", "/expresion", {"base": base})

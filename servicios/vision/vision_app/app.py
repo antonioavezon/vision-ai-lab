@@ -13,8 +13,11 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .analisis.analizador import Analizador, Criterio
 from .analisis.clasificacion import Umbrales, clasificar_mano
+from .analisis.expresion import leer
 from .analisis.geometria import medir_mano
 from .analisis.mediapipe_manos import ManosMediaPipe
+from .analisis.mediapipe_rostro import RostroMediaPipe
+from .analisis.modo_rostro import ModoRostro, RostroNoDisponible
 from .analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
 from .canal import Canal
 from .captura.camaras import listar_camaras
@@ -24,12 +27,13 @@ from .contratos import Dedo, ErrorCamara, EstadoDedo, Lado, Mano, Punto
 from .descripcion import describir_resultado
 from .monitor.proteccion import Proteccion
 from .monitor.recursos import Medidor
-from .motor import Motor
+from .motor import EstadoCamara, Motor
 from .servicio import Servicio
 
 # arrancar.sh sitúa el proceso en servicios/vision; el contenedor define MODELOS.
 MODELOS = Path(os.environ.get("MODELOS", "../../modelos"))
 VIOLACION_DE_POLITICA = 1008
+ESPERA_ROSTRO_S = 4.0  # incluye cargar el modelo la primera vez
 ORIGEN_INTERNO = "http://web.vision-ai-lab.internal"  # el mismo que en panel/puente.py
 
 
@@ -40,6 +44,7 @@ def crear_servicio() -> Servicio:
     ajustes = Ajustes()
     fluctuacion = Fluctuacion()
     criterio = Criterio()
+    modo_rostro = ModoRostro()
 
     def crear_procesador() -> Analizador:
         fluctuacion.reiniciar()
@@ -47,11 +52,20 @@ def crear_servicio() -> Servicio:
             lambda: ManosMediaPipe(MODELOS / "hand_landmarker.task"),
             Rastreador(ajustes, fluctuacion),
             criterio,
+            modo_rostro,
+            lambda: RostroMediaPipe(MODELOS / "face_landmarker.task"),
         )
 
     motor = Motor(Webcam, crear_procesador, proteccion)
     return Servicio(
-        motor, proteccion, ajustes, fluctuacion, criterio, Medidor().medir, listar_camaras
+        motor,
+        proteccion,
+        ajustes,
+        fluctuacion,
+        criterio,
+        modo_rostro,
+        Medidor().medir,
+        listar_camaras,
     )
 
 
@@ -87,6 +101,10 @@ class PeticionClasificar(BaseModel):
 class PeticionImagen(BaseModel):
     camara: str
     valores: dict[str, StrictInt]
+
+
+class PeticionExpresion(BaseModel):
+    base: dict[str, float] | None = None  # gestos de la persona cuando está seria
 
 
 class PeticionLimite(BaseModel):
@@ -170,6 +188,24 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         return {"grados": peticion.grados}
+
+    @app.post("/expresion")
+    def leer_expresion(peticion: PeticionExpresion):
+        """Activa el análisis del rostro un instante y dice qué expresión se ve."""
+        servicio = app.state.servicio
+        if servicio.motor.estado is not EstadoCamara.ACTIVA:
+            raise HTTPException(409, "La cámara está apagada o en pausa.")
+        try:
+            muestras = servicio.modo_rostro.observar(ESPERA_ROSTRO_S)
+        except RostroNoDisponible:
+            raise HTTPException(
+                503,
+                "El modelo de rostros no está disponible. "
+                "Ejecuta scripts/descargar_modelos.sh y vuelve a iniciar la cámara.",
+            ) from None
+        if not muestras:
+            raise HTTPException(503, "No llegaron imágenes a tiempo para analizar el rostro.")
+        return asdict(leer(muestras, peticion.base))
 
     @app.post("/clasificar")
     def clasificar(peticion: PeticionClasificar):

@@ -1,4 +1,5 @@
 // Consulta: preguntas en español sobre la imagen actual, la congelada o un resultado anterior.
+import { Animo, preguntaPorAnimo } from "./animo.js";
 import { dibujarCapas } from "./capas.js";
 import { $, pedir } from "./comun.js";
 import { PanelVoz } from "./panel_voz.js";
@@ -14,6 +15,7 @@ const historial = new Historial(mostrarMomentos);
 const visor = new Visor({
   fotograma: dibujar,
   estado() {
+    animo.actualizar();
     if (!visor.estado) return;
     const congelada = visor.estado.camara.estado === "pausada";
     $("momento").options[0].text = congelada ? "La imagen congelada" : "La imagen actual";
@@ -48,6 +50,19 @@ function mostrarMomentos(eventos) {
 
 let ultimaRespuesta = "";
 const voz = new PanelVoz(() => ultimaRespuesta);
+const animo = new Animo(visor, {
+  alPulsar: () => voz.despertar(),
+  alResponder: (r) => mostrarAnimo("¿Cómo me siento?", r),
+});
+
+const mostrarAnimo = (pregunta, r) =>
+  mostrarRespuesta(pregunta, {
+    texto: r.texto,
+    origen: "Cálculo",
+    momento: "Expresión del rostro",
+    datos: r.motivo,
+    entendida: true,
+  });
 
 // --- Preguntas ---------------------------------------------------------------
 
@@ -80,6 +95,12 @@ async function preguntar(pregunta) {
   voz.despertar(); // dentro del toque: después, el navegador podría impedir el sonido
   visor.avisar("");
   const evento = $("momento").value ? Number($("momento").value) : null;
+  if (evento === null && preguntaPorAnimo(pregunta)) {
+    const r = await animo.preguntar();
+    if (r) mostrarAnimo(pregunta, r);
+    else visor.avisar($("animo-texto").textContent);
+    return;
+  }
   try {
     mostrarRespuesta(pregunta, await pedir("POST", "/api/consulta", { pregunta, evento }));
   } catch (error) {

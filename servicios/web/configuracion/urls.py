@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from panel import calibracion, preferencias, vistas
+from panel import animo, calibracion, preferencias, vistas
 
 urlpatterns = [
     path("", vistas.camara, name="camara"),
@@ -18,6 +18,8 @@ urlpatterns = [
     path("api/preferencias/temperatura", preferencias.cambiar_temperatura),
     path("api/preferencias/imagen", preferencias.imagen),
     path("api/voz", vistas.voz),
+    path("api/animo", animo.animo),
+    path("api/animo/cara-seria", animo.cara_seria),
     path("api/historial", vistas.historial),
     path("api/estado", vistas.estado, name="estado"),
     path("api/ejemplos", calibracion.ejemplos),

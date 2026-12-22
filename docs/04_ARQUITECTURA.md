@@ -78,7 +78,10 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `captura/imagen.py` | Brillo, contraste, exposición… con los controles de la propia cámara |
 | `captura/webcam.py` | Leer una webcam (cumple `FuenteImagenes`) |
 | `analisis/preproceso.py` | Descomprimir, reducir, aclarar si está oscura y ordenar los colores |
-| `analisis/mediapipe_manos.py` | Detectar manos (cumple `DetectorManos`); **único archivo que conoce MediaPipe** |
+| `analisis/mediapipe_manos.py` | Detectar manos (cumple `DetectorManos`) |
+| `analisis/mediapipe_rostro.py` | Localizar un rostro y medir sus gestos (cumple `DetectorRostro`). Solo estos dos archivos conocen MediaPipe |
+| `analisis/modo_rostro.py` | Encender el análisis del rostro solo mientras se pide |
+| `analisis/expresion.py` | Nombrar la expresión a partir de los gestos; reglas y límites, sin IA |
 | `analisis/anatomia.py` | Nombre y dedo de cada punto, y huesos que los unen |
 | `analisis/geometria.py` | Ángulos, longitudes, rectitud y recuadro; sin IA |
 | `analisis/clasificacion.py` | Estado de cada dedo, motivo y orientación; umbrales en un solo lugar |
@@ -101,6 +104,7 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `panel/interprete.py` | Redactar en español a partir de los datos, con reglas y sin IA. Servirá también a las consultas y a la voz |
 | `panel/preferencias.py` | Ajustes de «Configurar» y catálogo de voces |
 | `panel/consultas.py` | Entender preguntas y responder con los datos |
+| `panel/animo.py` | «¿Cómo me siento?»: redactar la respuesta y guardar o borrar la cara seria |
 | `panel/etapas.py` | Textos de las ocho etapas |
 | `panel/models.py` | Ejemplos y configuraciones, en SQLite |
 | `panel/evaluacion.py` | Métricas: funciones puras, sin base de datos ni red |
@@ -142,6 +146,18 @@ suena en el equipo o móvil desde el que se mira.
 página, `web` les comunica los límites, la temperatura y los ajustes de imagen guardados. La voz, su velocidad, la cámara y la resolución
 valen para todos los equipos; encender la voz, el volumen y el espejo dependen de cada uno.
 
+**«¿Cómo me siento?».** El modelo de rostros está apagado, y no se carga hasta que se usa por primera vez.
+
+```mermaid
+flowchart LR
+    B["Botón"] --> C["Encender la cámara<br/>si hace falta"] --> O["Observar 24 imágenes<br/>(0,8 s)"]
+    O --> G["IA: 52 gestos"] --> M["Mediana de cada gesto<br/>un parpadeo no influye"] --> R["Reglas"]
+    S["Tu cara seria<br/>(opcional)"] --> R --> T["Texto y voz"]
+```
+
+Si ese modelo falla, se desactiva solo y las manos se siguen reconociendo. Mientras se analiza un rostro, su recuadro aparece siempre en la
+imagen: así se sabe cuándo ocurre.
+
 **Nunca se acumula retraso.** Un hilo lee la cámara y otro analiza. Entre ambos hay un buzón donde solo cabe el último fotograma: si
 el análisis va lento, se salta imágenes. El navegador confirma cada imagen dibujada y solo entonces
 recibe otra, siempre la más reciente. Esa confirmación sirve además para medir el retardo real.
@@ -178,7 +194,8 @@ de `vision`:
 | `Analisis`, `Resultado` | Manos halladas, tiempo de cada etapa y el fotograma al que corresponden |
 | `EstadoDedo` | Extendido, parcialmente doblado, doblado o indeterminado |
 | `FuenteImagenes` | Lo que debe saber hacer cualquier cámara: abrir, leer y cerrar |
-| `DetectorManos` | Lo que debe saber hacer cualquier modelo: detectar y cerrar |
+| `DetectorManos`, `DetectorRostro` | Lo que debe saber hacer cualquier modelo: detectar y cerrar |
+| `Rostro` | Recuadro, gestos y giro de la cabeza; nada que permita identificar a la persona |
 
 **Cambiar de modelo** consistirá en escribir otra clase que cumpla `DetectorManos`. Una prueba automática impide que los
 contratos dependan de OpenCV, MediaPipe o FastAPI.
@@ -192,6 +209,9 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 | `WS /ws` | vision, a través de `web` | Video, estado y órdenes; protocolo en `canal.py` |
 | `POST /clasificar` | vision | Reclasifica manos guardadas con los límites que se indiquen |
 | `PUT /umbrales`, `/limite`, `/imagen` | vision | Límites de clasificación, de temperatura y ajustes de imagen |
+| `POST /expresion` | vision | Analiza el rostro un instante: expresión, motivo y gestos |
+| `POST /api/animo` | web | Lo anterior, redactado en español |
+| `POST` y `DELETE /api/animo/cara-seria` | web | Guarda o borra la referencia: diez números |
 | `GET /resultado` | vision | Último resultado y cambios recientes, sin imágenes |
 | `POST /api/voz` | web | Audio WAV de un texto, con una de las voces instaladas |
 | `POST /api/consulta` | web | Respuesta, su origen, el momento y los datos usados |
@@ -206,6 +226,7 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 |---|---|
 | `voz` o `vision` se detiene | La interfaz sigue y muestra «Sin respuesta» |
 | El modelo no carga o falla | El video continúa sin análisis y la interfaz lo dice; nunca muestra «ninguna mano» |
+| El modelo de rostros falta o falla | El botón lo explica; las manos se siguen reconociendo |
 | Un servicio se queda colgado | Se deja de esperar a los 1,5 s; se consultan en paralelo |
 | `web` se detiene | La página abierta muestra «Sin respuesta» y vuelve a intentarlo cada 5 s |
 

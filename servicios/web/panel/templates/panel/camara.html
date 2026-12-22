@@ -11,6 +11,7 @@
 
   <section class="panel zona-controles" aria-label="Controles">
     {% include "panel/partes/controles.html" %}
+    {% include "panel/partes/animo.html" %}
 
     <details id="opciones" class="opciones" open>
     <summary>Opciones de imagen</summary>
@@ -26,6 +27,7 @@
       <label class="casilla"><input type="checkbox" data-capa="coordenadas"> Coordenadas de las puntas</label>
       <label class="casilla"><input type="checkbox" data-capa="angulos"> Ángulos</label>
       <label class="casilla"><input type="checkbox" data-capa="distancias"> Largo de los huesos (cm)</label>
+      <label class="casilla"><input type="checkbox" id="ver-rostro"> Rostro</label>
     </fieldset>
 
     {% include "panel/partes/seleccion.html" %}

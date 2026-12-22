@@ -31,6 +31,7 @@
       <label class="casilla"><input type="checkbox" data-capa="puntos"> Puntos</label>
       <label class="casilla"><input type="checkbox" data-capa="numeros"> Números</label>
       <label class="casilla"><input type="checkbox" data-capa="dedos"> Nombres de los dedos</label>
+      <label class="casilla"><input type="checkbox" data-capa="estados"> Estado de los dedos</label>
       <label class="casilla"><input type="checkbox" data-capa="coordenadas"> Coordenadas de las puntas</label>
       <label class="casilla"><input type="checkbox" data-capa="angulos"> Ángulos</label>
       <label class="casilla"><input type="checkbox" data-capa="distancias"> Largo de los huesos (cm)</label>
@@ -55,6 +56,15 @@
       </div>
 
       <details open>
+        <summary>Por qué se clasificó así</summary>
+        <table class="datos-mano estados">
+          <thead><tr><th>Dedo</th><th>Estado</th><th>Motivo</th></tr></thead>
+          <tbody id="estados-cuerpo"></tbody>
+        </table>
+        <p class="nota"><b>Alejamiento</b>: distancia de la punta a la muñeca, dividida por la de la articulación media. En el pulgar, que se dobla cruzando la palma, se mide hasta el nudillo del meñique. No se usa la altura en la pantalla: un dedo puede estar extendido y apuntar hacia abajo.</p>
+      </details>
+
+      <details>
         <summary>Ángulos y distancias</summary>
         <table class="datos-mano angulos">
           <thead>

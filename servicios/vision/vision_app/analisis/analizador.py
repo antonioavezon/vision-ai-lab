@@ -3,9 +3,16 @@
 import time
 from collections.abc import Callable
 
-from ..contratos import Analisis, DetectorManos, Fotograma, ManoAnalizada
+from ..contratos import Analisis, DetectorManos, Fotograma, Mano, ManoAnalizada
+from .clasificacion import clasificar_mano
 from .geometria import medir_mano, recuadro
 from .preproceso import descomprimir
+
+
+def _examinar(mano: Mano, ancho: int, alto: int) -> ManoAnalizada:
+    geometria = medir_mano(mano)
+    dedos = clasificar_mano(mano, geometria, ancho, alto)
+    return ManoAnalizada(mano, recuadro(mano), geometria, dedos)
 
 
 class Analizador:
@@ -18,7 +25,8 @@ class Analizador:
         preparada = time.perf_counter()
         manos = self._detector.detectar(rgb, fotograma.instante)
         detectada = time.perf_counter()
-        analizadas = tuple(ManoAnalizada(m, recuadro(m), medir_mano(m)) for m in manos)
+        alto, ancho = rgb.shape[:2]
+        analizadas = tuple(_examinar(mano, ancho, alto) for mano in manos)
         fin = time.perf_counter()
         return Analisis(
             analizadas,

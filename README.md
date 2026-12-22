@@ -4,8 +4,8 @@ Aplicación web **local** para aprender, paso a paso, cómo una inteligencia art
 
 **Autor:** Antonio Avezon, ingeniero especializado en desarrollo informático, tecnologías asistidas con inteligencia artificial.
 
-> **Estado: Fase 7 de 14.** Detecta hasta dos manos en vivo, muestra sus 21 puntos y mide los ángulos y el largo de cada dedo.
-> Todavía no indica qué dedos están extendidos.
+> **Estado: Fase 8 de 14.** Detecta hasta dos manos en vivo, muestra sus 21 puntos, indica qué dedos están extendidos o doblados y
+> explica por qué. Todavía puede parpadear al mover la mano: la estabilización llega en la fase 9.
 > El detalle está en [PROGRESS.md](PROGRESS.md).
 
 ## Propósito

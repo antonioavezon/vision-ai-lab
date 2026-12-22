@@ -23,9 +23,10 @@ export class TablaPuntos {
   #punto = null;
 
   /** «elementos»: { cuerpo, mano, unidad, ayuda, vacio, contenido } */
-  constructor(elementos, geometria, alElegir) {
+  /** «paneles» comparten la mano y el punto elegidos. */
+  constructor(elementos, paneles, alElegir) {
     this.e = elementos;
-    this.geometria = geometria; // comparte la mano y el punto elegidos
+    this.paneles = paneles;
     this.alElegir = alElegir;
     this.e.mano.addEventListener("change", () => {
       this.#indiceMano = this.e.mano.selectedIndex;
@@ -105,7 +106,7 @@ export class TablaPuntos {
       this.e.mano.replaceChildren(...nombres.map((n) => new Option(n)));
     }
     this.e.mano.selectedIndex = this.#indiceMano;
-    this.geometria.pintar(mano, this.#punto);
+    for (const panel of this.paneles) panel.pintar(mano, this.#punto);
 
     const enCentimetros = this.e.unidad.value === "cm";
     const { ancho, alto } = this.#datos;

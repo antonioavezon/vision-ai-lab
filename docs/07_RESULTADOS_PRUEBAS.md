@@ -114,3 +114,51 @@ Se comprobó con Chromium ajustado a esos tamaños; **falta un móvil real** (M1
 | Limitada a 10 Mbit/s | 11,2 | 122 ms |
 
 Con una conexión lenta bajan las imágenes por segundo, pero el retardo no crece: se saltan las atrasadas.
+
+## 7. Clasificación de los dedos (Fase 8)
+
+### Datos
+
+Conjunto «piedra, papel y tijera» de Google: 375 imágenes de una mano, en ángulos difíciles. Los dedos extendidos se conocen por la
+clase: ninguno, los cinco, o índice y medio. Se detectó la mano en 359. Con la mitad se eligieron las medidas y los umbrales; con la
+otra mitad, apartada, se evaluó.
+
+### Qué medida usar
+
+AUC: probabilidad de que un dedo extendido puntúe más que uno doblado. 1 es una separación perfecta y 0,5, el azar.
+
+| Medida (dedos largos) | AUC |
+|---|---:|
+| Ángulo en el nudillo | 0,944 |
+| Ángulo en la articulación media | 0,979 |
+| Rectitud | 0,994 |
+| **Alejamiento de la punta** | **1,000** |
+
+Para el pulgar ninguna basta: la mejor alcanza 0,975. Por eso se exige que coincidan dos, alejamiento (0,975) y rectitud (0,965).
+
+### Resultado con las 180 manos apartadas
+
+| | Exactos | Dudas | Errores graves |
+|---|---:|---:|---:|
+| Dedos largos (720) | **95,1 %** | 4,4 % | 0,4 % (3) |
+| Pulgar (180) | **73,3 %** | 23,9 % | 2,8 % (5) |
+
+- *Duda*: responde «parcialmente doblado» o «indeterminado». *Error grave*: afirma lo contrario de lo correcto.
+- Los cinco dedos a la vez son exactos en el 67,8 % de las manos. **El pulgar es el punto débil.**
+- El método ingenuo, «la punta está más arriba en la pantalla», acierta solo el 61,6 % en los dedos largos del conjunto completo.
+
+**Alcance.** Todas las manos parecen de pocas personas y en un mismo lugar, y no hay ejemplos de uno, tres o cuatro dedos ni de dedos a
+medio doblar. La evaluación con tus propios ejemplos es la Fase 11.
+
+### Desde qué tamaño se puede opinar
+
+| Palma mediana en la imagen | Manos detectadas | Exactos (dedos largos) | Errores graves |
+|---:|---:|---:|---:|
+| 198 px | 124 de 126 | 97,6 % | 0,2 % |
+| 121 px | 112 de 126 | 96,9 % | 1,1 % |
+| 80 px | 78 de 126 | 92,9 % | 3,2 % |
+| 47 px | 16 de 126 | 82,8 % | 6,2 % |
+
+Por debajo de 60 píxeles de palma, todos los dedos se declaran indeterminados.
+
+Para repetirlo: `experimentos/fase8/evaluar_clasificacion.py`. Mide el conjunto completo, así que da valores algo mejores.

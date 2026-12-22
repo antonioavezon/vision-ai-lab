@@ -1,6 +1,6 @@
 # 04 · Arquitectura
 
-Actualizado en la Fase 7.
+Actualizado en la Fase 8.
 
 ## 1. Componentes
 
@@ -80,6 +80,7 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `analisis/mediapipe_manos.py` | Detectar manos (cumple `DetectorManos`); **único archivo que conoce MediaPipe** |
 | `analisis/anatomia.py` | Nombre y dedo de cada punto, y huesos que los unen |
 | `analisis/geometria.py` | Ángulos, longitudes, rectitud y recuadro; sin IA |
+| `analisis/clasificacion.py` | Estado de cada dedo, motivo y orientación; umbrales en un solo lugar |
 | `analisis/analizador.py` | Encadenar las etapas y medir cada una |
 | `motor.py` | Encender, pausar, reconectar y apagar; reparte el último resultado |
 | `monitor/recursos.py` | Medir CPU, RAM, GPU, VRAM y temperaturas |
@@ -119,7 +120,8 @@ de `vision`:
 | `Fotograma` | Imagen JPEG original, sin espejar, con identificador e instante |
 | `Seleccion` | Cámara y resolución elegidas |
 | `Mano` | Lado, confianza del lado y 21 puntos en imagen y en metros |
-| `ManoAnalizada` | Lo que afirma la IA (`Mano`) junto a lo calculado (recuadro y geometría) |
+| `ManoAnalizada` | Lo que afirma la IA (`Mano`) junto a lo calculado (recuadro, geometría y dedos) |
+| `ClasificacionDedo` | Estado, motivo con las medidas reales y orientación |
 | `Analisis`, `Resultado` | Manos halladas, tiempo de cada etapa y el fotograma al que corresponden |
 | `EstadoDedo` | Extendido, parcialmente doblado, doblado o indeterminado |
 | `FuenteImagenes` | Lo que debe saber hacer cualquier cámara: abrir, leer y cerrar |

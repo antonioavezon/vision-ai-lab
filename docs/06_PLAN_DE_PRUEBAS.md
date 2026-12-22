@@ -20,8 +20,8 @@ Las pruebas usan una cámara falsa y datos sintéticos. **La aplicación nunca l
 | Sin manos; rostro sin manos; mano junto al rostro | 5 | Superado con fotografías; con personas, pendiente (M6 y M7) |
 | Mano izquierda, derecha y ambas | 5 | Superado con fotografías; con una persona, superado con una excepción (M8) |
 | Mano parcialmente visible | 6 | Pendiente con personas (M10) |
-| Puño y de uno a cinco dedos extendidos | 8 | — |
-| Mano rotada | 8 | — |
+| Puño y de uno a cinco dedos extendidos | 8 | 0, 1, 2 y 5 con fotografías; 3 y 4 con manos construidas; con personas, pendiente (M15) |
+| Mano rotada | 8 | Superado girando fotografías y manos construidas; con personas, pendiente (M16) |
 | Movimientos rápidos; pérdida temporal del seguimiento | 9 | — |
 | Iluminación insuficiente | 11 | — |
 
@@ -45,3 +45,6 @@ Objetivo de rendimiento: 30 FPS a 720p. Los resultados están en [`07`](07_RESUL
 | M12 | Doblar y estirar lentamente un dedo con «Ángulos» activo | El ángulo baja al doblar y sube al estirar | Pendiente |
 | M13 | Mantener la mano abierta y girarla, inclinarla y alejarla | Los ángulos cambian poco; anotar en qué postura cambian más | Pendiente |
 | M14 | Entrar desde un móvil real por `ip:puerto` | Pide la clave, muestra la cámara arriba y solo se desplaza en vertical | Pendiente |
+| M15 | Mostrar de 0 a 5 dedos, con cada mano, por la palma y por el dorso | El conteo es correcto. Anotar los fallos, sobre todo del pulgar | Pendiente |
+| M16 | Repetir tres dedos con la mano hacia arriba, de lado y hacia abajo | El conteo no cambia; la orientación sí | Pendiente |
+| M17 | Doblar un dedo a medias y alejar la mano hasta que se vea pequeña | «Parcialmente doblado» y luego «indeterminado» | Pendiente |

@@ -14,7 +14,8 @@ local del autor.
 | 6 · Puntos anatómicos | Aprobada (etiqueta `fase-6`); validación manual pendiente |
 | 7 · Ángulos y distancias | Aprobada (etiqueta `fase-7`); validación manual pendiente |
 | Acceso por red y móvil | Terminado; falta probar con un móvil real |
-| 8 a 14 | No iniciadas |
+| 8 · Clasificación y conteo | Terminada, **pendiente de aprobación y validación manual** |
+| 9 a 14 | No iniciadas |
 
 ## Fase 0 · 22-12-2026
 
@@ -153,3 +154,17 @@ y 1 de integración.
 interfaz. La comparación entre 2D y 3D está en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md).
 
 **Pendiente:** validación manual M9 a M13, datos del autor en «Acerca de» y Docker.
+
+## Acceso por red y Fase 8 · 22-12-2026
+
+**Hecho:** acceso por `ip:puerto` con clave, diseño para móvil, publicación en GitHub y clasificación de los dedos con su motivo.
+
+**Pruebas (`scripts/probar.sh --camara`):** 186 superadas: 127 de visión, 3 con la cámara real, 44 de web, 2 de voz, 8 de los scripts
+y 2 de integración.
+
+**Segunda comprobación:** 180 manos etiquetadas que no se usaron para elegir los umbrales. Resultados y límites en
+[`docs/07`](docs/07_RESULTADOS_PRUEBAS.md).
+
+**Errores encontrados y corregidos:** las pruebas heredaban la configuración personal del `.env`; un dedo curvado contaba como extendido.
+
+**Pendiente:** validación manual M9 a M17 y Docker.

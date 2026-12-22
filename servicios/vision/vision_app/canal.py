@@ -24,7 +24,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from .analisis.anatomia import HUESOS, PUNTOS
 from .analisis.geometria import ARTICULACIONES
-from .contratos import GeometriaDedo, ManoAnalizada, Punto, Resultado, Seleccion
+from .contratos import ClasificacionDedo, GeometriaDedo, ManoAnalizada, Punto, Resultado, Seleccion
 from .servicio import Servicio
 
 PERIODO_ESTADO_S = 1.0
@@ -36,8 +36,11 @@ def _redondear(punto: Punto, decimales: int) -> list[float]:
     return [round(v, decimales) for v in (punto.x, punto.y, punto.z)]
 
 
-def _describir_dedo(dedo: GeometriaDedo) -> dict:
+def _describir_dedo(dedo: GeometriaDedo, clasificacion: ClasificacionDedo) -> dict:
     return {
+        "estado": clasificacion.estado,
+        "motivo": clasificacion.motivo,
+        "orientacion": clasificacion.orientacion,
         "angulos": {id: a if a is None else round(a, 1) for id, a in dedo.angulos.items()},
         "huesos_cm": [round(h, 2) for h in dedo.huesos_cm],
         "rectitud": None if dedo.rectitud is None else round(dedo.rectitud, 3),
@@ -54,7 +57,10 @@ def describir_mano(analizada: ManoAnalizada) -> dict:
         # Más decimales: la interfaz repite el cálculo de los ángulos para explicarlo.
         "puntos_metros": [_redondear(p, 6) for p in mano.puntos_metros],
         "palma_cm": round(geometria.palma_cm, 2),
-        "dedos": {nombre: _describir_dedo(d) for nombre, d in geometria.dedos.items()},
+        "dedos": {
+            dedo: _describir_dedo(medidas, analizada.dedos[dedo])
+            for dedo, medidas in geometria.dedos.items()
+        },
     }
 
 

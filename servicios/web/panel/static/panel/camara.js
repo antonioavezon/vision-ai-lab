@@ -1,6 +1,8 @@
 // Pantalla de la cámara: muestra los fotogramas, los controles y las mediciones.
 import { Canal } from "./canal.js";
-import { borrar, dibujarCapas } from "./capas.js";
+import { borrar, COLOR_DEDO, dibujarCapas } from "./capas.js";
+import { PanelEstados } from "./estados.js";
+import { agrupar, contar, orientaciones } from "./frases.js";
 import { PanelGeometria } from "./geometria.js";
 import { TablaPuntos } from "./puntos.js";
 
@@ -120,8 +122,6 @@ function mensajeDelVisor() {
   }[camara];
 }
 
-const LISTA = new Intl.ListFormat("es", { type: "conjunction" });
-
 /** El modelo no entrega las manos siempre en el mismo orden: aquí se fija uno. */
 const manosOrdenadas = () =>
   [...(ultimo?.manos ?? [])].sort(
@@ -138,10 +138,42 @@ function resultado() {
       : "Cargando el modelo…";
   }
   if (!ultimo.manos.length) return "No se detecta ninguna mano.";
-  const lados = ultimo.manos.map((m) => m.lado);
-  if (lados.length === 1) return `Se detecta una mano: ${lados[0]}.`;
-  if (lados[0] === lados[1]) return `Se detectan dos manos, y ambas parecen ${lados[0]}s.`;
-  return `Se detectan dos manos: ${LISTA.format(lados.sort())}.`;
+  return ultimo.manos.length === 1 ? "Se detecta una mano." : "Se detectan dos manos.";
+}
+
+/** Resumen de una mano: conteo, estado de cada dedo y orientación. */
+function crearFicha(mano) {
+  const ficha = document.createElement("li");
+  ficha.dataset.lado = mano.lado;
+  const crear = (etiqueta, clase, texto) => {
+    const e = document.createElement(etiqueta);
+    e.className = clase;
+    e.textContent = texto;
+    ficha.append(e);
+    return e;
+  };
+  crear("h3", "conteo", `Mano ${mano.lado}: ${contar(mano)}`);
+  const dedos = crear("ul", "dedos", "");
+  for (const [dedo, { estado }] of Object.entries(mano.dedos)) {
+    const li = document.createElement("li");
+    li.dataset.estado = estado;
+    li.style.setProperty("--dedo", COLOR_DEDO[dedo]);
+    const nombre = document.createElement("b");
+    nombre.textContent = dedo;
+    li.append(nombre, ` ${estado}`);
+    dedos.append(li);
+  }
+  const grupos = agrupar(mano);
+  crear(
+    "p",
+    "nota",
+    `Extendidos: ${grupos.extendido.length} · Doblados: ${grupos.doblado.length} · ` +
+      `Parcialmente doblados: ${grupos["parcialmente doblado"].length} · Indeterminados: ${grupos.indeterminado.length}`,
+  );
+  const hacia = orientaciones(mano);
+  if (hacia) crear("p", "nota", `Los extendidos apuntan así: ${hacia}.`);
+  crear("p", "nota", `Confianza del modelo en que es la ${mano.lado}: ${porcentaje(mano.confianza_lado)}.`);
+  return ficha;
 }
 
 /** Explica cada etapa con los datos reales de la última imagen. */
@@ -162,6 +194,7 @@ function pasos() {
       ["IA", "Otra red sitúa 21 puntos en cada mano e indica si es izquierda o derecha."],
       ["Convención", "Cada punto tiene un número fijo, del 0 al 20. Los nombres de los dedos salen de ese número, no de la IA."],
       ["Cálculo", "Con esos puntos se miden, en tres dimensiones, los huesos y los ángulos de cada articulación."],
+      ["Cálculo", "Un dedo está extendido si su punta se aleja de la mano. No influye hacia dónde apunta."],
       ["Cálculo", "El recuadro es el menor rectángulo que contiene esos puntos, con un pequeño margen."],
     );
   }
@@ -170,14 +203,7 @@ function pasos() {
 
 function mostrarResultado() {
   $("resultado").textContent = resultado();
-  $("manos").replaceChildren(
-    ...manosOrdenadas().map((m) => {
-      const li = document.createElement("li");
-      li.dataset.lado = m.lado;
-      li.textContent = `Mano ${m.lado}, con una confianza del ${porcentaje(m.confianza_lado)} en el lado`;
-      return li;
-    }),
-  );
+  $("manos").replaceChildren(...manosOrdenadas().map(crearFicha));
   const lista = pasos();
   // Se actualiza solo el texto que cambia, para poder leerlo y seleccionarlo.
   while ($("pasos").children.length > lista.length) $("pasos").lastChild.remove();
@@ -286,6 +312,8 @@ const geometria = new PanelGeometria(
   (id) => tabla.elegir(id),
 );
 
+const estados = new PanelEstados($("estados-cuerpo"));
+
 const tabla = new TablaPuntos(
   {
     cuerpo: $("puntos-cuerpo"),
@@ -295,7 +323,7 @@ const tabla = new TablaPuntos(
     vacio: $("puntos-vacio"),
     contenido: $("puntos-contenido"),
   },
-  geometria,
+  [estados, geometria],
   () => actualizarCapas(),
 );
 

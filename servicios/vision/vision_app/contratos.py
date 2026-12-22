@@ -122,12 +122,29 @@ class GeometriaDedo:
     angulos: dict[int, float | None]  # grados en cada articulación, por número de punto
     huesos_cm: tuple[float, ...]  # longitud de cada tramo, de la palma a la punta
     rectitud: float | None  # 1 si está recto; disminuye al doblarse
+    alejamiento: float | None  # cuánto se aleja la punta de la mano; ver geometria.py
 
 
 @dataclass(frozen=True, slots=True)
 class GeometriaMano:
     palma_cm: float  # de la muñeca al nudillo del dedo medio
     dedos: dict[Dedo, GeometriaDedo]
+
+
+class Orientacion(StrEnum):
+    """Hacia dónde apunta un dedo en la imagen. No indica si está extendido."""
+
+    ARRIBA = "hacia arriba"
+    ABAJO = "hacia abajo"
+    LADO = "de lado"
+    FRONTAL = "en la dirección de la cámara"
+
+
+@dataclass(frozen=True, slots=True)
+class ClasificacionDedo:
+    estado: EstadoDedo
+    motivo: str  # por qué se eligió ese estado, con las medidas reales
+    orientacion: Orientacion | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,6 +154,7 @@ class ManoAnalizada:
     mano: Mano
     recuadro: Recuadro
     geometria: GeometriaMano
+    dedos: dict[Dedo, ClasificacionDedo]
 
 
 @dataclass(frozen=True, slots=True)

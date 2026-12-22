@@ -1,6 +1,6 @@
 # 05 · Manual de usuario
 
-Describe lo que ya funciona (Fase 7). Se ampliará en cada fase.
+Describe lo que ya funciona (Fase 8). Se ampliará en cada fase.
 
 ## 1. Abrir la aplicación
 
@@ -41,8 +41,10 @@ Solo aparecen las cámaras y resoluciones que entregan imágenes en formato MJPG
 
 ### Examinar la mano
 
-Bajo la imagen hay dos tablas desplegables. Elige un punto en ellas, o pulsando sobre la imagen, para resaltarlo; púlsalo otra vez
+Bajo la imagen hay tres tablas desplegables. Elige un punto en ellas, o pulsando sobre la imagen, para resaltarlo; púlsalo otra vez
 para quitarlo. Con dos manos, el selector **Mano** indica cuál se muestra.
+
+**Por qué se clasificó así:** el estado de cada dedo y el motivo, con sus medidas y los límites aplicados.
 
 **Ángulos y distancias**
 
@@ -66,7 +68,18 @@ cuáles son.
 
 ### Panel derecho: resultado y explicación
 
-- **Resultado:** cuántas manos se detectan (hasta dos) y cuáles son.
+- **Resultado:** cuántas manos hay (hasta dos), cuáles son, cuántos dedos tienen extendidos y el estado de cada uno.
+
+| Estado | Significado |
+|---|---|
+| Extendido | La punta se aleja de la mano y el dedo está recto |
+| Doblado | La punta vuelve hacia la muñeca; en el pulgar, hacia la palma |
+| Parcialmente doblado | Está entre ambos |
+| Indeterminado | No hay información suficiente: la mano es muy pequeña, el dedo sale de la imagen o sus medidas se contradicen |
+
+**Extendido no es lo mismo que «hacia arriba».** Un dedo puede estar extendido y apuntar hacia abajo; por eso la orientación se indica
+aparte.
+
 - **Cómo se obtuvo:** cada paso, con su origen: cámara, cálculo o IA.
 
 La **confianza** es la que da el modelo sobre si la mano es izquierda o derecha. No indica cuán seguro está de que haya una mano.

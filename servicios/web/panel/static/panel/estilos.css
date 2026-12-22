@@ -101,11 +101,25 @@ input[type="checkbox"] { accent-color: var(--acento); width: 1.1rem; height: 1.1
 .panel .aviso { margin: .9rem 0 0; color: var(--mal); }
 
 .panel .resultado { font-size: 1.25rem; font-weight: 600; line-height: 1.35; min-height: 1.35em; }
-.manos, .pasos { list-style: none; margin: 0; padding: 0; }
-.manos { min-height: 3.2rem; color: var(--suave); }
-.manos li::before { content: ""; display: inline-block; width: .7rem; height: .7rem; margin-right: .5rem; border-radius: 2px; }
-.manos [data-lado="izquierda"]::before { background: #ffb454; }
-.manos [data-lado="derecha"]::before { background: #5ad1ff; }
+.manos, .pasos, .dedos { list-style: none; margin: 0; padding: 0; }
+.manos { min-height: 12rem; }
+.manos > li { padding-left: .9rem; border-left: 5px solid; }
+.manos > li + li { margin-top: 1rem; }
+.manos [data-lado="izquierda"] { border-color: #ffb454; }
+.manos [data-lado="derecha"] { border-color: #5ad1ff; }
+.manos .conteo { font-size: 1.15rem; }
+.manos .nota { margin: 0; }
+.dedos { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.dedos li { padding: .1rem .6rem; border: 1px solid var(--linea); border-left: 5px solid var(--dedo); border-radius: 5px; font-size: .9rem; color: var(--suave); }
+.dedos b { color: var(--texto); }
+.dedos b::first-letter { text-transform: uppercase; }
+.dedos [data-estado="extendido"] { color: var(--bien); border-color: var(--bien); border-left-color: var(--dedo); font-weight: 600; }
+.dedos [data-estado="indeterminado"] { border-style: dashed; border-left-style: solid; }
+.estados :is(th, td) { text-align: left; vertical-align: top; padding-block: .35rem; }
+.estados tbody th { font-weight: 500; }
+.estados td { overflow-wrap: anywhere; }
+.estados [data-estado="extendido"] { color: var(--bien); font-weight: 600; }
+.estados td:last-child { color: var(--suave); font-size: .92rem; }
 .pasos { min-height: 18rem; }
 .pasos li { display: grid; grid-template-columns: 6.4rem 1fr; gap: .7rem; padding: .35rem 0; }
 .pasos .origen { justify-self: start; align-self: start; margin: 0; font-size: .85rem; }

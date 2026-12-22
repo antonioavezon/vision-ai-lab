@@ -24,7 +24,7 @@ export function enPantalla([x, y], lienzo, espejo) {
 /**
  * «opciones»: { capas, espejo, elegido }
  *   capas: qué se dibuja, por nombre: recuadro, lado, huesos, puntos,
- *     numeros, dedos, coordenadas, angulos, distancias
+ *     numeros, dedos, coordenadas, angulos, distancias, estados
  *   elegido: { mano, punto } resaltado, o null
  */
 export function dibujarCapas(lienzo, datos, anatomia, { capas, espejo, elegido }) {
@@ -111,11 +111,12 @@ export function dibujarCapas(lienzo, datos, anatomia, { capas, espejo, elegido }
         p.fillText(id, px, py);
       }
     }
-    if (capas.dedos || capas.coordenadas) {
+    if (capas.dedos || capas.coordenadas || capas.estados) {
       for (const punto of anatomia.puntos.filter((q) => q.sigla === "TIP")) {
         const [ix, iy] = mano.puntos_imagen[punto.id];
         const partes = [];
         if (capas.dedos) partes.push(punto.dedo);
+        if (capas.estados) partes.push(mano.dedos[punto.dedo].estado);
         // Coordenadas de la imagen original, aunque se vea espejada.
         if (capas.coordenadas) partes.push(`${Math.round(ix * ancho)}, ${Math.round(iy * alto)}`);
         const [px, py] = puntos[punto.id];

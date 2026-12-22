@@ -15,6 +15,7 @@ from .anatomia import MUNECA, PUNTOS_DE
 MARGEN = 0.12  # los puntos están dentro de la mano: sin margen se cortarían los bordes
 LONGITUD_MINIMA_M = 1e-6  # por debajo, dos puntos coinciden y no definen una dirección
 NUDILLO_MEDIO = PUNTOS_DE[Dedo.MEDIO][0]
+NUDILLO_MENIQUE = PUNTOS_DE[Dedo.MENIQUE][0]
 
 
 def _articulaciones() -> dict[int, tuple[int, int]]:
@@ -48,7 +49,25 @@ def angulo(anterior: np.ndarray, vertice: np.ndarray, siguiente: np.ndarray) -> 
     return float(np.degrees(np.arccos(coseno)))
 
 
-def _medir_dedo(p: np.ndarray, puntos: tuple[int, ...]) -> GeometriaDedo:
+def _alejamiento(p: np.ndarray, dedo: Dedo, puntos: tuple[int, ...]) -> float | None:
+    """Compara dos distancias: la de la punta y la de una articulación intermedia.
+
+    - Dedos largos: distancia a la muñeca de la punta, dividida por la de la
+      articulación media. Al doblar el dedo, la punta vuelve hacia la muñeca.
+    - Pulgar: se dobla cruzando la palma, no hacia la muñeca. Se mide la distancia al
+      nudillo del meñique, respecto de la que tiene el nudillo del propio pulgar.
+
+    Mayor que 1 significa que la punta se aleja de la mano. Al ser un cociente, no
+    depende del tamaño de la mano ni de su distancia a la cámara.
+    """
+    referencia = NUDILLO_MENIQUE if dedo is Dedo.PULGAR else MUNECA
+    base = np.linalg.norm(p[puntos[1]] - p[referencia])
+    if base < LONGITUD_MINIMA_M:
+        return None
+    return float(np.linalg.norm(p[puntos[-1]] - p[referencia]) / base)
+
+
+def _medir_dedo(p: np.ndarray, dedo: Dedo, puntos: tuple[int, ...]) -> GeometriaDedo:
     tramos = np.linalg.norm(np.diff(p[list(puntos)], axis=0), axis=1)
     total = float(tramos.sum())
     directo = float(np.linalg.norm(p[puntos[-1]] - p[puntos[0]]))
@@ -60,6 +79,7 @@ def _medir_dedo(p: np.ndarray, puntos: tuple[int, ...]) -> GeometriaDedo:
         huesos_cm=tuple(float(t) * 100 for t in tramos),
         # Distancia en línea recta entre los extremos, dividida por la que sigue el dedo.
         rectitud=directo / total if total > LONGITUD_MINIMA_M else None,
+        alejamiento=_alejamiento(p, dedo, puntos),
     )
 
 
@@ -67,7 +87,7 @@ def medir_mano(mano: Mano) -> GeometriaMano:
     p = np.array([(q.x, q.y, q.z) for q in mano.puntos_metros])
     return GeometriaMano(
         palma_cm=float(np.linalg.norm(p[NUDILLO_MEDIO] - p[MUNECA])) * 100,
-        dedos={dedo: _medir_dedo(p, puntos) for dedo, puntos in PUNTOS_DE.items()},
+        dedos={dedo: _medir_dedo(p, dedo, puntos) for dedo, puntos in PUNTOS_DE.items()},
     )
 
 

@@ -1,10 +1,13 @@
 // Entrenamiento: las etapas del reconocimiento, una por una y con datos en vivo.
+import { Animo } from "./animo.js";
 import { actualizarAjustes, prepararAjustes } from "./ajustes.js";
 import { borrar, dibujarCapas } from "./capas.js";
 import { $, medida, mostrarLista, NO_DISPONIBLE, numero, pedirInterpretacion, porcentaje } from "./comun.js";
+import { PanelesCara } from "./cara.js";
 import { PanelEstados } from "./estados.js";
 import { PanelGeometria } from "./geometria.js";
 import { LineaDeTiempo } from "./linea.js";
+import { LineaDeCara } from "./linea_cara.js";
 import { PanelMedidores } from "./medidores.js";
 import { PanelVoz } from "./panel_voz.js";
 import { TablaPuntos } from "./puntos.js";
@@ -15,14 +18,25 @@ const PERIODO_MS = 200; // las miniaturas y textos no necesitan 30 cambios por s
 const ANCHO_MINIATURA = 240;
 // Qué se dibuja sobre la imagen en cada etapa. Las dos primeras muestran la original.
 const CAPAS = {
-  3: ["recuadro", "lado"],
-  4: ["huesos", "puntos", "numeros"],
-  5: ["huesos", "puntos", "angulos"],
-  6: ["huesos", "puntos", "estados"],
-  7: ["huesos", "puntos", "estados"],
-  8: ["recuadro", "lado", "estados"],
+  manos: {
+    3: ["recuadro", "lado"],
+    4: ["huesos", "puntos", "numeros"],
+    5: ["huesos", "puntos", "angulos"],
+    6: ["huesos", "puntos", "estados"],
+    7: ["huesos", "puntos", "estados"],
+    8: ["recuadro", "lado", "estados"],
+  },
+  cara: {
+    3: ["caraRecuadro"],
+    4: ["caraMalla", "caraNumeros"],
+    5: ["caraRasgos", "caraPuntos"],
+    6: ["caraRasgos", "caraGestos"],
+    7: ["caraRasgos", "caraExpresion"],
+    8: ["caraRecuadro", "caraExpresion"],
+  },
 };
 
+let tema = "manos";
 let etapa = 1;
 let actualizada = 0;
 
@@ -34,19 +48,28 @@ const tabla = new TablaPuntos(
   () => dibujarSobreImagen(),
 );
 
+const cara = new PanelesCara(() => dibujarSobreImagen());
+const lineaCara = new LineaDeCara($("cara-linea"), $("cara-linea-leyenda"));
+
 const visor = new Visor({
+  conectar: () => visor.analizarCara(tema === "cara"),
   anatomia(anatomia) {
-    for (const panel of [tabla, geometria]) panel.definirAnatomia(anatomia);
+    for (const panel of [tabla, geometria, cara]) panel.definirAnatomia(anatomia);
   },
   fotograma() {
     linea.anotar(visor.manos);
+    lineaCara.anotar(visor.cara);
     tabla.actualizar(visor.ultimo, visor.manos);
+    cara.actualizar(visor.ultimo, visor.estado?.rostro);
     dibujarSobreImagen();
     actualizar();
   },
   estado() {
     if (visor.ultimo) tabla.actualizar(visor.ultimo, visor.manos, true);
+    cara.actualizar(visor.ultimo, visor.estado?.rostro, true);
+    animo.actualizar();
     if (visor.estado) {
+      lineaCara.exigencias = visor.estado.rostro.exigencias;
       actualizarAjustes(visor.estado);
       medidores.definirLimites(visor.estado.umbrales);
     }
@@ -54,24 +77,34 @@ const visor = new Visor({
   },
   borrar() {
     tabla.actualizar(null, [], true);
+    cara.actualizar(null, null, true);
     linea.borrar();
+    lineaCara.borrar();
   },
   espejo: aplicarEspejo,
 });
 prepararAjustes(visor);
 
+const voz = new PanelVoz(() => $("e8-texto").textContent);
+const animo = new Animo(visor, {
+  alPulsar: () => voz.despertar(),
+  alResponder: (r) => voz.modo !== "no" && voz.decir(r.texto),
+});
+
 // --- Imagen ------------------------------------------------------------------
 
 function dibujarSobreImagen() {
-  if (!CAPAS[etapa]) return borrar(visor.capas);
+  const elegidas = CAPAS[tema][etapa];
+  if (!elegidas) return borrar(visor.capas);
   if (!visor.ultimo || !visor.anatomia) return;
-  const capas = Object.fromEntries(CAPAS[etapa].map((c) => [c, true]));
-  dibujarCapas(visor.capas, visor.ultimo, visor.anatomia, { capas, espejo: visor.espejo, elegido: tabla.elegido });
+  const capas = Object.fromEntries(elegidas.map((c) => [c, true]));
+  const elegidos = tema === "cara" ? { puntoCara: cara.punto } : { elegido: tabla.elegido };
+  dibujarCapas(visor.capas, visor.ultimo, visor.anatomia, { capas, espejo: visor.espejo, ...elegidos });
 }
 
 /** En las etapas 1 y 2 se ve lo que recibe el programa, así que nunca se espeja. */
 function aplicarEspejo() {
-  const original = !CAPAS[etapa];
+  const original = !CAPAS[tema][etapa];
   visor.lienzo.classList.toggle("espejado", visor.espejo && !original);
   $("espejo").disabled = original;
   $("nota-imagen").textContent = original
@@ -81,7 +114,7 @@ function aplicarEspejo() {
 }
 
 $("capas").addEventListener("click", (evento) => {
-  if (CAPAS[etapa]?.includes("puntos")) tabla.elegirCerca(...visor.posicion(evento), visor.capas, visor.espejo);
+  if (CAPAS[tema][etapa]?.includes("puntos")) tabla.elegirCerca(...visor.posicion(evento), visor.capas, visor.espejo);
 });
 
 // --- Contenido de cada etapa -------------------------------------------------
@@ -163,6 +196,57 @@ function deteccion() {
   );
 }
 
+// --- Contenido de las etapas de la cara --------------------------------------
+
+/** Recorta una zona cuadrada de la imagen original y la muestra a «tamano» píxeles. */
+function recortar(id, x, y, lado, tamano) {
+  const pincel = preparar(id, tamano, tamano);
+  pincel.fillStyle = "#000";
+  pincel.fillRect(0, 0, tamano, tamano);
+  pincel.drawImage(visor.lienzo, x, y, lado, lado, 0, 0, tamano, tamano);
+}
+
+function deteccionCara() {
+  const { ultimo } = visor;
+  const c = visor.cara;
+  $("e3c-resultado").textContent = !ultimo
+    ? "La cámara no está entregando imágenes."
+    : !ultimo.rostro_analizado
+      ? "Todavía no se ha buscado el rostro en esta imagen."
+      : c
+        ? "Se detecta un rostro."
+        : "No se detecta ningún rostro.";
+  $("e3c-detalle").textContent = "";
+  if (!ultimo) return borrar($("e3c-zona"));
+  const { ancho, alto } = ultimo;
+  const lado = Math.min(ancho, alto);
+  const libre = ancho - lado;
+  // El servicio prueba el centro y después los lados; aquí se muestra el que contiene la cara.
+  const contiene = (x) => c && c.recuadro.x0 * ancho >= x && c.recuadro.x1 * ancho <= x + lado;
+  const x = [libre / 2, 0, libre].find(contiene) ?? libre / 2;
+  recortar("e3c-zona", x, 0, lado, 128);
+  if (!c) return;
+  const { x0, y0, x1, y1 } = c.recuadro;
+  const w = (x1 - x0) * ancho;
+  $("e3c-detalle").textContent =
+    `Tu cara ocupa ${numero(w)} × ${numero((y1 - y0) * alto)} píxeles de la imagen, y ${numero((w / lado) * 128)} de ancho en la reducida. ` +
+    "Con menos de 16, más o menos, deja de encontrarla.";
+}
+
+function puntosCara() {
+  if (!visor.cara) return;
+  const { ancho, alto } = visor.ultimo;
+  const { x0, y0, x1, y1 } = visor.cara.recuadro;
+  const lado = Math.max((x1 - x0) * ancho, (y1 - y0) * alto) * 1.5;
+  recortar("e4c-recorte", ((x0 + x1) / 2) * ancho - lado / 2, ((y0 + y1) / 2) * alto - lado / 2, lado, 256);
+}
+
+function clasificacionCara() {
+  if (!visor.cara) return;
+  $("e6c-resultado").textContent = `Expresión: ${visor.cara.expresion}`;
+  $("e6c-motivo").textContent = visor.cara.motivo;
+}
+
 function puntos() {
   const { mano } = tabla;
   if (!mano) return;
@@ -188,14 +272,12 @@ function puntos() {
     "Es la única confianza que entrega: no hay una por punto ni por dedo.";
 }
 
-new PanelVoz(() => $("e8-texto").textContent);
-
 let interpretando = false;
 async function interpretacion() {
   if (interpretando) return; // una petición a la vez
   interpretando = true;
   try {
-    const { texto, frases } = await pedirInterpretacion();
+    const { texto, frases } = await pedirInterpretacion(tema);
     if ($("e8-texto").textContent !== texto) $("e8-texto").textContent = texto;
     mostrarLista($("e8-frases"), frases.map((f) => [f.origen, f.texto]));
   } catch {
@@ -207,33 +289,58 @@ async function interpretacion() {
 }
 
 // Las etapas 5, 6 y 7 se actualizan con los paneles que comparten con «Cámara».
-const CONTENIDO = { 1: captura, 2: preprocesamiento, 3: deteccion, 4: puntos, 8: interpretacion };
+const COMUN = { 1: captura, 2: preprocesamiento, 8: interpretacion };
+const CONTENIDO = {
+  manos: { ...COMUN, 3: deteccion, 4: puntos },
+  cara: { ...COMUN, 3: deteccionCara, 4: puntosCara, 6: clasificacionCara },
+};
 
 function actualizar(yaMismo = false) {
   const ahora = performance.now();
   if (!yaMismo && ahora - actualizada < PERIODO_MS) return;
   actualizada = ahora;
-  CONTENIDO[etapa]?.();
+  CONTENIDO[tema][etapa]?.();
 }
 
 // --- Navegación --------------------------------------------------------------
 
-function irA(numeroEtapa, enfocar) {
+/** «#3» es la etapa 3 de las manos y «#cara-3», la de la cara. */
+const direccion = (t, n) => `#${t === "cara" ? "cara-" : ""}${n}`;
+
+function leerDireccion() {
+  const [, deCara, n] = location.hash.match(/^#(cara-)?(\d)$/) ?? [];
+  return [deCara ? "cara" : "manos", Math.min(Math.max(Number(n) || 1, 1), TOTAL)];
+}
+
+function irA([nuevoTema, numeroEtapa], enfocar) {
+  tema = nuevoTema;
   etapa = numeroEtapa;
-  for (let i = 1; i <= TOTAL; i++) $(`etapa-${i}`).hidden = i !== etapa;
-  for (const a of document.querySelectorAll(".etapas-nav a")) {
+  let visible;
+  for (const seccion of document.querySelectorAll(".etapa")) {
+    const suya = Number(seccion.dataset.numero) === etapa && ["ambos", tema].includes(seccion.dataset.temaEtapa);
+    seccion.hidden = !suya;
+    if (suya) visible = seccion;
+  }
+  for (const a of document.querySelectorAll(".pestanas a")) {
+    a.href = direccion(a.dataset.tema, etapa); // cambiar de tema conserva la etapa
+    a.toggleAttribute("aria-current", a.dataset.tema === tema);
+    if (a.dataset.tema === tema) a.setAttribute("aria-current", "true");
+  }
+  for (const nav of document.querySelectorAll("[data-etapas-de]")) nav.hidden = nav.dataset.etapasDe !== tema;
+  for (const e of document.querySelectorAll("[data-tema-de]")) e.hidden = e.dataset.temaDe !== tema;
+  for (const a of document.querySelectorAll(".etapas-nav [data-etapa]")) {
     if (a.dataset.etapa === String(etapa)) a.setAttribute("aria-current", "step");
     else a.removeAttribute("aria-current");
   }
   $("etapa-anterior").hidden = etapa === 1;
-  $("etapa-anterior").href = `#${etapa - 1}`;
+  $("etapa-anterior").href = direccion(tema, etapa - 1);
   // Tras la última, sigue la calibración, que tiene su propia página.
-  $("etapa-siguiente").href = etapa < TOTAL ? `#${etapa + 1}` : "calibracion/";
+  $("etapa-siguiente").href = etapa < TOTAL ? direccion(tema, etapa + 1) : `calibracion/${tema}/`;
+  visor.analizarCara(tema === "cara");
   aplicarEspejo();
   actualizar(true);
-  if (enfocar) $(`t-etapa-${etapa}`).focus({ preventScroll: true });
+  if (enfocar) visible.querySelector("h2").focus({ preventScroll: true });
 }
 
-const etapaDeLaDireccion = () => Math.min(Math.max(parseInt(location.hash.slice(1), 10) || 1, 1), TOTAL);
-addEventListener("hashchange", () => irA(etapaDeLaDireccion(), true));
-irA(etapaDeLaDireccion(), false);
+addEventListener("hashchange", () => irA(leerDireccion(), true));
+irA(leerDireccion(), false);

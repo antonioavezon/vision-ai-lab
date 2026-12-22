@@ -1,13 +1,23 @@
 # Vision AI Lab
 
-Aplicación web **local** para aprender, paso a paso, cómo una inteligencia artificial reconoce una mano ante la cámara. También describe tu
-expresión cuando se lo pides con **«¿Cómo me siento?»**.
+Aplicación web **local** para aprender, paso a paso, cómo una inteligencia artificial reconoce **las manos y la cara** ante la cámara.
 
 **Autor:** Antonio Avezon, ingeniero especializado en desarrollo informático, tecnologías asistidas con inteligencia artificial.
 
-> **Estado: las 14 fases están construidas.** Falta parte de la validación con personas. Detecta y sigue hasta dos manos en vivo, indica qué dedos están extendidos o doblados, explica cada
-> etapa, mide cuánto acierta con tus manos, responde preguntas en español y habla con la voz que elijas.
-> El detalle está en [PROGRESS.md](PROGRESS.md).
+> **Estado: todo lo previsto está construido.** Falta parte de la validación con personas. El detalle está en [PROGRESS.md](PROGRESS.md).
+
+## Qué enseña
+
+| | Manos | Cara |
+|---|---|---|
+| Qué localiza | Hasta dos manos, con 21 puntos cada una | Un rostro, con 478 puntos |
+| Qué mide | Ángulos, distancias y rectitud de cada dedo | 52 gestos y ocho proporciones |
+| Qué responde | Qué dedos están extendidos o doblados, y hacia dónde apuntan | La expresión: feliz, serio, triste, sorprendido… |
+| Cómo se aprende | Ocho etapas en vivo, y cómo se entrenó cada red | Lo mismo |
+| Cómo se comprueba | Tus ejemplos, métricas y límites ajustables | Lo mismo |
+| Qué se le puede preguntar | «¿Cuántos dedos tengo extendidos?» | «¿Estoy sonriendo?», «¿Cómo me siento?» |
+
+Todo se puede leer en voz alta, con seis voces en español.
 
 ## Propósito
 
@@ -17,6 +27,7 @@ cámara, qué aporta el modelo de IA y qué es simple cálculo matemático.
 - **Todo ocurre en tu equipo.** Ninguna imagen se guarda ni se envía a internet. Si lo activas, puedes verla desde otro equipo de tu red.
 - **No inventa.** Si falta información, lo dice.
 - **Es un laboratorio.** Cada etapa se puede observar, medir y calibrar.
+- **No identifica a nadie.** Describe la expresión que se ve; ni sabe quién eres ni lo que sientes.
 
 ## Componentes
 
@@ -25,7 +36,7 @@ La aplicación son tres servicios que se comunican entre sí:
 | Servicio | Qué hace | Tecnología | Puerto |
 |---|---|---|---:|
 | `web` | Interfaz que abres en el navegador; única puerta de entrada | Django | 8010 |
-| `vision` | Lee la cámara, reconoce las manos y, si lo pides, la expresión del rostro | FastAPI, OpenCV, MediaPipe | 8011 |
+| `vision` | Lee la cámara y reconoce las manos y la cara | FastAPI, OpenCV, MediaPipe | 8011 |
 | `voz` | Lee los resultados en voz alta | Piper | 8012 |
 
 ```text

@@ -36,7 +36,8 @@ class Frase:
 def enumerar(elementos: list[str]) -> str:
     if len(elementos) < 2:
         return "".join(elementos)
-    return f"{', '.join(elementos[:-1])} y {elementos[-1]}"
+    union = "e" if elementos[-1].lower().startswith(("i", "í", "hi")) else "y"
+    return f"{', '.join(elementos[:-1])} {union} {elementos[-1]}"
 
 
 def _sujeto(dedos: list[str]) -> str:
@@ -73,8 +74,8 @@ def _contar(mano: dict) -> int:
     return sum(datos["estado"] == "extendido" for datos in mano["dedos"].values())
 
 
-def interpretar(respuesta: dict) -> list[Frase]:
-    """Recibe la respuesta de «vision» en /resultado."""
+def interpretar(respuesta: dict, ver: str = "todo") -> list[Frase]:
+    """Recibe la respuesta de «vision» en /resultado. «ver»: todo, manos o cara."""
     resultado = respuesta["resultado"]
     if resultado is None:
         encendida = respuesta["camara"] in ("activa", "iniciando")
@@ -82,8 +83,13 @@ def interpretar(respuesta: dict) -> list[Frase]:
         return [Frase(texto, SISTEMA)]
     if resultado["manos"] is None:
         return [Frase("La imagen no se ha analizado: el modelo no está disponible.", SISTEMA)]
-
-    return interpretar_manos(resultado["manos"])
+    frases = interpretar_manos(resultado["manos"]) if ver != "cara" else []
+    if ver != "manos":
+        if resultado.get("rostro_analizado"):
+            frases += interpretar_rostro(resultado["rostro"])
+        elif ver == "cara":
+            frases.append(Frase("No se está analizando el rostro.", SISTEMA))
+    return frases
 
 
 def interpretar_manos(manos: list[dict]) -> list[Frase]:
@@ -103,6 +109,43 @@ def interpretar_manos(manos: list[dict]) -> list[Frase]:
         frases += _describir_dedos(mano, f"en {nombrar(manos, i)}, ")
     total = sum(map(_contar, manos))
     return [*frases, Frase(_concluir("Entre ambas suman", total), CALCULO)]
+
+
+EXPRESIONES = {
+    "no visible": "No puedo verte, mírame a la cámara.",
+    "de lado": "Te veo de lado, mírame a la cámara.",
+    "feliz": "Te ves feliz.",
+    "contento": "Te ves contento, con una sonrisa leve.",
+    "triste": "Te ves triste.",
+    "enojado": "Te ves enojado.",
+    "sorprendido": "Te ves sorprendido.",
+    "guiño": "Me estás guiñando un ojo.",
+    "ojos cerrados": "Tienes los ojos cerrados.",
+    "serio": "Te ves serio.",
+}
+GIRO_NOTABLE = 0.5  # unos 20°
+INCLINACION_NOTABLE = 10  # grados
+
+
+def describir_cabeza(rostro: dict) -> str | None:
+    """Hacia dónde está girada o inclinada, desde el punto de vista de la persona."""
+    giro, inclinacion = rostro["giro"], rostro["medidas"]["inclinacion"]
+    partes = []
+    if abs(giro) >= GIRO_NOTABLE:
+        partes.append(f"girada hacia tu {'izquierda' if giro > 0 else 'derecha'}")
+    if abs(inclinacion) >= INCLINACION_NOTABLE:
+        partes.append(f"inclinada hacia tu hombro {'izquierdo' if inclinacion > 0 else 'derecho'}")
+    return enumerar(partes) or None
+
+
+def interpretar_rostro(rostro: dict | None) -> list[Frase]:
+    if rostro is None:
+        return [Frase("No se detecta ningún rostro.", IA)]
+    frases = [Frase("Se ha detectado un rostro.", IA)]
+    if cabeza := describir_cabeza(rostro):
+        frases.append(Frase(f"Tienes la cabeza {cabeza}.", CALCULO))
+    frases.append(Frase(EXPRESIONES[rostro["expresion"]], CALCULO))
+    return frases
 
 
 def _concluir(inicio: str, extendidos: int) -> str:
@@ -126,10 +169,8 @@ def nombrar(manos: list[dict], indice: int) -> str:
     return ("la primera", "la segunda")[indice]
 
 
-def resumir(manos: list[dict]) -> str:
-    """Versión breve para el historial: «Mano derecha: dos dedos extendidos (índice y medio)»."""
-    if not manos:
-        return "Sin manos a la vista."
+def resumir(manos: list[dict], rostro: dict | None = None) -> str:
+    """Versión breve para el historial: «Mano derecha: dos dedos extendidos. Cara: feliz.»"""
     partes = []
     for mano in sorted(manos, key=lambda m: m["id"]):
         dedos = [d for d, datos in mano["dedos"].items() if datos["estado"] == "extendido"]
@@ -144,11 +185,12 @@ def resumir(manos: list[dict]) -> str:
         if dudosos:
             texto += f", {NUMEROS[dudosos] if dudosos > 1 else 'uno'} sin determinar"
         partes.append(f"Mano {mano['lado']}: {texto}.")
-    return " ".join(partes)
+    if rostro is not None:
+        partes.append(f"Cara: {rostro['expresion']}.")
+    return " ".join(partes) or "Sin manos ni rostro a la vista."
 
 
-def narrar(manos: list[dict]) -> str:
-    """Frase corta para la lectura automática, donde una descripción completa cansaría."""
+def narrar_manos(manos: list[dict]) -> str:
 
     def cantidad(mano: dict) -> str:
         n = _contar(mano)
@@ -169,3 +211,15 @@ def narrar(manos: list[dict]) -> str:
         return f"He detectado una mano {mano['lado']} {preposicion} {cantidad(mano)}{duda}."
     detalle = enumerar([f"en {nombrar(manos, i)}, {cantidad(m)}" for i, m in enumerate(manos)])
     return f"He detectado dos manos: {detalle}."
+
+
+def narrar(resultado: dict, ver: str = "todo") -> str:
+    """Frase corta para la lectura automática, donde una descripción completa cansaría."""
+    manos = resultado["manos"] if ver != "cara" else []
+    rostro = resultado.get("rostro") if ver != "manos" else None
+    if rostro is None:
+        if ver == "cara":
+            return EXPRESIONES["no visible"]
+        return narrar_manos(manos)
+    expresion = EXPRESIONES[rostro["expresion"]]
+    return f"{narrar_manos(manos)} {expresion}" if manos else expresion

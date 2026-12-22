@@ -1,45 +1,33 @@
-// Calibración y evaluación: ejemplos etiquetados, métricas y límites.
+// Calibración y evaluación: ejemplos etiquetados, métricas y límites, de las manos o de la cara.
 import { dibujarCapas } from "./capas.js";
-import { Cancelada, Captura, DEDOS, describirPostura } from "./captura.js";
+import { Cancelada, Captura } from "./captura.js";
 import { $, medida, NO_DISPONIBLE, numero, pedir, porcentaje, recordarCasilla } from "./comun.js";
-import { contar } from "./frases.js";
+import { crear, fila } from "./tablas.js";
+import { CARA } from "./tema_cara.js";
+import { MANOS } from "./tema_manos.js";
 import { Visor } from "./visor.js";
 
-const CAPAS = { recuadro: true, lado: true, huesos: true, puntos: true };
-const LETRAS = { E: "extendido", D: "doblado" };
-const POSTURAS = ["DDDDD", "DEDDD", "DEEDD", "DEEED", "DEEEE", "EEEEE", "EDDDD"].map((p) =>
-  [...p].map((letra) => LETRAS[letra]),
-);
-const LIMITES = [
-  ["alejamiento", "bajo", "Dedos largos: doblado hasta"],
-  ["alejamiento", "alto", "Dedos largos: extendido desde"],
-  ["rectitud_minima", null, "Dedos largos: rectitud mínima"],
-  ["pulgar_alejamiento", "bajo", "Pulgar: alejamiento, doblado hasta"],
-  ["pulgar_alejamiento", "alto", "Pulgar: alejamiento, extendido desde"],
-  ["pulgar_rectitud", "bajo", "Pulgar: rectitud, doblado hasta"],
-  ["pulgar_rectitud", "alto", "Pulgar: rectitud, extendido desde"],
-];
+const TEMA = document.querySelector("[data-tema-pagina]").dataset.temaPagina === "cara" ? CARA : MANOS;
 
 let umbrales = null; // los que se están usando
 
 // --- Visor -------------------------------------------------------------------
 
 const visor = new Visor({
+  conectar: () => visor.analizarCara(TEMA.analizarCara),
   fotograma() {
     captura.anotar();
     dibujar();
-    $("ahora").textContent = visor.manos.length
-      ? visor.manos.map((m) => `Mano ${m.lado}: ${contar(m)}.`).join(" ")
-      : "No se detecta ninguna mano.";
+    $("ahora").textContent = TEMA.ahora(visor);
   },
   borrar: () => ($("ahora").textContent = ""),
   espejo: aplicarEspejo,
 });
-const captura = new Captura(visor);
+const captura = new Captura(visor, TEMA);
 
 function dibujar() {
   if (visor.ultimo && visor.anatomia) {
-    dibujarCapas(visor.capas, visor.ultimo, visor.anatomia, { capas: CAPAS, espejo: visor.espejo });
+    dibujarCapas(visor.capas, visor.ultimo, visor.anatomia, { capas: TEMA.capas, espejo: visor.espejo });
   }
 }
 
@@ -63,37 +51,25 @@ async function intentar(accion) {
 
 // --- Registro ----------------------------------------------------------------
 
-const esperados = [...document.querySelectorAll("[data-esperado]")];
-
 function alAutorizar() {
   $("formulario").disabled = !$("autorizo").checked;
 }
-recordarCasilla($("autorizo"), "autorizo-ejemplos", false, alAutorizar);
+recordarCasilla($("autorizo"), `autorizo-ejemplos-${TEMA === CARA ? "cara" : "manos"}`, false, alAutorizar);
 alAutorizar();
 
-async function guardar(lado, estados, medido) {
+async function guardar(esperado, medido) {
   const condiciones = [...document.querySelectorAll("[name=condicion]:checked")].map((c) => c.value);
-  return pedir("POST", "/api/ejemplos", {
+  return pedir("POST", `${TEMA.api}/ejemplos`, {
     autorizo: $("autorizo").checked,
     conjunto: $("conjunto").value,
-    lado,
-    estados,
+    ...esperado,
     condiciones,
     ...medido,
   });
 }
 
-function explicar({ estados, lado, resultado: r }) {
-  if (!r.detectada) return "No se vio la mano.";
-  const fallos = DEDOS.flatMap((d, i) =>
-    r.dedos[i] === "acierto" ? [] : [`${d}: esperabas ${estados[i]} y obtuvo ${r.obtenidos[i]}`],
-  );
-  if (!r.acierta_lado) fallos.push(`creyó que era la ${r.lado}, no la ${lado}`);
-  return fallos.length ? fallos.join("; ") : "Todo coincide.";
-}
-
-/** Registra las posturas una tras otra. Si no se ve la mano, repite una vez. */
-async function sesion(posturas, segundos) {
+/** Registra varios ejemplos seguidos. Si no se ve lo que se busca, repite una vez. */
+async function sesion(esperados, segundos) {
   if (visor.estado?.camara.estado !== "activa") {
     return visor.avisar("Primero enciende la cámara con «Iniciar».");
   }
@@ -104,25 +80,25 @@ async function sesion(posturas, segundos) {
   $("cancelar").hidden = false;
   let [aciertos, hechos] = [0, 0];
   try {
-    for (const [i, { lado, estados }] of posturas.entries()) {
-      const titulo = describirPostura(lado, estados);
-      $("registro").textContent = `${i + 1} de ${posturas.length}. ${titulo}.`;
+    for (const [i, esperado] of esperados.entries()) {
+      const titulo = TEMA.describir(esperado);
+      $("registro").textContent = `${i + 1} de ${esperados.length}. ${titulo}.`;
       let medido = await captura.registrar(titulo, segundos);
       if (!medido.cuadros.length) {
-        captura.mostrar("No se vio la mano. Se repite una vez.", "", "mal");
+        captura.mostrar(`${TEMA.noVista} Se repite una vez.`, "", "mal");
         await new Promise((f) => setTimeout(f, 1500));
         medido = await captura.registrar(titulo, segundos);
       }
-      const ejemplo = await guardar(lado, estados, medido);
+      const ejemplo = await guardar(esperado, medido);
       hechos++;
       aciertos += ejemplo.resultado.acierta;
-      const bien = ejemplo.resultado.acierta && ejemplo.resultado.acierta_lado;
-      captura.mostrar(explicar(ejemplo), "", bien ? "bien" : "mal");
+      const bien = TEMA.correcto(ejemplo);
+      captura.mostrar(TEMA.explicar(ejemplo), "", bien ? "bien" : "mal");
       await new Promise((f) => setTimeout(f, bien ? 900 : 2200));
     }
-    $("registro").textContent = `Terminado: ${aciertos} de ${hechos} posturas correctas.`;
+    $("registro").textContent = `Terminado: ${aciertos} de ${hechos} correctas.`;
   } catch (error) {
-    $("registro").textContent = `Se guardaron ${hechos} de ${posturas.length} ejemplos.`;
+    $("registro").textContent = `Se guardaron ${hechos} de ${esperados.length} ejemplos.`;
     if (!(error instanceof Cancelada)) visor.avisar(error.message);
   } finally {
     captura.mostrar("");
@@ -134,42 +110,29 @@ async function sesion(posturas, segundos) {
 }
 
 for (const boton of document.querySelectorAll("[data-guiada]")) {
-  boton.addEventListener("click", () => {
-    const lados = boton.dataset.guiada.split(" ");
-    sesion(lados.flatMap((lado) => POSTURAS.map((estados) => ({ lado, estados }))), 4);
-  });
+  boton.addEventListener("click", () => sesion(TEMA.sesion(boton.dataset.guiada), 4));
 }
-$("registrar").addEventListener("click", () =>
-  sesion([{ lado: $("lado").value, estados: esperados.map((s) => s.value) }], 3),
-);
+$("registrar").addEventListener("click", () => sesion([TEMA.unico()], 3));
 $("cancelar").addEventListener("click", () => (captura.cancelada = true));
 
 // --- Resultados --------------------------------------------------------------
 
-const crear = (etiqueta, texto) => Object.assign(document.createElement(etiqueta), { textContent: texto });
-const fila = (titulo, ...valores) => {
-  const tr = document.createElement("tr");
-  tr.append(Object.assign(crear("th", titulo), { scope: "row" }), ...valores.map((v) => crear("td", v)));
-  return tr;
-};
 const opcional = (n) => (n === null ? NO_DISPONIBLE : porcentaje(n));
-const contarTipo = (m, tipo) => DEDOS.reduce((n, d) => n + (m.por_dedo[d][tipo] ?? 0), 0);
 
 async function mostrarMetricas() {
-  const m = await pedir("GET", `/api/metricas/${$("metricas-conjunto").value}`);
+  const m = await pedir("GET", `${TEMA.api}/metricas/${$("metricas-conjunto").value}`);
   $("metricas").hidden = !m.pruebas;
   if (!m.pruebas) {
     $("exactitud").textContent = "Todavía no hay ejemplos.";
     $("intervalo").textContent = "";
     return;
   }
-  $("exactitud").textContent = `${m.aciertos} de ${m.pruebas} posturas correctas (${porcentaje(m.exactitud)})`;
+  $("exactitud").textContent = `${m.aciertos} de ${m.pruebas} pruebas correctas (${porcentaje(m.exactitud)})`;
   $("intervalo").textContent =
-    `Una postura es correcta si aciertan los cinco dedos. Con ${m.pruebas === 1 ? "una prueba" : `${m.pruebas} pruebas`}, ` +
+    `${TEMA.criterio} Con ${m.pruebas === 1 ? "una prueba" : `${m.pruebas} pruebas`}, ` +
     `la exactitud real podría estar entre el ${porcentaje(m.intervalo[0])} y el ${porcentaje(m.intervalo[1])}; cuantas más registres, más se estrecha.`;
   const datos = {
-    "Izquierda o derecha correcta": `${m.lado_correcto} de ${m.pruebas}`,
-    "Mano no detectada": numero(m.sin_mano),
+    ...TEMA.datos(m),
     "Estabilidad durante el segundo": opcional(m.estabilidad),
     "Inferencia (mediana)": medida(m.inferencia_ms, "ms", 1),
     "Retardo hasta la pantalla (mediana)": medida(m.retardo_ms, "ms", 0),
@@ -181,25 +144,14 @@ async function mostrarMetricas() {
       return div;
     }),
   );
-  $("metricas-dedos").replaceChildren(
-    ...DEDOS.map((d) => {
-      const p = m.por_dedo[d];
-      return fila(d, p.acierto ?? 0, (p.duda ?? 0) + (p["sin mano"] ?? 0), p.contrario ?? 0);
-    }),
-  );
-  const extendidos = (n) => (n === "0" ? "ningún dedo" : n === "1" ? "1 dedo" : `${n} dedos`);
-  const grupos = [
-    ...Object.entries(m.por_extendidos).map(([k, g]) => [extendidos(k), g]),
-    ...Object.entries(m.por_lado).map(([k, g]) => [`mano ${k}`, g]),
-    ...Object.entries(m.por_condicion),
-  ];
-  $("metricas-grupos").replaceChildren(...grupos.map(([k, g]) => fila(k, g.aciertos, g.pruebas)));
+  TEMA.mostrarDetalle(m);
+  $("metricas-grupos").replaceChildren(...TEMA.grupos(m).map(([k, g]) => fila(k, g.aciertos, g.pruebas)));
 }
 $("metricas-conjunto").addEventListener("change", () => intentar(mostrarMetricas));
 
 // --- Límites -----------------------------------------------------------------
 
-const campos = LIMITES.map(([clave, extremo, texto]) => {
+const campos = TEMA.limites.map(([clave, extremo, texto]) => {
   const etiqueta = crear("label", texto);
   const entrada = Object.assign(document.createElement("input"), { type: "number", step: 0.01, min: 0, max: 3, required: true });
   etiqueta.append(entrada);
@@ -236,11 +188,11 @@ function mostrarConfiguraciones({ configuraciones }) {
       };
       if (!c.activa) {
         boton("Usar", async () => {
-          mostrarConfiguraciones(await pedir("POST", `/api/configuraciones/${c.id}/activar`));
+          mostrarConfiguraciones(await pedir("POST", `${TEMA.api}/configuraciones/${c.id}/activar`));
           rellenar(umbrales);
           await actualizar();
         });
-        if (c.id) boton("Borrar", async () => mostrarConfiguraciones(await pedir("DELETE", `/api/configuraciones/${c.id}`)));
+        if (c.id) boton("Borrar", async () => mostrarConfiguraciones(await pedir("DELETE", `${TEMA.api}/configuraciones/${c.id}`)));
       }
       return li;
     }),
@@ -252,14 +204,13 @@ $("comparar").addEventListener("click", () =>
   intentar(async () => {
     const propuestos = leerLimites();
     if (!propuestos) return;
-    const { activos: a, propuestos: p } = await pedir("POST", "/api/comparar", { umbrales: propuestos });
+    const { activos: a, propuestos: p } = await pedir("POST", `${TEMA.api}/comparar`, { umbrales: propuestos });
     if (!a.pruebas) throw new Error("Registra antes algún ejemplo de calibración.");
     comparados = propuestos;
     $("comparacion").hidden = false;
     $("comparacion-cuerpo").replaceChildren(
-      fila("Posturas correctas", ...[a, p].map((m) => `${m.aciertos} de ${m.pruebas}`)),
-      fila("Dedos en duda", contarTipo(a, "duda"), contarTipo(p, "duda")),
-      fila("Dedos al revés", contarTipo(a, "contrario"), contarTipo(p, "contrario")),
+      fila("Correctas", ...[a, p].map((m) => `${m.aciertos} de ${m.pruebas}`)),
+      ...TEMA.comparacion(a, p),
     );
   }),
 );
@@ -269,7 +220,7 @@ $("limites").addEventListener("submit", (e) => e.preventDefault());
 $("guardar").addEventListener("submit", (e) => {
   e.preventDefault();
   intentar(async () => {
-    mostrarConfiguraciones(await pedir("POST", "/api/configuraciones", { nombre: $("nombre").value, umbrales: comparados }));
+    mostrarConfiguraciones(await pedir("POST", `${TEMA.api}/configuraciones`, { nombre: $("nombre").value, umbrales: comparados }));
     $("nombre").value = "";
     $("comparacion").hidden = true;
   });
@@ -278,22 +229,22 @@ $("guardar").addEventListener("submit", (e) => {
 // --- Ejemplos ----------------------------------------------------------------
 
 async function mostrarEjemplos() {
-  const { ejemplos } = await pedir("GET", "/api/ejemplos");
+  const { ejemplos } = await pedir("GET", `${TEMA.api}/ejemplos`);
   $("borrar-todos").disabled = !ejemplos.length;
   $("ejemplos").replaceChildren(
     ...ejemplos.map((e) => {
       const li = document.createElement("li");
-      const bien = e.resultado.acierta && e.resultado.acierta_lado;
+      const bien = TEMA.correcto(e);
       li.className = bien ? "bien" : "mal";
       const texto = document.createElement("div");
-      texto.append(crear("b", describirPostura(e.lado, e.estados)), crear("p", explicar(e)));
+      texto.append(crear("b", TEMA.describir(e)), crear("p", TEMA.explicar(e)));
       const conjunto = e.conjunto === "calibracion" ? "Calibración" : "Evaluación";
       texto.append(crear("small", [conjunto, new Date(e.creado).toLocaleString("es"), ...e.condiciones].join(" · ")));
       const borrar = Object.assign(crear("button", "Borrar"), { type: "button" });
       borrar.setAttribute("aria-label", `Borrar el ejemplo ${e.id}`);
       borrar.addEventListener("click", () =>
         intentar(async () => {
-          await pedir("DELETE", `/api/ejemplos/${e.id}`);
+          await pedir("DELETE", `${TEMA.api}/ejemplos/${e.id}`);
           await actualizar();
         }),
       );
@@ -306,7 +257,7 @@ async function mostrarEjemplos() {
 $("borrar-todos").addEventListener("click", () => {
   if (!confirm("¿Borrar todos los ejemplos, de calibración y de evaluación? No se pueden recuperar.")) return;
   intentar(async () => {
-    await pedir("DELETE", "/api/ejemplos");
+    await pedir("DELETE", `${TEMA.api}/ejemplos`);
     await actualizar();
   });
 });
@@ -317,7 +268,7 @@ async function actualizar() {
 }
 
 intentar(async () => {
-  mostrarConfiguraciones(await pedir("GET", "/api/configuraciones"));
+  mostrarConfiguraciones(await pedir("GET", `${TEMA.api}/configuraciones`));
   rellenar(umbrales);
   await actualizar();
 });

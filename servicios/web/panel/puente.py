@@ -14,9 +14,9 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, WebSocketException
 
 from .acceso import websocket_permitido
-from .calibracion import umbrales_activos
 from .preferencias import aplicar_en_vision
-from .servicios import ErrorVision, aplicar_umbrales
+from .servicios import ErrorVision
+from .temas import TEMAS
 
 registro = logging.getLogger(__name__)
 
@@ -27,7 +27,8 @@ NO_DISPONIBLE = 1013
 
 
 def _recordar() -> None:
-    aplicar_umbrales(umbrales_activos())
+    for tema in TEMAS.values():
+        tema.aplicar(tema.umbrales_activos())
     aplicar_en_vision()
 
 

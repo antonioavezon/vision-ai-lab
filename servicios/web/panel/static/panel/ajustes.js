@@ -1,7 +1,8 @@
 // Deslizadores de la estabilización temporal (partes/ajustes_tiempo.html).
 import { $, numero } from "./comun.js";
 
-const AJUSTES = { ventana: "ventana_ms", memoria: "memoria_lado_ms" };
+const TODOS = { ventana: "ventana_ms", memoria: "memoria_lado_ms", "ventana-rostro": "ventana_rostro_ms" };
+const AJUSTES = Object.fromEntries(Object.entries(TODOS).filter(([id]) => $(id)));
 
 const mostrar = (id) => {
   const ms = $(id).valueAsNumber;
@@ -14,8 +15,7 @@ export function prepararAjustes(visor) {
     $(id).addEventListener("change", () => {
       visor.enviar({
         orden: "estabilizacion",
-        ventana_ms: $("ventana").valueAsNumber,
-        memoria_lado_ms: $("memoria").valueAsNumber,
+        ...Object.fromEntries(Object.entries(AJUSTES).map(([id, clave]) => [clave, $(id).valueAsNumber])),
       });
       $(id).blur();
     });
@@ -23,7 +23,9 @@ export function prepararAjustes(visor) {
 }
 
 /** Muestra los valores vigentes, salvo en el deslizador que se esté usando. */
-export function actualizarAjustes({ estabilizacion: e }) {
+export function actualizarAjustes({ estabilizacion: e, rostro }) {
+  $("cara-cambios-sin").textContent = numero(rostro.cambios_sin);
+  $("cara-cambios-con").textContent = numero(rostro.cambios_con);
   $("cambios-sin").textContent = numero(e.cambios_sin);
   $("cambios-con").textContent = numero(e.cambios_con);
   for (const [id, clave] of Object.entries(AJUSTES)) {

@@ -7,18 +7,17 @@ const AJUSTE_DE_LUZ_MS = 1000; // recién encendida, la cámara aún regula el b
 
 const pausa = (ms) => new Promise((listo) => setTimeout(listo, ms));
 
-/** ¿Pregunta por su expresión? Así «Consulta» también lo entiende escrito. */
+/**
+ * ¿Es la pregunta del botón? «Consulta» la responde igual: enciende la cámara y observa un
+ * segundo. Las demás preguntas sobre la cara se contestan con la imagen que se ve.
+ */
 export function preguntaPorAnimo(texto) {
   const t = texto
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{Mn}/gu, "")
     .replace(/[^a-z ]/g, " ");
-  return (
-    /\bcomo (me|te) (siento|sientes|veo|ves)\b|\bcomo (estoy|es mi cara)\b/.test(t) ||
-    /\bque (cara|expresion|animo) (tengo|pongo)\b|\bestado de animo\b/.test(t) ||
-    /\b(estoy|me veo|parezco) (muy )?(feliz|content[oa]|triste|seri[oa]|enojad[oa]|enfadad[oa]|sorprendid[oa])\b/.test(t)
-  );
+  return /\bcomo (me|te) (siento|sientes)\b|\bcomo estoy\b|\bestado de animo\b/.test(t);
 }
 
 export class Animo {

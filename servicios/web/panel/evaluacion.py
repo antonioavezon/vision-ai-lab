@@ -1,4 +1,7 @@
-"""Compara lo esperado con lo obtenido y calcula las métricas. Son funciones puras."""
+"""Compara lo esperado con lo obtenido y calcula las métricas. Son funciones puras.
+
+Lo propio del rostro está en evaluacion_cara.py.
+"""
 
 import math
 import statistics
@@ -71,7 +74,7 @@ def intervalo(aciertos: int, total: int) -> tuple[float, float] | None:
     return max(0.0, (centro - margen) / divisor), min(1.0, (centro + margen) / divisor)
 
 
-def _proporcion(resumenes: list[dict]) -> dict:
+def proporcion(resumenes: list[dict]) -> dict:
     aciertos = sum(r["acierta"] for r in resumenes)
     return {
         "pruebas": len(resumenes),
@@ -82,7 +85,20 @@ def _proporcion(resumenes: list[dict]) -> dict:
     }
 
 
-def _mediana(valores) -> float | None:
+def agrupar(pruebas: list, resumenes: list[dict], claves) -> dict:
+    """Aciertos por grupo. «claves» devuelve a qué grupos pertenece una prueba."""
+    grupos: dict[str, list[dict]] = {}
+    for prueba, resumen in zip(pruebas, resumenes, strict=True):
+        for clave in claves(prueba):
+            grupos.setdefault(clave, []).append(resumen)
+    return {clave: proporcion(g) for clave, g in sorted(grupos.items())}
+
+
+def por_condicion(prueba) -> list[str]:
+    return prueba.condiciones or ["sin condiciones especiales"]
+
+
+def mediana(valores) -> float | None:
     presentes = [v for v in valores if v is not None]
     return round(statistics.median(presentes), 2) if presentes else None
 
@@ -94,23 +110,19 @@ def medir(pruebas: list[Prueba]) -> dict:
     }
 
     def desglosar(claves) -> dict:
-        grupos: dict[str, list[dict]] = {}
-        for prueba, resumen in zip(pruebas, resumenes, strict=True):
-            for clave in claves(prueba):
-                grupos.setdefault(clave, []).append(resumen)
-        return {clave: _proporcion(g) for clave, g in sorted(grupos.items())}
+        return agrupar(pruebas, resumenes, claves)
 
     estabilidades = [r["estabilidad"] for r in resumenes if r["estabilidad"] is not None]
     return {
-        **_proporcion(resumenes),
+        **proporcion(resumenes),
         "sin_mano": sum(not r["detectada"] for r in resumenes),
         "por_dedo": por_dedo,
         "lado_correcto": sum(r["acierta_lado"] for r in resumenes),
         "estabilidad": statistics.mean(estabilidades) if estabilidades else None,
-        "inferencia_ms": _mediana(p.inferencia_ms for p in pruebas),
-        "retardo_ms": _mediana(p.retardo_ms for p in pruebas),
+        "inferencia_ms": mediana(p.inferencia_ms for p in pruebas),
+        "retardo_ms": mediana(p.retardo_ms for p in pruebas),
         "por_extendidos": desglosar(lambda p: [str(p.esperados.count("extendido"))]),
         "por_lado": desglosar(lambda p: [p.lado]),
-        "por_condicion": desglosar(lambda p: p.condiciones or ["sin condiciones especiales"]),
+        "por_condicion": desglosar(por_condicion),
         "resumenes": resumenes,
     }

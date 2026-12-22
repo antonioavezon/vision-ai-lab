@@ -1,11 +1,16 @@
-from django.urls import path, re_path
+from django.urls import path, register_converter
 
 from panel import animo, calibracion, preferencias, vistas
+from panel.temas import ConversorFormato, ConversorTema
+
+register_converter(ConversorTema, "tema")
+register_converter(ConversorFormato, "formato")
 
 urlpatterns = [
     path("", vistas.camara, name="camara"),
     path("entrenamiento/", vistas.entrenamiento, name="entrenamiento"),
-    path("entrenamiento/calibracion/", calibracion.pagina, name="calibracion"),
+    path("entrenamiento/calibracion/<tema:tema>/", calibracion.pagina, name="calibracion"),
+    path("entrenamiento/calibracion/", calibracion.pagina, name="calibracion_inicial"),
     path("configurar/", preferencias.pagina, name="configurar"),
     path("consulta/", vistas.consulta, name="consulta"),
     path("recorrido/", vistas.recorrido, name="recorrido"),
@@ -22,13 +27,13 @@ urlpatterns = [
     path("api/animo/cara-seria", animo.cara_seria),
     path("api/historial", vistas.historial),
     path("api/estado", vistas.estado, name="estado"),
-    path("api/ejemplos", calibracion.ejemplos),
-    path("api/ejemplos/<int:id>", calibracion.ejemplo),
-    path("api/metricas/<slug:conjunto>", calibracion.metricas),
-    path("api/comparar", calibracion.comparar),
-    path("api/configuraciones", calibracion.configuraciones),
-    path("api/configuraciones/<int:id>", calibracion.configuracion),
-    path("api/configuraciones/<int:id>/activar", calibracion.activar),
-    re_path(r"^api/exportar\.(?P<formato>csv|json)$", calibracion.exportar, name="exportar"),
+    path("api/<tema:tema>/ejemplos", calibracion.ejemplos),
+    path("api/<tema:tema>/ejemplos/<int:id>", calibracion.ejemplo),
+    path("api/<tema:tema>/metricas/<slug:conjunto>", calibracion.metricas),
+    path("api/<tema:tema>/comparar", calibracion.comparar),
+    path("api/<tema:tema>/configuraciones", calibracion.configuraciones),
+    path("api/<tema:tema>/configuraciones/<int:id>", calibracion.configuracion),
+    path("api/<tema:tema>/configuraciones/<int:id>/activar", calibracion.activar),
+    path("api/<tema:tema>/exportar.<formato:formato>", calibracion.exportar, name="exportar"),
     path("health", vistas.salud, name="salud"),
 ]

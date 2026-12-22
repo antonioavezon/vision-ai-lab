@@ -72,9 +72,11 @@ class PruebaIntegracion(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(estado(), {"vision": True, "voz": True})
         # Los límites iniciales están escritos en ambos servicios: deben ser iguales.
-        inicial = json.load(self.pedir("127.0.0.1", ruta="/api/configuraciones"))
+        inicial = json.load(self.pedir("127.0.0.1", ruta="/api/manos/configuraciones"))
         vigentes = json.load(self.pedir("127.0.0.1", ruta="/estado", puerto=self.vision))
         self.assertEqual(inicial["configuraciones"][0]["umbrales"], vigentes["umbrales"])
+        inicial = json.load(self.pedir("127.0.0.1", ruta="/api/cara/configuraciones"))
+        self.assertEqual(inicial["configuraciones"][0]["umbrales"], vigentes["rostro"]["limites"])
         self.assertEqual(self.codigo_ws("127.0.0.1"), 101)
 
         # Sin RED=si, nada responde en la dirección de red.
@@ -101,13 +103,20 @@ class PruebaIntegracion(unittest.TestCase):
             self.assertLess(r.status, 300, cuerpo)
             return cuerpo
 
+        def leer_estado():
+            return json.load(self.pedir("127.0.0.1", ruta="/estado", puerto=self.vision))
+
         def vigentes():
-            return json.load(self.pedir("127.0.0.1", ruta="/estado", puerto=self.vision))["umbrales"]
+            estado = leer_estado()
+            return estado["umbrales"], estado["rostro"]["limites"]
 
         self.assertEqual(self.script("ejecutar.sh", "vision", "web").returncode, 0)
-        nuevos = vigentes() | {"rectitud_minima": 0.5}
-        creadas = enviar("/api/configuraciones", {"nombre": "Prueba", "umbrales": nuevos})
-        enviar(f"/api/configuraciones/{creadas['configuraciones'][1]['id']}/activar", {})
+        manos, cara = vigentes()
+        nuevos = manos | {"rectitud_minima": 0.5}, cara | {"sonrisa_clara": 0.6}
+        for tema, umbrales in zip(("manos", "cara"), nuevos):
+            ruta = f"/api/{tema}/configuraciones"
+            creadas = enviar(ruta, {"nombre": "Prueba", "umbrales": umbrales})
+            enviar(f"{ruta}/{creadas['configuraciones'][1]['id']}/activar", {})
         self.assertEqual(vigentes(), nuevos)
 
         self.script("detener.sh")

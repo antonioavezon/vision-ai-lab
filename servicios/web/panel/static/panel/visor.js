@@ -59,6 +59,16 @@ export class Visor {
     return [...(this.ultimo?.manos ?? [])].sort((a, b) => a.id - b.id);
   }
 
+  /** Rostro de la imagen que se está viendo, o null. */
+  get cara() {
+    return this.ultimo?.rostro ?? null;
+  }
+
+  /** Pide analizar el rostro mientras esta página esté abierta. */
+  analizarCara(si) {
+    this.enviar({ orden: "rostro", activo: si });
+  }
+
   get espejo() {
     return $("espejo").checked;
   }

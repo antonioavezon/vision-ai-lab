@@ -13,12 +13,13 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .analisis.analizador import Analizador, Criterio
 from .analisis.clasificacion import Umbrales, clasificar_mano
-from .analisis.expresion import leer
+from .analisis.expresion import LimitesRostro, leer, leer_base, leer_guardados
 from .analisis.geometria import medir_mano
 from .analisis.mediapipe_manos import ManosMediaPipe
 from .analisis.mediapipe_rostro import RostroMediaPipe
 from .analisis.modo_rostro import ModoRostro, RostroNoDisponible
 from .analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
+from .analisis.seguimiento_rostro import CriterioRostro, RastreadorRostro
 from .canal import Canal
 from .captura.camaras import listar_camaras
 from .captura.imagen import aplicar_controles, leer_controles
@@ -45,15 +46,19 @@ def crear_servicio() -> Servicio:
     fluctuacion = Fluctuacion()
     criterio = Criterio()
     modo_rostro = ModoRostro()
+    criterio_rostro = CriterioRostro()
+    fluctuacion_rostro = Fluctuacion()
 
     def crear_procesador() -> Analizador:
         fluctuacion.reiniciar()
+        fluctuacion_rostro.reiniciar()
         return Analizador(
             lambda: ManosMediaPipe(MODELOS / "hand_landmarker.task"),
             Rastreador(ajustes, fluctuacion),
             criterio,
             modo_rostro,
             lambda: RostroMediaPipe(MODELOS / "face_landmarker.task"),
+            RastreadorRostro(ajustes, fluctuacion_rostro, criterio_rostro),
         )
 
     motor = Motor(Webcam, crear_procesador, proteccion)
@@ -64,6 +69,8 @@ def crear_servicio() -> Servicio:
         fluctuacion,
         criterio,
         modo_rostro,
+        criterio_rostro,
+        fluctuacion_rostro,
         Medidor().medir,
         listar_camaras,
     )
@@ -105,6 +112,22 @@ class PeticionImagen(BaseModel):
 
 class PeticionExpresion(BaseModel):
     base: dict[str, float] | None = None  # gestos de la persona cuando está seria
+
+
+class PeticionCriterioRostro(BaseModel):
+    limites: dict
+    cara_seria: dict | None = None
+
+
+class RostroGuardado(BaseModel):
+    """Los diez gestos medidos en una imagen, tal como los entregó «describir_rostro»."""
+
+    gestos: dict[str, float]
+    giro: float
+
+
+class PeticionRostros(PeticionCriterioRostro):
+    rostros: list[list[RostroGuardado]]  # varias imágenes por ejemplo
 
 
 class PeticionLimite(BaseModel):
@@ -205,7 +228,34 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
             ) from None
         if not muestras:
             raise HTTPException(503, "No llegaron imágenes a tiempo para analizar el rostro.")
-        return asdict(leer(muestras, peticion.base))
+        return asdict(leer(muestras, peticion.base, servicio.criterio_rostro.limites))
+
+    def leer_criterio(peticion: PeticionCriterioRostro) -> CriterioRostro:
+        try:
+            limites = LimitesRostro.desde(peticion.limites)
+            return CriterioRostro(limites, leer_base(peticion.cara_seria))
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+
+    @app.put("/rostro")
+    async def cambiar_criterio_rostro(peticion: PeticionCriterioRostro):
+        nuevo, vigente = leer_criterio(peticion), app.state.servicio.criterio_rostro
+        vigente.limites, vigente.base = nuevo.limites, nuevo.base
+        return peticion
+
+    @app.post("/clasificar_rostros")
+    def clasificar_rostros(peticion: PeticionRostros):
+        """Como «/clasificar», para rostros guardados. «final» es la expresión del conjunto."""
+        criterio = leer_criterio(peticion)
+        resultados = []
+        for cuadros in peticion.rostros:
+            pares = [(c.gestos, c.giro) for c in cuadros]
+            try:
+                imagenes, final = leer_guardados(pares, criterio.base, criterio.limites)
+            except ValueError as error:
+                raise HTTPException(422, str(error)) from error
+            resultados.append({"imagenes": imagenes, "final": final})
+        return {"expresiones": resultados}
 
     @app.post("/clasificar")
     def clasificar(peticion: PeticionClasificar):

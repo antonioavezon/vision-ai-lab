@@ -5,7 +5,7 @@
 {% block scripts %}<script type="module" src="{% static 'panel/calibracion.js' %}"></script>{% endblock %}
 {% block contenido %}
 <h1 class="oculto">Calibración y evaluación</h1>
-<div class="paneles entrenamiento">
+<div class="paneles entrenamiento" data-tema-pagina="{{ tema }}">
   {% include "panel/partes/visor.html" %}
 
   <div class="panel zona-controles">
@@ -17,12 +17,12 @@
   <div class="panel zona-resultado">
     {% include "panel/partes/etapas_nav.html" %}
     <h2 class="titulo-etapa">9. Calibración y evaluación</h2>
-    <p>Muestra una postura, indica cuál es, y la aplicación compara. Así se mide cuánto acierta <b>con tus manos</b>.</p>
+    {% if tema == 'cara' %}<p>Pon una expresión, indica cuál es, y la aplicación compara. Así se mide cuánto acierta <b>con tu cara</b>.</p>{% else %}<p>Muestra una postura, indica cuál es, y la aplicación compara. Así se mide cuánto acierta <b>con tus manos</b>.</p>{% endif %}
     <p class="nota">Ajustar los límites no reentrena el modelo de IA: solo cambia cómo se interpretan sus puntos.</p>
 
     <section aria-labelledby="t-registrar">
       <h3 id="t-registrar">Registrar ejemplos</h3>
-      <label class="casilla"><input type="checkbox" id="autorizo"> <span>Autorizo guardar en este equipo los puntos y medidas de mi mano. Nunca se guarda la imagen.</span></label>
+      <label class="casilla"><input type="checkbox" id="autorizo"> <span>{% if tema == 'cara' %}Autorizo guardar en este equipo diez gestos de mi cara y su giro, en números. Nunca se guarda la imagen ni los puntos.{% else %}Autorizo guardar en este equipo los puntos y medidas de mi mano. Nunca se guarda la imagen.{% endif %}</span></label>
 
       <fieldset id="formulario" class="formulario" disabled>
         <legend class="oculto">Datos del ejemplo</legend>
@@ -42,14 +42,26 @@
         </details>
 
         <h4>Sesión guiada</h4>
+        {% if tema == 'cara' %}
+        <p class="nota">Te pide siete expresiones, con una cuenta atrás. Tarda un minuto. Para «triste» y «enojado» conviene haber guardado antes tu cara seria, en la <a href="{% url 'entrenamiento' %}#cara-6">etapa 6</a>.</p>
+        <div class="ajustes"><button type="button" class="principal" data-guiada="cara">Empezar</button></div>
+        {% else %}
         <p class="nota">Te pide siete posturas por mano, con una cuenta atrás. Con ambas tarda unos dos minutos.</p>
         <div class="ajustes">
           <button type="button" class="principal" data-guiada="derecha izquierda">Ambas manos</button>
           <button type="button" data-guiada="derecha">Solo la derecha</button>
           <button type="button" data-guiada="izquierda">Solo la izquierda</button>
         </div>
+        {% endif %}
 
         <h4>Un solo ejemplo</h4>
+        {% if tema == 'cara' %}
+        <div class="ajustes">
+          <label>Expresión
+            <select id="expresion">{% for e in expresiones %}<option>{{ e }}</option>{% endfor %}</select>
+          </label>
+        </div>
+        {% else %}
         <div class="ajustes">
           <label>Mano
             <select id="lado"><option value="derecha">Derecha</option><option value="izquierda">Izquierda</option></select>
@@ -60,6 +72,7 @@
             <select data-esperado="{{ dedo }}"><option>extendido</option><option>doblado</option><option>parcialmente doblado</option></select>
           </label>{% endfor %}
         </div>
+        {% endif %}
         <button type="button" id="registrar">Registrar en 3 segundos</button>
       </fieldset>
       <button type="button" id="cancelar" hidden>Cancelar</button>
@@ -75,12 +88,24 @@
       <p id="intervalo" class="nota"></p>
       <div id="metricas" hidden>
         <dl class="medidas" id="metricas-lista"></dl>
+        {% if tema == 'cara' %}
+        <table class="datos-mano por-dedo">
+          <thead><tr><th>Expresión</th><th>Aciertos</th><th>Dudas</th><th>Otra</th></tr></thead>
+          <tbody id="metricas-expresiones"></tbody>
+        </table>
+        <p class="nota"><b>Duda</b>: respondió «serio» o «contento», o no vio bien la cara. <b>Otra</b>: te atribuyó una expresión que no tenías, el error más serio.</p>
+        <details open><summary>Con qué se confunde cada una</summary>
+          <div class="tabla-ancha"><table class="datos-mano confusion"><thead id="confusion-cabecera"></thead><tbody id="confusion"></tbody></table></div>
+          <p class="nota">Cada fila es lo que pusiste y cada columna, lo que respondió. Se llama matriz de confusión: lo ideal es que solo haya números donde coinciden.</p>
+        </details>
+        {% else %}
         <table class="datos-mano por-dedo">
           <thead><tr><th>Dedo</th><th>Aciertos</th><th>Dudas</th><th>Al revés</th></tr></thead>
           <tbody id="metricas-dedos"></tbody>
         </table>
         <p class="nota"><b>Duda</b>: respondió «parcialmente doblado» o «indeterminado», o no vio la mano. <b>Al revés</b>: afirmó lo contrario, el error más serio.</p>
-        <details><summary>Desglose por postura, mano y condición</summary><table class="datos-mano desglose"><thead><tr><th>Grupo</th><th>Aciertos</th><th>Pruebas</th></tr></thead><tbody id="metricas-grupos"></tbody></table></details>
+        {% endif %}
+        <details><summary>Desglose por {% if tema == 'manos' %}postura, mano y {% endif %}condición</summary><table class="datos-mano desglose"><thead><tr><th>Grupo</th><th>Aciertos</th><th>Pruebas</th></tr></thead><tbody id="metricas-grupos"></tbody></table></details>
       </div>
     </section>
 
@@ -105,8 +130,8 @@
     <section aria-labelledby="t-ejemplos">
       <h3 id="t-ejemplos">Ejemplos guardados</h3>
       <div class="ajustes">
-        <a class="boton" href="{% url 'exportar' 'csv' %}">Exportar CSV</a>
-        <a class="boton" href="{% url 'exportar' 'json' %}">Exportar JSON</a>
+        <a class="boton" href="{% url 'exportar' tema 'csv' %}">Exportar CSV</a>
+        <a class="boton" href="{% url 'exportar' tema 'json' %}">Exportar JSON</a>
         <button type="button" id="borrar-todos" disabled>Borrar todos</button>
       </div>
       <ul id="ejemplos" class="ejemplos"></ul>

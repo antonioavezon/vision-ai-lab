@@ -4,7 +4,9 @@ import json
 import time
 from dataclasses import asdict
 
+from .analisis import anatomia_rostro
 from .analisis.anatomia import HUESOS, PUNTOS
+from .analisis.expresion import resumir
 from .analisis.geometria import ARTICULACIONES
 from .contratos import (
     ClasificacionDedo,
@@ -14,6 +16,7 @@ from .contratos import (
     ManoAnalizada,
     Punto,
     Resultado,
+    RostroAnalizado,
 )
 
 
@@ -68,6 +71,31 @@ def resumir_mano(analizada: ManoAnalizada) -> dict:
     }
 
 
+def resumir_rostro(analizado: RostroAnalizado) -> dict:
+    """Lo necesario para redactar y responder, sin puntos."""
+    lectura = analizado.lectura
+    return {
+        "expresion": lectura.expresion,
+        "motivo": lectura.motivo,
+        "gestos": lectura.gestos,
+        "destacan": analizado.destacan,  # los que superan su límite
+        "giro": round(analizado.rostro.giro, 2),
+        "medidas": {c: round(v, 3) for c, v in asdict(analizado.medidas).items()},
+    }
+
+
+def describir_rostro(analizado: RostroAnalizado) -> dict:
+    rostro, una = analizado.rostro, analizado.lectura_imagen
+    return resumir_rostro(analizado) | {
+        "segundos": round(analizado.segundos, 1),
+        "expresion_imagen": una.expresion,  # solo con esta imagen
+        "gestos_imagen": resumir([rostro]),
+        "gestos_modelo": {g: round(v, 3) for g, v in rostro.gestos.items()},
+        "recuadro": asdict(rostro.recuadro),
+        "puntos": [_redondear(p, 4) for p in rostro.puntos],
+    }
+
+
 def hora_de(fotograma: Fotograma) -> float:
     """Convierte el instante de la imagen, que es relativo, en una hora real."""
     return time.time() - (time.monotonic() - fotograma.instante)
@@ -80,11 +108,19 @@ def describir_anatomia() -> dict:
         "puntos": [asdict(p) for p in PUNTOS],
         "huesos": HUESOS,
         "articulaciones": ARTICULACIONES,
+        "rostro": {
+            "puntos": [asdict(p) for p in anatomia_rostro.PUNTOS],
+            "rasgos": anatomia_rostro.RASGOS,
+            "malla": anatomia_rostro.MALLA,
+        },
     }
 
 
 def describir_resultado(resultado: Resultado) -> dict:
-    """«manos» vale null si no hubo análisis, y [] si se analizó y no había ninguna."""
+    """«manos» vale null si no hubo análisis, y [] si se analizó y no había ninguna.
+
+    «rostro» vale null si no hay ninguno; «rostro_analizado» indica si se buscó.
+    """
     fotograma, analisis = resultado.fotograma, resultado.analisis
     return {
         "hora": round(hora_de(fotograma), 3),
@@ -93,7 +129,8 @@ def describir_resultado(resultado: Resultado) -> dict:
         "alto": fotograma.alto,
         "entrada": analisis.entrada if analisis else None,
         "ganancia": round(analisis.ganancia, 2) if analisis else None,
-        "rostro": asdict(analisis.rostro.recuadro) if analisis and analisis.rostro else None,
+        "rostro_analizado": analisis.rostro_analizado if analisis else False,
+        "rostro": describir_rostro(analisis.rostro) if analisis and analisis.rostro else None,
         "manos": [describir_mano(m) for m in analisis.manos] if analisis else None,
     }
 

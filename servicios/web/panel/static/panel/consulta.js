@@ -6,13 +6,14 @@ import { PanelVoz } from "./panel_voz.js";
 import { Historial } from "./historial.js";
 import { Visor } from "./visor.js";
 
-const CAPAS = { recuadro: true, lado: true, huesos: true, puntos: true };
+const CAPAS = { recuadro: true, lado: true, huesos: true, puntos: true, caraRecuadro: true, caraRasgos: true };
 const MAXIMO = 30;
 
 // --- Visor -------------------------------------------------------------------
 
 const historial = new Historial(mostrarMomentos);
 const visor = new Visor({
+  conectar: () => visor.analizarCara(true),
   fotograma: dibujar,
   estado() {
     animo.actualizar();

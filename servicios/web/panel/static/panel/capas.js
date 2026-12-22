@@ -1,7 +1,9 @@
-// Dibuja sobre la imagen lo que se sabe de cada mano.
+// Dibuja sobre la imagen lo que se sabe de cada mano y de la cara.
 //
 // Va en un lienzo propio que nunca se espeja con CSS, porque los textos saldrían
 // al revés. En su lugar, se reflejan las coordenadas.
+import { numero } from "./comun.js";
+import { NOMBRE_GESTO } from "./gestos.js";
 
 const COLOR_LADO = { izquierda: "#ffb454", derecha: "#5ad1ff" };
 export const COLOR_DEDO = {
@@ -12,6 +14,15 @@ export const COLOR_DEDO = {
   meñique: "#e07cf5",
 };
 const COLOR_ROSTRO = "#c4f1be";
+export const COLOR_ZONA = {
+  contorno: "#dfe7e4",
+  "ceja derecha": "#ffb454",
+  "ceja izquierda": "#ffb454",
+  "ojo derecho": "#5ad1ff",
+  "ojo izquierdo": "#5ad1ff",
+  nariz: "#ffd43b",
+  boca: "#ff8fa3",
+};
 const COLOR_PALMA = "#f1f3f5";
 const TINTA = "#101616";
 
@@ -23,12 +34,14 @@ export function enPantalla([x, y], lienzo, espejo) {
 }
 
 /**
- * «opciones»: { capas, espejo, elegido }
+ * «opciones»: { capas, espejo, elegido, puntoCara }
  *   capas: qué se dibuja, por nombre: recuadro, lado, huesos, puntos,
  *     numeros, dedos, coordenadas, angulos, distancias, estados
- *   elegido: { mano, punto } resaltado, o null
+ *     y de la cara: caraRecuadro, caraExpresion, caraRasgos, caraMalla, caraPuntos,
+ *     caraNumeros, caraGestos
+ *   elegido: { mano, punto } resaltado, o null; puntoCara: número del resaltado, o null
  */
-export function dibujarCapas(lienzo, datos, anatomia, { capas, espejo, elegido }) {
+export function dibujarCapas(lienzo, datos, anatomia, { capas, espejo, elegido, puntoCara = null }) {
   if (lienzo.width !== datos.ancho || lienzo.height !== datos.alto) {
     lienzo.width = datos.ancho;
     lienzo.height = datos.alto;
@@ -75,15 +88,75 @@ export function dibujarCapas(lienzo, datos, anatomia, { capas, espejo, elegido }
     p.stroke();
   }
 
-  // Solo llega si se está analizando, así que se dibuja siempre: que se sepa.
-  if (datos.rostro) {
-    const { x0, y0, x1, y1 } = datos.rostro;
+  if (datos.rostro) dibujarCara(datos.rostro);
+
+  function dibujarCara(cara) {
+    const { x0, y0, x1, y1 } = cara.recuadro;
     const [x, y] = enPantalla([espejo ? x1 : x0, y0], lienzo, espejo);
-    p.strokeStyle = COLOR_ROSTRO;
-    p.lineWidth = 4 * escala;
-    p.strokeRect(x, y, (x1 - x0) * ancho, (y1 - y0) * alto);
-    etiqueta("Rostro", x, y - 38 * escala, COLOR_ROSTRO, 26);
+    const enSitio = (id) => enPantalla(cara.puntos[id], lienzo, espejo);
+    const trazar = (cadenas) => {
+      p.beginPath();
+      for (const cadena of cadenas) {
+        cadena.forEach((id, i) => (i ? p.lineTo(...enSitio(id)) : p.moveTo(...enSitio(id))));
+      }
+      p.stroke();
+    };
+    if (capas.caraMalla) {
+      p.strokeStyle = "rgb(196 241 190 / .45)";
+      p.lineWidth = 1.2 * escala;
+      trazar(anatomia.rostro.malla);
+    }
+    if (capas.caraRasgos) {
+      p.lineWidth = 3 * escala;
+      for (const [zona, cadenas] of Object.entries(anatomia.rostro.rasgos)) {
+        p.strokeStyle = COLOR_ZONA[zona];
+        trazar(cadenas);
+      }
+    }
+    if (capas.caraPuntos) {
+      p.fillStyle = COLOR_ROSTRO;
+      for (let id = 0; id < cara.puntos.length; id++) {
+        const [px, py] = enSitio(id);
+        p.fillRect(px - 1.5 * escala, py - 1.5 * escala, 3 * escala, 3 * escala);
+      }
+    }
+    if (capas.caraNumeros) {
+      p.font = `700 ${14 * escala}px system-ui, sans-serif`;
+      p.lineWidth = 3 * escala;
+      const escritos = [];
+      for (const { id, zona } of anatomia.rostro.puntos) {
+        const [px, py] = enSitio(id);
+        // Con la cara lejos no caben todos: se omiten los que taparían a otro.
+        if (escritos.some(([ox, oy]) => Math.abs(ox - px) < 26 * escala && Math.abs(oy - py) < 13 * escala)) continue;
+        escritos.push([px, py]);
+        p.strokeStyle = TINTA;
+        p.strokeText(id, px + 5 * escala, py);
+        p.fillStyle = COLOR_ZONA[zona];
+        p.fillText(id, px + 5 * escala, py);
+      }
+    }
+    if (capas.caraRecuadro) {
+      p.strokeStyle = COLOR_ROSTRO;
+      p.lineWidth = 4 * escala;
+      p.strokeRect(x, y, (x1 - x0) * ancho, (y1 - y0) * alto);
+    }
+    if (capas.caraExpresion) {
+      etiqueta(`Cara: ${cara.expresion}`, x, y - 38 * escala, COLOR_ROSTRO, 26);
+    }
+    if (capas.caraGestos) {
+      const derecha = x + (x1 - x0) * ancho + 10 * escala;
+      cara.destacan.forEach((g, i) => {
+        const texto = `${NOMBRE_GESTO[g]} ${numero(cara.gestos[g], 2)}`;
+        etiqueta(texto, derecha, y + i * 28 * escala, COLOR_ROSTRO, 17);
+      });
+    }
+    if (puntoCara !== null) {
+      p.lineWidth = 3 * escala;
+      circulo(enSitio(puntoCara), 9, null, "#fff");
+      circulo(enSitio(puntoCara), 12, null, TINTA);
+    }
   }
+
   for (const mano of datos.manos ?? []) {
     const puntos = mano.puntos_imagen.map((q) => enPantalla(q, lienzo, espejo));
     const { x0, y0, x1, y1 } = mano.recuadro;

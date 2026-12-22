@@ -1,7 +1,10 @@
+from test_expresion import rostro as hacer_rostro
 from test_seguimiento import IZQUIERDA, PASO, Escena, mano
 
+from vision_app.analisis.seguimiento import Ajustes, Fluctuacion
+from vision_app.analisis.seguimiento_rostro import CriterioRostro, RastreadorRostro
 from vision_app.contratos import Analisis, Fotograma, Resultado
-from vision_app.descripcion import resumir_mano
+from vision_app.descripcion import resumir_mano, resumir_rostro
 from vision_app.registro import MAXIMO, Registro
 
 
@@ -11,14 +14,21 @@ class Vigilante:
     def __init__(self):
         self.registro = Registro()
         self.escena = Escena(ventana_ms=0)
+        self.rastreador = RastreadorRostro(
+            Ajustes(ventana_rostro_ms=0), Fluctuacion(), CriterioRostro()
+        )
 
-    def ver(self, *manos, segundos=0.5):
+    def ver(self, *manos, segundos=0.5, rostro=None):
         for _ in range(round(segundos / PASO)):
             self.escena.t += PASO
             t = self.escena.t
             vistas = self.escena.rastreador.seguir(manos, 1280, 720, t)
-            r = Resultado(Fotograma(1, t, b"", 1280, 720), Analisis(vistas, 1, 1, 1))
-            self.registro.observar(r, resumir_mano, t)
+            cara = self.rastreador.seguir(rostro, 1280, 720, t)
+            r = Resultado(
+                Fotograma(1, t, b"", 1280, 720),
+                Analisis(vistas, 1, 1, 1, rostro=cara, rostro_analizado=True),
+            )
+            self.registro.observar(r, resumir_mano, resumir_rostro, t)
         return self.registro.eventos()
 
 
@@ -61,7 +71,16 @@ def test_no_guarda_puntos_y_tiene_un_maximo():
 
 def test_sin_analisis_no_se_anota_nada():
     r = Registro()
-    r.observar(None, resumir_mano, 0)
-    r.observar(Resultado(Fotograma(1, 0, b"", 1, 1), None), resumir_mano, 0)
+    r.observar(None, resumir_mano, resumir_rostro, 0)
+    r.observar(Resultado(Fotograma(1, 0, b"", 1, 1), None), resumir_mano, resumir_rostro, 0)
     assert r.eventos() == []
     assert r.ultimo_id == 0
+
+
+def test_un_cambio_de_expresion_tambien_se_anota():
+    v = Vigilante()
+    v.ver(rostro=hacer_rostro())
+    eventos = v.ver(rostro=hacer_rostro(sonrisa=0.9))
+    assert [e.rostro["expresion"] for e in eventos] == ["serio", "feliz"]
+    assert "puntos" not in eventos[0].rostro
+    assert v.ver(segundos=1)[-1].rostro is None

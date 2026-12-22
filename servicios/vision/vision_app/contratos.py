@@ -175,6 +175,56 @@ class Rostro:
     recuadro: Recuadro
     gestos: dict[str, float]  # entre 0 y 1, con los nombres del modelo
     giro: float  # 0 de frente; cerca de 1 a 45° y más de 1,5 de perfil, con signo
+    puntos: tuple[Punto, ...] = ()  # 478, con x, y entre 0 y 1; z en la misma escala que x
+
+
+class Expresion(StrEnum):
+    """Lo que se ve en el rostro. No indica lo que siente la persona."""
+
+    NO_VISIBLE = "no visible"
+    DE_LADO = "de lado"
+    FELIZ = "feliz"
+    CONTENTO = "contento"
+    TRISTE = "triste"
+    ENOJADO = "enojado"
+    SORPRENDIDO = "sorprendido"
+    GUINO = "guiño"
+    OJOS_CERRADOS = "ojos cerrados"
+    SERIO = "serio"
+
+
+@dataclass(frozen=True, slots=True)
+class Lectura:
+    expresion: Expresion
+    motivo: str
+    gestos: dict[str, float]  # los que se consultan; vacío si no se vio bien el rostro
+    giro: float | None = None  # sin signo
+
+
+@dataclass(frozen=True, slots=True)
+class MedidasRostro:
+    """Calculadas con los puntos, sin IA. Son proporciones: no dependen de la distancia."""
+
+    ojo_derecho: float  # apertura: alto entre ancho
+    ojo_izquierdo: float
+    boca: float  # apertura: alto entre ancho
+    ancho_boca: float  # respecto del ancho de la cara
+    comisuras: float  # altura sobre el centro de los labios; negativa si están más bajas
+    ceja_derecha: float  # distancia al párpado, respecto de la separación de los ojos
+    ceja_izquierda: float
+    inclinacion: float  # grados; positivos si la cabeza cae hacia el hombro izquierdo
+
+
+@dataclass(frozen=True, slots=True)
+class RostroAnalizado:
+    """Reúne lo que afirma la IA («rostro») y lo que se calcula a partir de ello."""
+
+    rostro: Rostro
+    medidas: MedidasRostro
+    lectura_imagen: Lectura  # solo con esta imagen
+    lectura: Lectura  # teniendo en cuenta las anteriores
+    destacan: tuple[str, ...]  # gestos de «lectura» que superan su límite
+    segundos: float  # tiempo que lleva a la vista
 
 
 class DetectorRostro(Protocol):
@@ -194,7 +244,9 @@ class Analisis:
     calculo_ms: float
     entrada: tuple[int, int] = (0, 0)  # ancho y alto de la imagen entregada al modelo
     ganancia: float = 1.0  # cuánto se aclaró; 1 si no hizo falta
-    rostro: Rostro | None = None  # solo si se pidió analizarlo
+    rostro: RostroAnalizado | None = None
+    rostro_analizado: bool = False  # distingue «no hay rostro» de «no se buscó»
+    rostro_ms: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

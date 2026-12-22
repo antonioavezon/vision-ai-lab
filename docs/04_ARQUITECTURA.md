@@ -80,6 +80,9 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `analisis/preproceso.py` | Descomprimir, reducir, aclarar si está oscura y ordenar los colores |
 | `analisis/mediapipe_manos.py` | Detectar manos (cumple `DetectorManos`) |
 | `analisis/mediapipe_rostro.py` | Localizar un rostro y medir sus gestos (cumple `DetectorRostro`). Solo estos dos archivos conocen MediaPipe |
+| `analisis/anatomia_rostro.py` | Nombre de los puntos del rostro, rasgos y malla |
+| `analisis/geometria_rostro.py` | Proporciones de ojos, boca y cejas, e inclinación; sin IA |
+| `analisis/seguimiento_rostro.py` | Estabilizar la expresión con la mediana de cada gesto |
 | `analisis/modo_rostro.py` | Encender el análisis del rostro solo mientras se pide |
 | `analisis/expresion.py` | Nombrar la expresión a partir de los gestos; reglas y límites, sin IA |
 | `analisis/anatomia.py` | Nombre y dedo de cada punto, y huesos que los unen |
@@ -108,11 +111,15 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `panel/etapas.py` | Textos de las ocho etapas |
 | `panel/models.py` | Ejemplos y configuraciones, en SQLite |
 | `panel/evaluacion.py` | Métricas: funciones puras, sin base de datos ni red |
-| `panel/calibracion.py` | Validar, guardar, comparar y exportar |
+| `panel/calibracion.py` | Guardar, comparar y exportar; vale para manos y cara |
+| `panel/temas.py` | Lo que distingue a las manos de la cara: qué se guarda, cómo se evalúa y qué límites tienen |
+| `panel/evaluacion_cara.py` | Métricas de las expresiones y matriz de confusión |
 | `panel/acceso.py`, `panel/puente.py` | Clave de acceso y retransmisión del WebSocket |
 | `panel/servicios.py` | Hablar con `vision` y `voz` |
 | `static/panel/visor.js` | Imagen en vivo, conexión y botones, comunes a todas las páginas |
 | `static/panel/camara.js`, `entrenamiento.js` | Lo propio de cada página |
+| `static/panel/cara.js`, `linea_cara.js` | Paneles de la cara; los de la mano están en `estados.js`, `geometria.js`, `medidores.js`, `puntos.js` y `linea.js` |
+| `static/panel/tema_manos.js`, `tema_cara.js` | Lo propio de cada tema en la calibración |
 | `templates/panel/partes/` | Bloques que comparten las páginas |
 
 **Las reglas están en un solo lugar.** `web` guarda los puntos de cada ejemplo, no su clasificación. Para evaluarlos se los envía a
@@ -146,7 +153,7 @@ suena en el equipo o móvil desde el que se mira.
 página, `web` les comunica los límites, la temperatura y los ajustes de imagen guardados. La voz, su velocidad, la cámara y la resolución
 valen para todos los equipos; encender la voz, el volumen y el espejo dependen de cada uno.
 
-**«¿Cómo me siento?».** El modelo de rostros está apagado, y no se carga hasta que se usa por primera vez.
+**«¿Cómo me siento?».** El modelo de rostros solo trabaja mientras alguna página muestra la cara, o durante el segundo que dura esta pregunta.
 
 ```mermaid
 flowchart LR
@@ -155,8 +162,14 @@ flowchart LR
     S["Tu cara seria<br/>(opcional)"] --> R --> T["Texto y voz"]
 ```
 
-Si ese modelo falla, se desactiva solo y las manos se siguen reconociendo. Mientras se analiza un rostro, su recuadro aparece siempre en la
-imagen: así se sabe cuándo ocurre.
+Si ese modelo falla, se desactiva solo y las manos se siguen reconociendo.
+
+**Manos y cara, dos caminos iguales.** Cada una tiene su modelo, sus medidas, sus reglas y su estabilización, y ninguna depende de la otra.
+
+| | Manos | Cara |
+|---|---|---|
+| Estabilización | Votación del estado de cada dedo, 0,2 s | Mediana de cada gesto, 0,8 s: un parpadeo dura hasta 0,4 |
+| Se guarda de un ejemplo | 21 puntos | Diez gestos y el giro; ningún punto |
 
 **Nunca se acumula retraso.** Un hilo lee la cámara y otro analiza. Entre ambos hay un buzón donde solo cabe el último fotograma: si
 el análisis va lento, se salta imágenes. El navegador confirma cada imagen dibujada y solo entonces
@@ -207,7 +220,9 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 | `GET /health` | los tres | `{"status": "healthy"}`: el proceso responde |
 | `GET /estado` | vision | Cámara, FPS, recursos, protección y modelo |
 | `WS /ws` | vision, a través de `web` | Video, estado y órdenes; protocolo en `canal.py` |
-| `POST /clasificar` | vision | Reclasifica manos guardadas con los límites que se indiquen |
+| `POST /clasificar`, `/clasificar_rostros` | vision | Reclasifican ejemplos guardados con los límites que se indiquen |
+| `PUT /rostro` | vision | Límites de la cara y cara seria |
+| `/api/manos/…`, `/api/cara/…` | web | Ejemplos, métricas, configuraciones, comparación y exportación de cada tema |
 | `PUT /umbrales`, `/limite`, `/imagen` | vision | Límites de clasificación, de temperatura y ajustes de imagen |
 | `POST /expresion` | vision | Analiza el rostro un instante: expresión, motivo y gestos |
 | `POST /api/animo` | web | Lo anterior, redactado en español |

@@ -1,7 +1,14 @@
-<nav aria-label="Etapas">
+{% comment %}Selector de tema y etapas. En «Entrenamiento» el script muestra solo las del tema elegido.{% endcomment %}
+{% url 'entrenamiento' as recorrido %}
+<nav aria-label="Tema" class="pestanas">
+  <a href="{% if tema %}{% url 'calibracion' 'manos' %}{% else %}#1{% endif %}" data-tema="manos"{% if tema == 'manos' %} aria-current="true"{% endif %}>Manos</a>
+  <a href="{% if tema %}{% url 'calibracion' 'cara' %}{% else %}#cara-1{% endif %}" data-tema="cara"{% if tema == 'cara' %} aria-current="true"{% endif %}>Cara</a>
+</nav>
+{% for clave, suyas in temas.items %}{% if not tema or tema == clave %}
+<nav aria-label="Etapas" data-etapas-de="{{ clave }}">
   <ol class="etapas-nav">
-    {% url 'entrenamiento' as recorrido %}
-    {% for etapa in etapas %}<li><a href="{{ recorrido }}#{{ etapa.numero }}" data-etapa="{{ etapa.numero }}" title="{{ etapa.nombre }}" aria-label="Etapa {{ etapa.numero }}: {{ etapa.nombre }}">{{ etapa.numero }}</a></li>{% endfor %}
-    <li><a href="{% url 'calibracion' %}" title="Calibración y evaluación" aria-label="Etapa 9: Calibración y evaluación"{% if request.resolver_match.url_name == 'calibracion' %} aria-current="step"{% endif %}>9</a></li>
+    {% for etapa in suyas %}<li><a href="{{ recorrido }}#{% if clave == 'cara' %}cara-{% endif %}{{ etapa.numero }}" data-etapa="{{ etapa.numero }}" title="{{ etapa.nombre }}" aria-label="Etapa {{ etapa.numero }}: {{ etapa.nombre }}">{{ etapa.numero }}</a></li>{% endfor %}
+    <li><a href="{% url 'calibracion' clave %}" title="Calibración y evaluación" aria-label="Etapa 9: Calibración y evaluación"{% if tema %} aria-current="step"{% endif %}>9</a></li>
   </ol>
 </nav>
+{% endif %}{% endfor %}

@@ -6,12 +6,17 @@ from pathlib import Path
 import pytest
 from django.test import Client
 
-from panel import animo
+from panel import animo, temas
 from panel.models import Preferencia
 from panel.servicios import ErrorVision
+from panel.temas import CARA
 
 pytestmark = pytest.mark.django_db
-GESTOS = dict.fromkeys(animo.NOMBRES, 0.1)
+GESTOS = dict.fromkeys(CARA.GESTOS, 0.1)
+
+
+class Lista(list):
+    aplicadas: list
 
 
 @pytest.fixture
@@ -22,7 +27,8 @@ def cliente():
 @pytest.fixture
 def ver(monkeypatch):
     """Fija la expresión que «vision» dice ver y anota con qué referencia se le pidió."""
-    pedidas = []
+    pedidas, aplicadas = Lista(), []
+    pedidas.aplicadas = aplicadas
 
     def fijar(expresion, gestos=GESTOS, giro=0.1):
         def leer(base):
@@ -32,6 +38,7 @@ def ver(monkeypatch):
             return {"expresion": expresion, "motivo": "Porque sí.", "gestos": gestos, "giro": giro}
 
         monkeypatch.setattr(animo, "leer_expresion", leer)
+        monkeypatch.setattr(temas, "aplicar_criterio_cara", lambda _, base: aplicadas.append(base))
         return pedidas
 
     return fijar
@@ -68,6 +75,7 @@ def test_la_cara_seria_se_usa_para_comparar_y_se_puede_borrar(cliente, ver):
     assert pedidas == [None, GESTOS]  # la referencia nueva no se compara con la anterior
     assert cliente.delete("/api/animo/cara-seria").json() == {"guardada": False}
     assert not Preferencia.objects.exists()
+    assert pedidas.aplicadas == [GESTOS, None]  # la cámara en vivo se entera al momento
 
 
 @pytest.mark.parametrize("expresion", ["feliz", "no visible", "de lado", "ojos cerrados"])
@@ -75,7 +83,7 @@ def test_solo_se_guarda_una_cara_seria(cliente, ver, expresion):
     ver(expresion, GESTOS if expresion in animo.NO_SON_SERIAS else {})
     r = cliente.post("/api/animo/cara-seria")
     assert r.status_code == 409
-    assert r.json()["error"].startswith(animo.RESPUESTAS[expresion])
+    assert r.json()["error"].startswith(animo.EXPRESIONES[expresion])
     assert not Preferencia.objects.exists()
 
 
@@ -108,8 +116,10 @@ def test_exige_post_y_csrf(ver):
 
 def test_hay_texto_para_todo_lo_que_puede_responder_vision():
     """Son servicios distintos: si «vision» añade una expresión, esta prueba lo recuerda."""
-    codigo = (Path(__file__).parents[2] / "vision/vision_app/analisis/expresion.py").read_text()
-    clase = codigo.split("class Expresion(StrEnum):")[1].split("\n\n\n")[0]
-    assert set(re.findall(r'= "(.+)"', clase)) == set(animo.RESPUESTAS)
+    vision = Path(__file__).parents[2] / "vision/vision_app"
+    clase = (vision / "contratos.py").read_text().split("class Expresion(StrEnum):")[1]
+    clase = clase.split("\n\n\n")[0]
+    codigo = (vision / "analisis/expresion.py").read_text()
+    assert set(re.findall(r'= "(.+)"', clase)) == set(animo.EXPRESIONES)
     gestos = codigo.split("\nGESTOS = {")[1].split("\n}")[0]
-    assert set(re.findall(r'^    "(\w+)":', gestos, re.MULTILINE)) == set(animo.NOMBRES)
+    assert set(re.findall(r'^    "(\w+)":', gestos, re.MULTILINE)) == set(CARA.GESTOS)

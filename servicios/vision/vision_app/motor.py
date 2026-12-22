@@ -108,7 +108,7 @@ class Motor:
         self.ultimo: Resultado | None = None
         self.capturados, self.procesados = Ritmo(), Ritmo()
         self.preproceso, self.inferencia, self.calculo = Retardo(), Retardo(), Retardo()
-        self.retardo = Retardo()
+        self.rostro, self.retardo = Retardo(), Retardo()
         self._instantes: OrderedDict[int, float] = OrderedDict()
 
     # --- Avisos ---------------------------------------------------------------
@@ -248,6 +248,8 @@ class Motor:
             self.preproceso.anotar(analisis.preproceso_ms)
             self.inferencia.anotar(analisis.inferencia_ms)
             self.calculo.anotar(analisis.calculo_ms)
+            if analisis.rostro_ms is not None:
+                self.rostro.anotar(analisis.rostro_ms)
         self.ultimo = resultado
         self.procesados.marcar()
         self._avisar()

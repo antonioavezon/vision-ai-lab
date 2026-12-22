@@ -122,5 +122,15 @@ def cambiar_limite(grados: int) -> None:
 
 
 def leer_expresion(base: dict | None) -> dict:
-    """Expresión del rostro: { expresion, motivo, gestos }. Tarda cerca de un segundo."""
+    """Expresión del rostro: { expresion, motivo, gestos, giro }. Tarda cerca de un segundo."""
     return _enviar("POST", "/expresion", {"base": base})
+
+
+def aplicar_criterio_cara(limites: dict, cara_seria: dict | None) -> None:
+    _enviar("PUT", "/rostro", {"limites": limites, "cara_seria": cara_seria})
+
+
+def clasificar_caras(caras: list[list[dict]], limites: dict, cara_seria: dict | None) -> list[dict]:
+    """Por cada ejemplo, la expresión de cada imagen y la del conjunto, según unos límites."""
+    datos = {"limites": limites, "cara_seria": cara_seria, "rostros": caras}
+    return _enviar("POST", "/clasificar_rostros", datos)["expresiones"]

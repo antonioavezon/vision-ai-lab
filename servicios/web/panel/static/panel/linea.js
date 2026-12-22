@@ -1,12 +1,51 @@
 // Línea de tiempo: estado de cada dedo en los últimos segundos, con y sin estabilizar.
 import { COLOR_DEDO } from "./capas.js";
 
-const DURACION_MS = 10_000;
-const PERIODO_MS = 100;
+export const DURACION_MS = 10_000;
+export const PERIODO_MS = 100;
 const ALTO_FILA = 38;
-const ALTO_EJE = 22;
+export const ALTO_EJE = 22;
+const IZQUIERDA = 74;
 const NIVEL = { extendido: 0, "parcialmente doblado": 1, doblado: 2 }; // indeterminado: sin línea
 const DEDOS = Object.keys(COLOR_DEDO);
+
+/** Ajusta el lienzo a su tamaño real y devuelve lo necesario para dibujar en él. */
+export function prepararGrafico(lienzo, alto) {
+  const ancho = lienzo.clientWidth;
+  if (!ancho) return null; // no está a la vista
+  const dpr = devicePixelRatio || 1;
+  lienzo.width = Math.round(ancho * dpr);
+  lienzo.height = Math.round(alto * dpr);
+  lienzo.style.height = `${alto}px`;
+  const p = lienzo.getContext("2d");
+  p.scale(dpr, dpr);
+  const estilo = getComputedStyle(lienzo);
+  const color = (nombre) => estilo.getPropertyValue(nombre).trim();
+  p.font = `13px ${estilo.fontFamily}`;
+  p.textBaseline = "middle";
+  return { p, color, texto: estilo.color, ancho };
+}
+
+/** Marcas de tiempo bajo el gráfico. */
+export function dibujarEje(p, xDe, ahora, y, tinta) {
+  p.fillStyle = tinta;
+  for (const s of [10, 5, 0]) {
+    p.textAlign = s === 10 ? "left" : s === 0 ? "right" : "center";
+    p.fillText(s ? `hace ${s} s` : "ahora", xDe(ahora - s * 1000), y);
+  }
+  p.textAlign = "left";
+}
+
+/** La muestra más cercana al puntero, o null. */
+export function masCercana(lista, cursor, xDe) {
+  if (cursor === null) return null;
+  let mejor = { d: 24, m: null };
+  for (const m of lista) {
+    const d = Math.abs(xDe(m.t) - cursor);
+    if (d < mejor.d) mejor = { d, m };
+  }
+  return mejor.m;
+}
 
 export class LineaDeTiempo {
   #muestras = new Map(); // por identificador de mano
@@ -61,22 +100,12 @@ export class LineaDeTiempo {
 
   #dibujar() {
     this.#dibujada = performance.now();
-    const ancho = this.lienzo.clientWidth;
     const alto = DEDOS.length * ALTO_FILA + ALTO_EJE;
-    if (!ancho) return;
-    const dpr = devicePixelRatio || 1;
-    this.lienzo.width = Math.round(ancho * dpr);
-    this.lienzo.height = Math.round(alto * dpr);
-    this.lienzo.style.height = `${alto}px`;
-    const p = this.lienzo.getContext("2d");
-    p.scale(dpr, dpr);
-    const estilo = getComputedStyle(this.lienzo);
-    const color = (nombre) => estilo.getPropertyValue(nombre).trim();
-    const [texto, suave, rejilla] = [estilo.color, color("--grafico-suave"), color("--grafico-rejilla")];
-    p.font = `13px ${estilo.fontFamily}`;
-    p.textBaseline = "middle";
-
-    const izquierda = 74;
+    const grafico = prepararGrafico(this.lienzo, alto);
+    if (!grafico) return;
+    const { p, color, texto, ancho } = grafico;
+    const [suave, rejilla] = [color("--grafico-suave"), color("--grafico-rejilla")];
+    const izquierda = IZQUIERDA;
     const util = ancho - izquierda - 6;
     const xDe = (t) => izquierda + util * (1 - (this.ahora - t) / DURACION_MS);
     const yDe = (fila, estado) => fila * ALTO_FILA + 8 + NIVEL[estado] * 11;
@@ -90,12 +119,7 @@ export class LineaDeTiempo {
       p.fillStyle = rejilla;
       p.fillRect(izquierda, base, util, 1);
     });
-    p.fillStyle = suave;
-    for (const s of [10, 5, 0]) {
-      p.textAlign = s === 10 ? "left" : s === 0 ? "right" : "center";
-      p.fillText(s ? `hace ${s} s` : "ahora", xDe(this.ahora - s * 1000), alto - 8);
-    }
-    p.textAlign = "left";
+    dibujarEje(p, xDe, this.ahora, alto - 8, suave);
 
     const lista = this.#muestras.get(this.#mano) ?? [];
     const trazar = (serie, tinta, grosor) => {
@@ -127,16 +151,7 @@ export class LineaDeTiempo {
   }
 
   #mostrarCursor(p, lista, xDe, izquierda, alto, tinta) {
-    const cerca =
-      this.#cursor === null
-        ? null
-        : lista.reduce(
-            (mejor, m) => {
-              const d = Math.abs(xDe(m.t) - this.#cursor);
-              return d < mejor.d ? { d, m } : mejor;
-            },
-            { d: 24, m: null },
-          ).m;
+    const cerca = masCercana(lista, this.#cursor, xDe);
     if (!cerca) {
       this.leyenda.textContent =
         "Cada línea: arriba, extendido; al centro, parcialmente doblado; abajo, doblado; interrumpida, indeterminado.";

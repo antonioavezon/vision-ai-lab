@@ -18,7 +18,19 @@ from typing import Protocol
 
 from django.utils import timezone
 
-from .interprete import CALCULO, IA, NUMEROS, SISTEMA, enumerar, interpretar_manos, nombrar
+from .interprete import (
+    CALCULO,
+    EXPRESIONES,
+    IA,
+    NUMEROS,
+    SISTEMA,
+    describir_cabeza,
+    enumerar,
+    interpretar_manos,
+    interpretar_rostro,
+    nombrar,
+    resumir,
+)
 
 EXTENDIDO, PARCIAL = "extendido", "parcialmente doblado"
 DOBLADO, INDETERMINADO = "doblado", "indeterminado"
@@ -34,6 +46,9 @@ class Momento:
     manos: list[dict] | None  # None si la imagen no se pudo analizar
     previas: list[dict] | None = None  # el resultado distinto inmediatamente anterior
     hora_previa: float | None = None
+    rostro: dict | None = None
+    rostro_analizado: bool = False  # distingue «no hay rostro» de «no se buscó»
+    rostro_previo: dict | None = None
 
     def describir(self) -> str:
         nombre = {
@@ -65,11 +80,16 @@ def formato_hora(hora: float) -> str:
     return timezone.localtime(datetime.fromtimestamp(hora, UTC)).strftime("%H:%M:%S")
 
 
+def decimal(valor: float) -> str:
+    return f"{valor:.2f}".replace(".", ",")
+
+
 # --- Elección del momento -----------------------------------------------------
 
 
-def _firma(manos: list[dict]) -> list:
-    return sorted((m["lado"], [d["estado"] for d in m["dedos"].values()]) for m in manos)
+def _firma(resultado: dict) -> tuple:
+    manos = [(m["lado"], [d["estado"] for d in m["dedos"].values()]) for m in resultado["manos"]]
+    return sorted(manos), (resultado.get("rostro") or {}).get("expresion")
 
 
 def elegir_momento(respuesta: dict, evento: int | None) -> Momento:
@@ -79,7 +99,7 @@ def elegir_momento(respuesta: dict, evento: int | None) -> Momento:
         for i, e in enumerate(eventos):
             if e["id"] == evento:
                 previo = eventos[i - 1] if i else None
-                return _crear("anterior", e["hora"], e["manos"], previo)
+                return _crear("anterior", e, previo)
         raise SinDatos("Ese resultado ya no está disponible.")
 
     resultado = respuesta["resultado"]
@@ -89,14 +109,34 @@ def elegir_momento(respuesta: dict, evento: int | None) -> Momento:
         )
     tipo = "congelada" if respuesta["camara"] == "pausada" else "actual"
     manos = resultado["manos"]
-    distintos = [e for e in eventos if manos is None or _firma(e["manos"]) != _firma(manos)]
-    return _crear(tipo, resultado["hora"], manos, distintos[-1] if distintos else None)
+    distintos = [e for e in eventos if manos is None or _firma(e) != _firma(resultado)]
+    return _crear(tipo, resultado, distintos[-1] if distintos else None)
 
 
-def _crear(tipo: str, hora: float, manos: list[dict] | None, previo: dict | None) -> Momento:
-    if previo is None:
-        return Momento(tipo, hora, manos)
-    return Momento(tipo, hora, manos, previo["manos"], previo["hora"])
+def _crear(tipo: str, resultado: dict, previo: dict | None) -> Momento:
+    return Momento(
+        tipo,
+        resultado["hora"],
+        resultado["manos"],
+        previo and previo["manos"],
+        previo and previo["hora"],
+        resultado.get("rostro"),
+        resultado.get("rostro_analizado", False),
+        previo and previo.get("rostro"),
+    )
+
+
+def describir_datos(momento: Momento) -> str | None:
+    """Los datos en que se basa una respuesta, para poder comprobarla."""
+    if momento.manos is None:
+        return None
+    texto = resumir(momento.manos, momento.rostro)
+    if momento.rostro and momento.rostro["gestos"]:
+        gestos = [
+            f"{g.replace('_', ' ')} {decimal(v)}" for g, v in momento.rostro["gestos"].items()
+        ]
+        texto += f" Gestos, de 0 a 1: {'; '.join(gestos)}."
+    return texto
 
 
 # --- Comprensión de la pregunta -----------------------------------------------
@@ -131,9 +171,10 @@ DIRECCIONES = (
 )
 # Se comprueban primero: mencionar un dedo no convierte la pregunta en respondible.
 FUERA_DE_ALCANCE = (
-    r"quien|cara|rostro|color\w*|edad|anos|nombre|persona\w*|ropa|anillo\w*|reloj|unas?|hombre"
-    r"|mujer|triste|feliz|mide\w*|miden|largo|grande|centimetros|grados|angulos?|distancia"
+    r"color\w*|ropa|anillo\w*|reloj|unas?|gafas|lentes|barba|bigote|pelo|sueno|cansad\w*|guap\w*"
+    r"|mide\w*|miden|largo|grande|centimetros|grados|angulos?|distancia|piensa\w*|pienso"
 )
+IDENTIDAD = r"quien|edad|anos|nombre|persona\w*|hombre|mujer|me llamo|me conoces|genero|raza"
 
 
 @dataclass(frozen=True)
@@ -222,6 +263,10 @@ def _dudas(manos: list[dict]) -> str:
     return f" Ojo: no se pudo determinar el estado de {cuantos}, así que podría haber más."
 
 
+def comparado_con(m: Momento) -> str:
+    return f"Comparado con el resultado de las {formato_hora(m.hora_previa)}."
+
+
 def _responder_cambio(p: Pregunta, m: Momento) -> Respuesta:
     if m.previas is None:
         return Respuesta("No hay un resultado anterior con el que comparar.", SISTEMA)
@@ -244,9 +289,7 @@ def _responder_cambio(p: Pregunta, m: Momento) -> Respuesta:
     if not frases and len(m.manos) != len(m.previas):
         frases.append("Cambió la cantidad de manos a la vista.")
     texto = " ".join(frases) or "No cambió nada."
-    return Respuesta(
-        f"{texto} Comparado con el resultado de las {formato_hora(m.hora_previa)}.", CALCULO
-    )
+    return Respuesta(f"{texto} {comparado_con(m)}", CALCULO)
 
 
 def _responder_direccion(p: Pregunta, m: Momento) -> Respuesta:
@@ -366,9 +409,16 @@ def _responder_descripcion(p: Pregunta, m: Momento) -> Respuesta:
     return Respuesta(" ".join(f.texto for f in interpretar_manos(m.manos)), CALCULO)
 
 
+NO_IDENTIFICO = Respuesta(
+    "No sé responder a eso. No identifico a las personas ni deduzco nada sobre ellas: solo "
+    "describo sus dedos y sus gestos.",
+    SISTEMA,
+    entendida=False,
+)
 NO_ENTENDIDA = Respuesta(
-    "No sé responder a eso. Solo dispongo de cuántas manos hay, si son la izquierda o la derecha, "
-    "cómo está cada dedo, hacia dónde apunta y qué cambió.",
+    "No sé responder a eso. De las manos sé cuántas hay, cuál es cada una, cómo está cada dedo y "
+    "hacia dónde apunta. De la cara, tu expresión, los ojos, la boca, las cejas y hacia dónde la "
+    "giras. También, qué cambió.",
     SISTEMA,
     entendida=False,
 )
@@ -414,18 +464,208 @@ REGLAS: tuple[tuple[Callable[[Pregunta], bool], Callable[[Pregunta, Momento], Re
 )
 
 
+# --- Preguntas sobre la cara --------------------------------------------------
+
+EXPRESION_DE = (  # el orden importa: «ojos cerrados» no es un estado de los dedos
+    ("feliz", r"feliz|felices|alegre\w*"),
+    ("contento", r"content[oa]"),
+    ("triste", r"triste\w*|desanimad[oa]"),
+    ("enojado", r"enojad[oa]|enfadad[oa]|molest[oa]|furios[oa]"),
+    ("sorprendido", r"sorprendid[oa]|asombrad[oa]"),
+    ("serio", r"seri[oa]"),
+    ("guiño", r"guin\w*"),
+)
+OJOS, BOCA, CEJAS = r"ojos?|parpad\w*", r"boca|labios?", r"cejas?"
+SONRISA = r"sonri\w*|rei\w*|rio|riendo"
+CABEZA = r"cabeza|de perfil|de lado|gir\w*|inclinad\w*"
+ANIMO = r"expresion\w*|animo|(?:me|te) (?:siento|sientes|veo|ves)|como estoy"
+CARA = r"caras?|rostros?"
+
+
+def _expresion_pedida(p: Pregunta) -> str | None:
+    return next((e for e, patron in EXPRESION_DE if p.dice(patron)), None)
+
+
+def es_de_cara(p: Pregunta) -> bool:
+    return _expresion_pedida(p) is not None or p.dice(
+        f"{OJOS}|{BOCA}|{CEJAS}|{SONRISA}|{CABEZA}|{ANIMO}|{CARA}"
+    )
+
+
+def _valor(rostro: dict, gesto: str) -> str:
+    return decimal(rostro["gestos"][gesto])
+
+
+def _cara_ojos(p: Pregunta, r: dict) -> Respuesta:
+    cerrados = [lado for lado in ("izquierdo", "derecho") if f"ojo_{lado}_cerrado" in r["destacan"]]
+    medida = ", ".join(f"{la} {_valor(r, f'ojo_{la}_cerrado')}" for la in ("izquierdo", "derecho"))
+    if len(cerrados) == 2:
+        estado = "tienes los ojos cerrados"
+    elif cerrados:
+        estado = f"tienes cerrado solo el ojo {cerrados[0]}"
+    else:
+        muy = "muy " if "ojos_abiertos" in r["destacan"] else ""
+        estado = f"tienes los ojos {muy}abiertos"
+    pregunta_cerrados = p.dice(r"cerrad\w*")
+    texto = estado
+    if len(cerrados) != 1 and (pregunta_cerrados or p.dice(r"abiert\w*")):
+        texto = f"{'sí' if bool(cerrados) == pregunta_cerrados else 'no'}, {estado}"
+    return Respuesta(
+        f"{_mayuscula(texto)}. Cuánto se cierra cada uno, de 0 a 1: {medida}.", CALCULO
+    )
+
+
+def _cara_boca(p: Pregunta, r: dict) -> Respuesta:
+    abierta = "boca_abierta" in r["destacan"]
+    estado = f"tienes la boca {'abierta' if abierta else 'cerrada o casi cerrada'}"
+    if p.dice(r"abiert\w*|cerrad\w*"):
+        estado = f"{'sí' if abierta == p.dice(r'abiert\w*') else 'no'}, {estado}"
+    return Respuesta(f"{_mayuscula(estado)}: {_valor(r, 'boca_abierta')} de 1.", CALCULO)
+
+
+def _cara_cejas(p: Pregunta, r: dict) -> Respuesta:
+    if {"cejas_arriba", "cejas_juntas_arriba"} & set(r["destacan"]):
+        estado, arriba = "tienes las cejas levantadas", True
+    elif "cejas_abajo" in r["destacan"]:
+        estado, arriba = "tienes las cejas bajas", False
+    else:
+        estado, arriba = "tienes las cejas en una posición normal", None
+    if p.dice(r"levant\w*|alt[ao]s?|arriba|subid\w*"):
+        estado = f"{'sí' if arriba else 'no'}, {estado}"
+    elif p.dice(r"baj[ao]s?|abajo|frunc\w*"):
+        estado = f"{'sí' if arriba is False else 'no'}, {estado}"
+    medida = f"altas {_valor(r, 'cejas_arriba')}, bajas {_valor(r, 'cejas_abajo')}"
+    return Respuesta(f"{_mayuscula(estado)}. De 0 a 1: {medida}.", CALCULO)
+
+
+def _cara_sonrisa(p: Pregunta, r: dict) -> Respuesta:
+    if "sonrisa" in r["destacan"]:
+        texto = "Sí, tienes una sonrisa clara"
+    elif r["expresion"] == "contento":
+        texto = "Un poco: tienes una sonrisa leve"
+    else:
+        texto = "No estás sonriendo"
+    return Respuesta(f"{texto}: {_valor(r, 'sonrisa')} de 1.", CALCULO)
+
+
+def _cara_cabeza(p: Pregunta, r: dict) -> Respuesta:
+    if cabeza := describir_cabeza(r):
+        return Respuesta(f"Tienes la cabeza {cabeza}.", CALCULO)
+    return Respuesta("Estás casi de frente a la cámara, con la cabeza recta.", CALCULO)
+
+
+def _cara_expresion(p: Pregunta, r: dict) -> Respuesta:
+    pedida = _expresion_pedida(p)
+    texto = EXPRESIONES[r["expresion"]]
+    if pedida and not p.negada:
+        parecidas = {"feliz", "contento"}
+        acierta = r["expresion"] == pedida or {r["expresion"], pedida} == parecidas
+        texto = f"{'Sí' if acierta else 'No lo parece'}: {texto[0].lower()}{texto[1:]}"
+    return Respuesta(f"{texto} {r['motivo']}", CALCULO)
+
+
+def cambio_de_cara(m: Momento) -> str | None:
+    """Qué cambió en el rostro, o None si nada."""
+    antes, ahora = m.rostro_previo, m.rostro
+    if antes is None or ahora is None:
+        if antes is ahora:
+            return None
+        return "Apareció tu rostro." if antes is None else "Ya no se ve tu rostro."
+    if antes["expresion"] == ahora["expresion"]:
+        return None
+    return f"Tu expresión pasó de «{antes['expresion']}» a «{ahora['expresion']}»."
+
+
+REGLAS_CARA = (
+    (OJOS, _cara_ojos),
+    (BOCA, _cara_boca),
+    (CEJAS, _cara_cejas),
+    (SONRISA, _cara_sonrisa),
+    (CABEZA, _cara_cabeza),
+)
+
+
+def responder_cara(p: Pregunta, m: Momento) -> Respuesta:
+    if not m.rostro_analizado:
+        return Respuesta("En ese momento no se estaba analizando el rostro.", SISTEMA)
+    if p.dice(r"cambi\w*|diferen\w*|antes|anterior"):
+        if m.previas is None:
+            return Respuesta("No hay un resultado anterior con el que comparar.", SISTEMA)
+        return Respuesta(
+            f"{cambio_de_cara(m) or 'Tu expresión no cambió.'} {comparado_con(m)}", CALCULO
+        )
+    r = m.rostro
+    if r is None:
+        return Respuesta(EXPRESIONES["no visible"], IA)
+    if p.dice(r"confianza|segur[oa]s?|seguridad|certeza"):
+        texto = (
+            "El modelo no entrega una confianza sobre la expresión, solo la fuerza de cada gesto."
+        )
+        return Respuesta(f"{texto} {r['motivo']}", IA)
+    if p.dice(r"cuant[ao]s (?:caras|rostros)"):
+        return Respuesta("Veo un rostro. Si hay varios, solo analizo el más grande.", IA)
+    if _expresion_pedida(p) or p.dice(ANIMO):
+        return _cara_expresion(p, r)
+    regla = next((responder for patron, responder in REGLAS_CARA if p.dice(patron)), None)
+    if regla is _cara_cabeza:
+        return regla(p, r)
+    if regla and not r["gestos"]:
+        return Respuesta(EXPRESIONES["de lado"], CALCULO)
+    if regla:
+        return regla(p, r)
+    if p.dice(r"ves|detectas|hay|reconoces|como|describe\w*|viendo|que cara"):
+        return Respuesta(" ".join(f.texto for f in interpretar_rostro(r)), CALCULO)
+    return NO_ENTENDIDA
+
+
+# --- Motor --------------------------------------------------------------------
+
+PALABRAS_MANO = r"manos?|dedos?|punos?|palma"
+
+
+def _responder_cambios(p: Pregunta, m: Momento, solo_manos: bool) -> Respuesta:
+    """«¿Qué cambió?», sin más, se refiere a las manos y a la cara."""
+    if m.previas is None or solo_manos or not m.rostro_analizado:
+        return _responder_cambio(p, m)
+    cara = cambio_de_cara(m)
+    if cara is None:
+        return _responder_cambio(p, m)
+    manos = _responder_cambio(p, m)
+    if manos.texto.startswith("No cambió nada."):
+        return Respuesta(f"{cara} {comparado_con(m)}", CALCULO)
+    return Respuesta(f"{cara} {manos.texto}", CALCULO)
+
+
+def _describir_todo(m: Momento) -> Respuesta:
+    frases = interpretar_manos(m.manos)
+    if m.rostro_analizado:
+        if m.rostro and not m.manos:
+            frases = []  # basta con lo que sí se ve
+        frases += interpretar_rostro(m.rostro) if m.rostro or m.manos else []
+        if not m.rostro and not m.manos:
+            return Respuesta("No se detecta ninguna mano ni ningún rostro.", IA)
+    return Respuesta(" ".join(f.texto for f in frases), CALCULO)
+
+
 class MotorReglas:
     def responder(self, pregunta: str, momento: Momento) -> Respuesta:
         p = comprender(pregunta)
+        if p.dice(IDENTIDAD):
+            return NO_IDENTIFICO
         if p.dice(FUERA_DE_ALCANCE):
             return NO_ENTENDIDA
+        habla_de_manos = bool(p.dedos) or p.dice(PALABRAS_MANO)
+        if es_de_cara(p) and not habla_de_manos:
+            return responder_cara(p, momento)
         regla = next((responder for coincide, responder in REGLAS if coincide(p)), None)
         if regla is None:
             return NO_ENTENDIDA
         if momento.manos is None:
             return Respuesta("Esa imagen no se pudo analizar, así que no lo sé.", SISTEMA)
         if regla is _responder_cambio:
-            return regla(p, momento)
+            return _responder_cambios(p, momento, habla_de_manos)
+        if regla is _responder_descripcion and not habla_de_manos:
+            return _describir_todo(momento)
         manos = momento.manos
         # «…en la mano izquierda»: se responde solo sobre ella, salvo al preguntar por el lado.
         if len(p.lados) == 1 and regla not in (_responder_lado, _responder_cantidad_de_manos):

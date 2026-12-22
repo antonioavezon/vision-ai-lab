@@ -236,6 +236,11 @@ margen en los 8 GB de VRAM. No se descargó ni se probó. Un LLM solo podrá **e
 
 - [MediaPipe Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker)
 - [MediaPipe Face Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker)
+- Fichas de los modelos, de donde procede lo que la aplicación explica sobre su entrenamiento:
+  [manos](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Hand%20Tracking%20(Lite_Full)%20with%20Fairness%20Oct%202021.pdf),
+  [detección del rostro](https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf),
+  [puntos del rostro](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf) y
+  [gestos](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf)
 - [MediaPipe Gesture Recognizer](https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer)
 - [MediaPipe: configuración de Python](https://developers.google.com/edge/mediapipe/solutions/setup_python)
 - [MediaPipe: versiones](https://github.com/google-ai-edge/mediapipe/releases)

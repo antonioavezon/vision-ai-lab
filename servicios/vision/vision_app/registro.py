@@ -1,7 +1,7 @@
 """Registro de los cambios relevantes. Vive en memoria: se pierde al reiniciar el servicio.
 
 Permite preguntar por un resultado anterior y saber qué cambió. No guarda imágenes ni
-puntos, solo el lado de cada mano y el estado de sus dedos.
+puntos, solo el lado de cada mano, el estado de sus dedos y la expresión del rostro.
 """
 
 import itertools
@@ -20,6 +20,8 @@ class Evento:
     id: int
     hora: float  # segundos desde 1970
     manos: list[dict]
+    rostro: dict | None = None  # null si no había ninguno o no se buscó
+    rostro_analizado: bool = False
 
 
 class Registro:
@@ -30,15 +32,21 @@ class Registro:
         self._anotada = self._candidata = None
         self._desde = 0.0
 
-    def observar(self, resultado: Resultado | None, describir, hora: float) -> None:
+    def observar(
+        self, resultado: Resultado | None, describir_mano, describir_rostro, hora: float
+    ) -> None:
         """Se llama con cada imagen. Anota el resultado si cambió y se mantuvo un instante."""
         if resultado is None or resultado.analisis is None:
             self._candidata = None
             return
-        manos = resultado.analisis.manos
+        analisis = resultado.analisis
+        manos, rostro = analisis.manos, analisis.rostro
         # Sin el identificador: perder y recuperar la misma mano no es un cambio.
-        firma = tuple(
-            sorted((m.seguimiento.lado, tuple(m.seguimiento.estados.values())) for m in manos)
+        firma = (
+            tuple(
+                sorted((m.seguimiento.lado, tuple(m.seguimiento.estados.values())) for m in manos)
+            ),
+            rostro.lectura.expresion if rostro else None,
         )
         instante = resultado.fotograma.instante
         if firma != self._candidata:
@@ -47,7 +55,15 @@ class Registro:
             return
         self._anotada = firma
         with self._cerrojo:
-            self._eventos.append(Evento(next(self._ids), hora, [describir(m) for m in manos]))
+            self._eventos.append(
+                Evento(
+                    next(self._ids),
+                    hora,
+                    [describir_mano(m) for m in manos],
+                    describir_rostro(rostro) if rostro else None,
+                    analisis.rostro_analizado,
+                )
+            )
 
     def eventos(self) -> list[Evento]:
         """Del más antiguo al más reciente."""

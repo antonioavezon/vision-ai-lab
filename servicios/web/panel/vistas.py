@@ -8,8 +8,8 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from .acceso import clave_correcta, recordar
 from .autor import AUTOR
-from .consultas import MOTOR, SinDatos, elegir_momento, formato_hora
-from .etapas import ETAPAS
+from .consultas import MOTOR, SinDatos, describir_datos, elegir_momento, formato_hora
+from .etapas import APRENDIZAJE, ETAPAS, POR_TEMA
 from .interprete import interpretar, narrar, resumir
 from .preferencias import VELOCIDADES, VOCES
 from .preferencias import leer as leer_preferencias
@@ -17,7 +17,7 @@ from .servicios import comprobar_servicios, consultar_resultado, sintetizar
 
 LARGO_MAXIMO = 200
 LARGO_MAXIMO_VOZ = 800
-PREGUNTAS_DE_EJEMPLO = (
+PREGUNTAS_MANOS = (
     "¿Qué estás viendo?",
     "¿Cuántas manos detectas?",
     "¿Cuántos dedos tengo extendidos?",
@@ -27,6 +27,17 @@ PREGUNTAS_DE_EJEMPLO = (
     "¿Tengo el dedo índice extendido?",
     "¿Cuántos dedos están orientados hacia arriba?",
 )
+PREGUNTAS_CARA = (
+    "¿Ves mi cara?",
+    "¿Qué expresión tengo?",
+    "¿Estoy sonriendo?",
+    "¿Tengo los ojos abiertos?",
+    "¿Tengo la boca abierta?",
+    "¿Tengo las cejas levantadas?",
+    "¿Hacia dónde tengo girada la cabeza?",
+    "¿Qué cambió en mi expresión?",
+)
+VER = ("todo", "manos", "cara")
 
 
 @require_GET
@@ -37,13 +48,15 @@ def camara(request):
 
 @require_GET
 def recorrido(request):
-    return render(request, "panel/recorrido.html", {"etapas": ETAPAS})
+    return render(
+        request, "panel/recorrido.html", {"temas": POR_TEMA, "pasos": APRENDIZAJE, "etapas": ETAPAS}
+    )
 
 
 @require_GET
 @ensure_csrf_cookie
 def entrenamiento(request):
-    return render(request, "panel/entrenamiento.html", {"etapas": ETAPAS})
+    return render(request, "panel/entrenamiento.html", {"etapas": ETAPAS, "temas": POR_TEMA})
 
 
 def _manos(respuesta: dict) -> list[dict] | None:
@@ -82,11 +95,15 @@ def interpretacion(request):
     respuesta = consultar_resultado()
     if respuesta is None:
         return JsonResponse({"error": "El servicio de visión no responde."}, status=503)
-    frases = interpretar(respuesta)
+    ver = request.GET.get("ver", "todo")
+    if ver not in VER:
+        return JsonResponse({"error": "La petición no es válida."}, status=400)
+    frases = interpretar(respuesta, ver)
+    analizado = _manos(respuesta) is not None
     return JsonResponse(
         {
             "texto": " ".join(f.texto for f in frases),
-            "narracion": narrar(manos) if (manos := _manos(respuesta)) is not None else None,
+            "narracion": narrar(respuesta["resultado"], ver) if analizado else None,
             "frases": [asdict(f) for f in frases],
             "fotograma": (respuesta["resultado"] or {}).get("id"),
         }
@@ -96,7 +113,11 @@ def interpretacion(request):
 @require_GET
 @ensure_csrf_cookie
 def consulta(request):
-    return render(request, "panel/consulta.html", {"ejemplos": PREGUNTAS_DE_EJEMPLO})
+    return render(
+        request,
+        "panel/consulta.html",
+        {"grupos": (("Manos", PREGUNTAS_MANOS), ("Cara", PREGUNTAS_CARA))},
+    )
 
 
 @require_POST
@@ -124,7 +145,7 @@ def preguntar(request):
         | {
             "momento": momento.describir(),
             # Los datos en que se basa, para poder comprobar la respuesta.
-            "datos": resumir(momento.manos) if momento.manos is not None else None,
+            "datos": describir_datos(momento),
         }
     )
 
@@ -136,7 +157,11 @@ def historial(request):
     if actual is None:
         return JsonResponse({"error": "El servicio de visión no responde."}, status=503)
     eventos = [
-        {"id": e["id"], "hora": formato_hora(e["hora"]), "texto": resumir(e["manos"])}
+        {
+            "id": e["id"],
+            "hora": formato_hora(e["hora"]),
+            "texto": resumir(e["manos"], e.get("rostro")),
+        }
         for e in reversed(actual["eventos"])
     ]
     return JsonResponse({"eventos": eventos})

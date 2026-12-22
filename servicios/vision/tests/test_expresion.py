@@ -2,6 +2,7 @@
 
 import threading
 import time
+from dataclasses import asdict
 
 import cv2
 import numpy as np
@@ -9,20 +10,30 @@ import pytest
 from test_deteccion import MODELOS, en_jpeg, foto
 
 from vision_app.analisis.analizador import Analizador
-from vision_app.analisis.expresion import GESTOS, Expresion, leer
+from vision_app.analisis.expresion import (
+    GESTOS,
+    LimitesRostro,
+    exigencias,
+    leer,
+    leer_base,
+    leer_guardados,
+    resumir,
+)
 from vision_app.analisis.mediapipe_rostro import RostroMediaPipe
 from vision_app.analisis.modo_rostro import ModoRostro, RostroNoDisponible
 from vision_app.analisis.preproceso import preparar
 from vision_app.analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
-from vision_app.contratos import Fotograma, Recuadro, Rostro
+from vision_app.analisis.seguimiento_rostro import CriterioRostro, RastreadorRostro
+from vision_app.contratos import Expresion, Fotograma, Punto, Recuadro, Rostro
 
 E = Expresion
 CAJA = Recuadro(0.3, 0.3, 0.6, 0.7)
+PUNTOS = tuple(Punto(0.3 + i / 2000, 0.3 + (i * 7 % 478) / 1500, 0.0) for i in range(478))
 
 
 def rostro(giro=0.0, **gestos):
     """Gestos con los nombres de este proyecto, traducidos a los del modelo."""
-    return Rostro(CAJA, {o: v for g, v in gestos.items() for o in GESTOS[g]}, giro)
+    return Rostro(CAJA, {o: v for g, v in gestos.items() for o in GESTOS[g]}, giro, PUNTOS)
 
 
 @pytest.mark.parametrize(
@@ -58,7 +69,52 @@ def test_sin_referencia(gestos, esperada):
     ],
 )
 def test_comparando_con_la_propia_cara_seria(base, gestos, esperada):
-    assert leer([rostro(**gestos)] * 5, base).expresion is esperada
+    assert leer([rostro(**gestos)] * 5, resumir([rostro(**base)])).expresion is esperada
+
+
+@pytest.mark.parametrize(
+    "datos",
+    [{}, {"sonrisa_clara": 0.5}, None]
+    + [asdict(LimitesRostro()) | c for c in ({"sonrisa_clara": 0.2}, {"enojo_cejas": "x"})]
+    + [asdict(LimitesRostro()) | {"ojos_cerrados": 1.5}, asdict(LimitesRostro()) | {"otro": 1}],
+)
+def test_rechaza_limites_invalidos(datos):
+    with pytest.raises(ValueError, match="límite|leve"):
+        LimitesRostro.desde(datos)
+
+
+def test_los_limites_se_pueden_cambiar():
+    estrictos = LimitesRostro.desde(asdict(LimitesRostro()) | {"sonrisa_clara": 0.95})
+    assert leer([rostro(sonrisa=0.8)], None, estrictos).expresion is E.CONTENTO
+
+
+def test_la_cara_seria_debe_tener_los_diez_gestos():
+    completa = resumir([rostro()])
+    assert leer_base(completa) == completa
+    assert leer_base(None) is None
+    for mala in ({}, {"sonrisa": 0.5}, completa | {"sonrisa": 2}):
+        with pytest.raises(ValueError, match="cara seria"):
+            leer_base(mala)
+
+
+def test_las_exigencias_mostradas_son_las_que_deciden():
+    """La interfaz dibuja estos límites: superarlos debe cambiar la respuesta."""
+    base = resumir([rostro(comisuras_abajo=0.1, cejas_abajo=0.4)])
+    for referencia in (None, base):
+        desde = exigencias(referencia, LimitesRostro())
+        for gesto, esperada in (("cejas_abajo", E.ENOJADO), ("comisuras_abajo", E.TRISTE)):
+            encima = leer([rostro(**{gesto: desde[gesto] + 0.01})], referencia)
+            debajo = leer([rostro(**{gesto: desde[gesto] - 0.01})], referencia)
+            assert (encima.expresion, debajo.expresion) == (esperada, E.SERIO)
+
+
+def test_un_ejemplo_guardado_se_relee_igual():
+    vistos = [rostro(sonrisa=s) for s in (0.45, 0.6, 0.7)]
+    cuadros = [(resumir([r]), r.giro) for r in vistos]
+    imagenes, final = leer_guardados(cuadros, None, LimitesRostro())
+    assert imagenes == [E.CONTENTO, E.FELIZ, E.FELIZ]
+    assert final is leer(vistos).expresion is E.FELIZ
+    assert leer_guardados([], None, LimitesRostro()) == ([], None)
 
 
 def test_un_parpadeo_no_cambia_la_respuesta():
@@ -179,14 +235,14 @@ def test_si_falla_el_modelo_de_rostros_las_manos_siguen():
 
     modo = ModoRostro()
     modo.mostrar("a", True)
-    analizador = Analizador(
-        SinManos, Rastreador(Ajustes(), Fluctuacion()), None, modo, crear_rostro
-    )
+    seguir = RastreadorRostro(Ajustes(), Fluctuacion(), CriterioRostro())
+    manos = Rastreador(Ajustes(), Fluctuacion())
+    analizador = Analizador(SinManos, manos, None, modo, crear_rostro, seguir)
     imagen = foto("retrato.jpg")
     alto, ancho = imagen.shape[:2]
     analisis = analizador.analizar(Fotograma(1, 0.0, en_jpeg(imagen), ancho, alto))
     assert analisis.manos == ()
-    assert analisis.rostro is None
+    assert (analisis.rostro, analisis.rostro_analizado) == (None, False)
     assert not modo.activo
     with pytest.raises(RostroNoDisponible):
         modo.observar(1)

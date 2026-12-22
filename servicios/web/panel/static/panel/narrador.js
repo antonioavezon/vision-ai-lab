@@ -1,8 +1,8 @@
 // Lectura automática: habla solo cuando el resultado cambió y se mantuvo un tiempo.
 
 /** Resume lo que se ve. No incluye medidas, que varían en cada imagen. */
-const firmar = (manos) =>
-  JSON.stringify(manos.map((m) => [m.lado, Object.values(m.dedos).map((d) => d.estado)]).sort());
+const firmar = (manos, cara) =>
+  JSON.stringify([manos.map((m) => [m.lado, Object.values(m.dedos).map((d) => d.estado)]).sort(), cara?.expresion]);
 
 export class Narrador {
   #firma = null;
@@ -22,10 +22,10 @@ export class Narrador {
     this.#firma = this.#resuelta = this.#dicho = null;
   }
 
-  /** Se llama con cada imagen nueva. */
-  async observar(manos) {
+  /** Se llama con cada imagen nueva. «cara» es null si no se ve o no interesa. */
+  async observar(manos, cara = null) {
     if (this.voz.modo !== "auto") return;
-    const firma = firmar(manos);
+    const firma = firmar(manos, cara);
     const t = this.ahora();
     if (firma !== this.#firma) {
       this.#firma = firma;
@@ -34,8 +34,8 @@ export class Narrador {
     }
     if (firma === this.#resuelta || this.#ocupado || t - this.#desde < this.voz.espera) return;
     this.#resuelta = firma;
-    if (!manos.length) {
-      // Sin manos no se dice nada, pero la próxima se anuncia aunque sea igual a la anterior.
+    if (!manos.length && !cara) {
+      // Sin nada que ver no se habla, pero lo próximo se anuncia aunque sea igual a lo anterior.
       this.#dicho = null;
       return;
     }

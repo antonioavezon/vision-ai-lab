@@ -27,9 +27,16 @@
 
     <h3>Puedes preguntar</h3>
     <p class="nota">Pulsa una para copiarla en «Pregunta».</p>
-    <ul class="sugerencias">
-      {% for e in ejemplos %}<li><button type="button" data-pregunta="{{ e }}">{{ e }}</button></li>{% endfor %}
-    </ul>
+    <div class="columnas">
+      {% for nombre, preguntas in grupos %}
+      <div>
+        <h4>{{ nombre }}</h4>
+        <ul class="sugerencias">
+          {% for e in preguntas %}<li><button type="button" data-pregunta="{{ e }}">{{ e }}</button></li>{% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
 
     <h3>Respuestas</h3>
     {% include "panel/partes/voz.html" with solo_respuestas=True %}

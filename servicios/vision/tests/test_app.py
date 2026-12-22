@@ -13,6 +13,7 @@ from vision_app.analisis.analizador import Criterio
 from vision_app.analisis.clasificacion import Umbrales
 from vision_app.analisis.modo_rostro import ModoRostro, RostroNoDisponible
 from vision_app.analisis.seguimiento import Ajustes, Fluctuacion
+from vision_app.analisis.seguimiento_rostro import CriterioRostro
 from vision_app.captura.camaras import Camara, Modo
 from vision_app.monitor.proteccion import Proteccion
 from vision_app.monitor.recursos import Recursos
@@ -37,6 +38,8 @@ def cliente(camara, procesador):
             Fluctuacion(),
             Criterio(),
             ModoRostro(),
+            CriterioRostro(),
+            Fluctuacion(),
             medir=lambda: Recursos(cpu_c=50.0),
             listar_camaras=lambda: CAMARAS,
             gracia_s=0.05,
@@ -309,3 +312,32 @@ def test_la_expresion_con_la_camara_encendida(cliente, monkeypatch):
         r = cliente.post("/expresion", json={})
         assert r.status_code == 503
         assert "descargar_modelos" in r.json()["detail"]
+
+
+def test_criterio_del_rostro(cliente):
+    estado = cliente.get("/estado").json()["rostro"]
+    assert estado["cara_seria"] is None
+    assert estado["exigencias"]["sonrisa"] == estado["limites"]["sonrisa_clara"]
+    limites = estado["limites"] | {"sonrisa_clara": 0.7}
+    base = dict.fromkeys(estado["exigencias"], 0.1)
+    r = cliente.put("/rostro", json={"limites": limites, "cara_seria": base})
+    assert r.status_code == 200
+    estado = cliente.get("/estado").json()["rostro"]
+    assert (estado["limites"], estado["cara_seria"]) == (limites, base)
+    assert estado["exigencias"]["cejas_abajo"] == pytest.approx(0.35)
+    for malo in ({"limites": {}}, {"limites": limites, "cara_seria": {"sonrisa": 1}}):
+        assert cliente.put("/rostro", json=malo).status_code == 422
+
+
+def test_reclasificar_rostros_guardados(cliente):
+    estado = cliente.get("/estado").json()["rostro"]
+    gestos = dict.fromkeys(estado["exigencias"], 0.0)
+    ejemplo = [{"gestos": gestos | {"sonrisa": s}, "giro": 0.1} for s in (0.4, 0.8, 0.9)]
+    datos = {"limites": estado["limites"], "rostros": [ejemplo, []]}
+    r = cliente.post("/clasificar_rostros", json=datos)
+    assert r.json()["expresiones"] == [
+        {"imagenes": ["contento", "feliz", "feliz"], "final": "feliz"},
+        {"imagenes": [], "final": None},
+    ]
+    datos["rostros"] = [[{"gestos": {"sonrisa": 1}, "giro": 0}]]
+    assert cliente.post("/clasificar_rostros", json=datos).status_code == 422

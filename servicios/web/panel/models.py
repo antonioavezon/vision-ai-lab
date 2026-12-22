@@ -1,6 +1,7 @@
 """Ejemplos etiquetados por el usuario y configuraciones de límites.
 
-Nunca se guarda la imagen: solo los puntos que estimó el modelo y las etiquetas.
+Nunca se guarda la imagen: de las manos, los puntos que estimó el modelo; del rostro, diez
+gestos y el giro de la cabeza, que no permiten reconstruirlo ni reconocer a nadie.
 """
 
 from django.db import models
@@ -38,6 +39,35 @@ class Configuracion(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["activa"], condition=models.Q(activa=True), name="una_sola_activa"
+            )
+        ]
+
+
+class EjemploCara(models.Model):
+    creado = models.DateTimeField(auto_now_add=True)
+    conjunto = models.CharField(max_length=12, choices=Ejemplo.Conjunto)
+    expresion = models.CharField(max_length=20)  # la esperada
+    condiciones = models.JSONField(default=list)
+    # Gestos y giro en varias imágenes seguidas. Vacío si el modelo no vio ningún rostro.
+    cuadros = models.JSONField(default=list)
+    inferencia_ms = models.FloatField(null=True)
+    retardo_ms = models.FloatField(null=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+
+class ConfiguracionCara(models.Model):
+    nombre = models.CharField(max_length=40, unique=True)
+    creada = models.DateTimeField(auto_now_add=True)
+    umbrales = models.JSONField()
+    activa = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["activa"], condition=models.Q(activa=True), name="una_sola_activa_cara"
             )
         ]
 

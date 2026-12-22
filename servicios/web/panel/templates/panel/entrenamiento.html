@@ -12,22 +12,24 @@
     {% include "panel/partes/controles.html" %}
     <p id="aviso" class="aviso" role="alert" hidden></p>
     <p id="nota-imagen" class="nota"></p>
-    <div class="ajustes" data-con-mano hidden>
+    <div class="ajustes" data-tema-de="manos"><div data-con-mano hidden>
       <label>Mano <select id="puntos-mano"></select></label>
-    </div>
+    </div></div>
   </div>
 
   <div class="panel zona-resultado">
     {% include "panel/partes/etapas_nav.html" %}
 
     {% for etapa in etapas %}
-    <section class="etapa" id="etapa-{{ etapa.numero }}" aria-labelledby="t-etapa-{{ etapa.numero }}"{% if not forloop.first %} hidden{% endif %}>
-      <h2 id="t-etapa-{{ etapa.numero }}" tabindex="-1">{{ etapa.numero }}. {{ etapa.nombre }} <span class="origen" data-origen="{{ etapa.origen }}">{{ etapa.origen }}</span></h2>
+    <section class="etapa" id="etapa-{{ etapa.tema }}-{{ etapa.numero }}" data-numero="{{ etapa.numero }}" data-tema-etapa="{{ etapa.tema }}" aria-labelledby="t-etapa-{{ etapa.tema }}-{{ etapa.numero }}"{% if not forloop.first %} hidden{% endif %}>
+      <h2 id="t-etapa-{{ etapa.tema }}-{{ etapa.numero }}" tabindex="-1">{{ etapa.numero }}. {{ etapa.nombre }} <span class="origen" data-origen="{{ etapa.origen }}">{{ etapa.origen }}</span></h2>
       <dl class="flujo">
         <div><dt>Entra</dt><dd>{{ etapa.entra }}</dd></div>
         <div><dt>Qué ocurre</dt><dd>{{ etapa.ocurre }}</dd></div>
         <div><dt>Sale</dt><dd>{{ etapa.sale }}</dd></div>
       </dl>
+
+      {% include "panel/partes/red.html" %}
 
       <h3>Ahora mismo</h3>
       {% if etapa.numero == 1 %}
@@ -52,7 +54,29 @@
         <figure><canvas id="e2-cambiados"></canvas><figcaption>Si se confundiera el orden</figcaption></figure>
         <figure><canvas id="e2-reducida" class="cuadrada"></canvas><figcaption>Reducida a 192 × 192</figcaption></figure>
       </div>
-      <p class="nota">En las tres primeras, más claro significa más cantidad de ese color. La primera red trabaja con la imagen reducida a 192 × 192; esa última reducción la hace el modelo por dentro, y aquí se reproduce de forma aproximada.</p>
+      <p class="nota">En las tres primeras, más claro significa más cantidad de ese color. La red que busca manos trabaja con la imagen reducida a 192 × 192; esa última reducción la hace el modelo por dentro, y aquí se reproduce de forma aproximada. La que busca la cara recibe un cuadrado de 128 × 128, que verás en su etapa 3.</p>
+      {% elif etapa.tema == 'cara' %}
+      <p data-sin-cara class="nota">Mira a la cámara para ver tu rostro aquí.</p>
+      <div{% if etapa.numero != 3 and etapa.numero != 7 %} data-con-cara hidden{% endif %}>
+        {% if etapa.numero == 3 %}
+        <p id="e3c-resultado" class="resultado"></p>
+        <div class="miniaturas una"><figure><canvas id="e3c-zona" class="cuadrada"></canvas><figcaption>Lo que recibe la red: un cuadrado de la imagen reducido a 128 × 128, sin espejar. Compara cuántos píxeles quedan para tu cara si te alejas.</figcaption></figure></div>
+        <p id="e3c-detalle" class="nota"></p>
+        {% elif etapa.numero == 4 %}
+        <div class="miniaturas una"><figure><canvas id="e4c-recorte" class="cuadrada"></canvas><figcaption>Tu cara a 256 × 256, con un margen, como la recibe la segunda red. El modelo además la endereza.</figcaption></figure></div>
+        {% include "panel/partes/cara_puntos.html" %}
+        {% elif etapa.numero == 5 %}
+        {% include "panel/partes/cara_gestos.html" %}
+        {% elif etapa.numero == 6 %}
+        <p id="e6c-resultado" class="resultado"></p>
+        <p id="e6c-motivo" class="nota"></p>
+        {% include "panel/partes/cara_reglas.html" %}
+        {% include "panel/partes/animo.html" %}
+        {% elif etapa.numero == 7 %}
+        {% include "panel/partes/cara_linea.html" %}
+        {% include "panel/partes/cara_ajuste.html" %}
+        {% endif %}
+      </div>
       {% elif etapa.numero == 3 %}
       <p id="e3-resultado" class="resultado"></p>
       <ul id="e3-manos" class="lista"></ul>

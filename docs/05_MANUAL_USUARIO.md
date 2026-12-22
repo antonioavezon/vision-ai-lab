@@ -28,7 +28,9 @@ imagen**.
 | **Buscar cámaras** | Actualiza la lista tras conectar otra |
 | **Imagen espejo** | Solo cambia cómo la ves; el análisis usará siempre la original |
 
-Las casillas **Mostrar sobre la imagen** activan cada capa por separado, también con la imagen en pausa:
+**Manos y cara / Manos / Cara** elige qué reconocer y mostrar. Con «Manos», la cara no se analiza.
+
+Las casillas **Mostrar sobre las manos** y **Mostrar sobre la cara** activan cada capa por separado, también con la imagen en pausa:
 
 - **Recuadro:** rodea cada mano. Naranja para la izquierda y celeste para la derecha.
 - **Izquierda o derecha:** el nombre de la mano.
@@ -37,7 +39,13 @@ Las casillas **Mostrar sobre la imagen** activan cada capa por separado, tambié
 - **Nombres de los dedos** y **Coordenadas de las puntas.**
 - **Ángulos** y **Largo de los huesos:** si la mano se ve pequeña, se omiten los textos que no caben junto a su hueso; acércala.
 
-- **Rostro:** localiza tu cara mientras la casilla esté marcada.
+
+En la cara:
+
+- **Recuadro**, **Expresión** y **Rasgos:** contorno, cejas, ojos, nariz y boca, cada zona con su color.
+- **Malla** y **Puntos:** los 478 puntos y cómo se unen.
+- **Números:** los de 26 puntos con nombre. Con la cara lejos se omiten los que se taparían.
+- **Gestos que destacan:** los que superan su límite, con su valor.
 
 Solo aparecen las cámaras y resoluciones que entregan imágenes en formato MJPG.
 
@@ -88,6 +96,12 @@ Al elegir una articulación, el cuadro **Cálculo en…** muestra los pasos con 
 **Los puntos ocultos también tienen coordenadas**, porque el modelo las estima. Pueden ser menos precisas, y el modelo no avisa de
 cuáles son.
 
+### Examinar la cara
+
+- **Por qué se clasificó así:** diez gestos, de 0 a 1, y el límite desde el que cuenta cada uno. Se mueven si guardas tu cara seria.
+- **Gestos y medidas:** los ocho gestos más altos de los 52 que entrega la red, junto a proporciones calculadas con los puntos.
+- **Coordenadas de 26 puntos:** pulsa uno para resaltarlo en la imagen.
+
 ### Panel derecho: resultado y explicación
 
 - **Resultado:** cuántas manos hay (hasta dos), cuáles son, cuántos dedos tienen extendidos y el estado de cada uno.
@@ -137,6 +151,7 @@ doblado; abajo, doblado. Si se interrumpe, el dedo estaba indeterminado. Pasa el
 | Ajuste | Efecto |
 |---|---|
 | Ventana de votación | Se muestra el estado más repetido en ese tiempo. Más larga parpadea menos y reacciona más tarde |
+| Ventana de la cara | Tiempo del que se toma el valor central de cada gesto. Con menos de 0,8 s, un parpadeo largo puede notarse |
 | Memoria del lado | Cuánto debe insistir el modelo para cambiar una mano de izquierda a derecha |
 
 Los ajustes duran hasta reiniciar los servicios y son comunes a todos los que estén conectados. El **historial** anota los cambios que
@@ -149,7 +164,8 @@ duran al menos 0,4 segundos. Es común a todos los equipos y se borra al reinici
 | Capturados por segundo | Imágenes que entrega la cámara |
 | Procesados por segundo | Imágenes que el servicio deja pasar. Baja si se pausa o si la CPU se calienta |
 | Preparar la imagen | Tiempo en descomprimirla |
-| Inferencia del modelo | Tiempo que tarda la IA en buscar manos y sus puntos |
+| Inferencia, manos | Tiempo que tarda la IA en buscar manos y sus puntos |
+| Inferencia y reglas, cara | Lo mismo con el rostro, sus gestos y la expresión |
 | Mostrados por segundo | Imágenes que dibuja el navegador |
 | Retardo hasta la pantalla | Desde que el programa recibe la imagen hasta que el navegador la dibuja. No incluye lo que tarda la propia cámara |
 
@@ -157,19 +173,22 @@ duran al menos 0,4 segundos. Es común a todos los equipos y se borra al reinici
 
 ## 3. Entrenamiento
 
-Recorre las ocho etapas del reconocimiento con tu propia mano, en el orden que quieras. Cada una indica qué entra, qué ocurre, qué sale
+Arriba eliges **Manos** o **Cara**. Ambas tienen nueve etapas: la 1, la 2 y la 8 son comunes. Al cambiar de tema sigues en la misma etapa, para
+poder compararlas. En las etapas de IA, «Cómo se entrenó esta red» cuenta con qué ejemplos aprendió y para qué no sirve.
+
+Recorre las etapas del reconocimiento con tu propia mano y tu propia cara, en el orden que quieras. Cada una indica qué entra, qué ocurre, qué sale
 y si interviene la IA o es cálculo. En pausa, puedes recorrerlas todas sobre la misma imagen.
 
-| Etapa | Qué puedes ver |
-|---|---|
-| 1. Captura | La imagen original y su tamaño |
-| 2. Preprocesamiento | Los tres canales de color por separado y qué pasaría si se confundiera su orden |
-| 3. Detección | La región de cada mano |
-| 4. Puntos anatómicos | La mano recortada como la recibe el modelo y sus 21 puntos |
-| 5. Geometría | Los ángulos y su cálculo paso a paso |
-| 6. Clasificación | La medida de cada dedo frente a los límites que deciden su estado |
-| 7. Seguimiento temporal | El resultado con y sin estabilizar, y sus ajustes |
-| 8. Interpretación | La descripción en español y el origen de cada frase |
+| Etapa | Manos | Cara |
+|---|---|---|
+| 1. Captura | La imagen original y su tamaño | Igual |
+| 2. Preprocesamiento | Los tres canales de color por separado y qué pasaría si se confundiera su orden | Igual |
+| 3. Detección | La región de cada mano | La región del rostro y el cuadrado de 128 × 128 que recibe la red |
+| 4. Puntos anatómicos | La mano recortada como la recibe el modelo y sus 21 puntos | La cara recortada, la malla de 478 puntos y 26 con nombre |
+| 5. Geometría; en la cara, gestos y medidas | Los ángulos y su cálculo paso a paso | Los gestos que más se notan y ocho medidas, con un cálculo paso a paso |
+| 6. Clasificación | La medida de cada dedo frente a los límites que deciden su estado | Diez gestos frente a sus límites, «¿Cómo me siento?» y tu cara seria |
+| 7. Seguimiento o estabilización | El resultado con y sin estabilizar, y sus ajustes | Lo mismo, con la expresión y siete gestos |
+| 8. Interpretación | La descripción en español y el origen de cada frase | Igual, sobre la cara |
 
 **«Entrenamiento» significa experimentar y comprender.** El modelo ya viene entrenado y nada de lo que hagas aquí lo modifica.
 
@@ -203,6 +222,9 @@ no demuestra nada. Por eso la comparación solo usa los de calibración.
 **Tus datos.** Se guardan los puntos y medidas de la mano, nunca la imagen, en `datos/ejemplos.sqlite3`. Puedes borrarlos uno a uno o todos,
 y exportarlos en CSV o JSON.
 
+**Con la cara** funciona igual, con siete expresiones en lugar de posturas. Conviene guardar antes tu cara seria, en la etapa 6. La tabla «Con qué
+se confunde cada una» muestra qué respondió ante cada expresión. De cada ejemplo se guardan diez gestos y el giro de la cabeza, en números.
+
 ## 4. Consulta
 
 Escribe una pregunta, o pulsa una de las sugeridas para copiarla en el campo, y luego **Preguntar**. Con la voz encendida, la respuesta también
@@ -214,8 +236,11 @@ se lee. En **Sobre** eliges el momento:
 | La imagen congelada | Tras pulsar «Pausar» |
 | Un resultado anterior | Uno de los últimos 50 cambios |
 
-Puedes preguntar cuántas manos hay, si son la izquierda o la derecha, cómo está cada dedo, cuántos están extendidos o doblados, hacia dónde
+**De las manos** puedes preguntar cuántas hay, si son la izquierda o la derecha, cómo está cada dedo, cuántos están extendidos o doblados, hacia dónde
 apuntan, si tienes el puño cerrado, qué cambió o cuán seguro está el modelo. Con dos manos, añade «en la izquierda» o «en la derecha».
+
+**De la cara**, si la ve, qué expresión tienes, si sonríes, cómo están los ojos, la boca y las cejas, hacia dónde giras la cabeza y qué cambió. Si
+preguntas quién eres, tu edad o algo parecido, responderá que no lo deduce.
 
 Cada respuesta indica **a qué hora corresponde** y si procede de la IA o de un cálculo. En «Datos usados» puedes comprobarla. Si la
 pregunta no se puede responder con esos datos, lo dirá. No entiende todas las formas de preguntar: reconoce palabras clave.
@@ -267,7 +292,7 @@ se conserva al reiniciar.
 ## 8. Privacidad
 
 - Ninguna imagen se guarda, tampoco al registrar ejemplos. Solo sale del equipo si activas el acceso por red, y únicamente hacia quien entre con la clave.
-- El rostro solo se analiza cuando lo pides, y nunca se usa para saber quién eres. Tu cara seria son diez números, que quedan en este equipo hasta que los borres.
+- El rostro solo se analiza con la cámara encendida y mientras una página lo muestra, y nunca se usa para saber quién eres. Tu cara seria son diez números, que quedan en este equipo hasta que los borres.
 - Todos los que entren ven y manejan la misma cámara.
 - La cámara se apaga unos 5 segundos después de cerrar la página o cambiar de sección. Al recargar, continúa.
 - Ninguna otra página web puede conectarse a la cámara.

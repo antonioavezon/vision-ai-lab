@@ -34,14 +34,25 @@ class Ajustes:
 
     ventana_ms: int = 200  # medido en docs/07, sección 8
     memoria_lado_ms: int = 2000
+    ventana_rostro_ms: int = 800  # más del doble de lo que dura un parpadeo
 
-    def fijar(self, ventana_ms: object, memoria_lado_ms: object) -> None:
-        for valor, maximo in ((ventana_ms, 1500), (memoria_lado_ms, 5000)):
+    def fijar(
+        self, ventana_ms: object, memoria_lado_ms: object, ventana_rostro_ms: object = None
+    ) -> None:
+        if ventana_rostro_ms is None:
+            ventana_rostro_ms = self.ventana_rostro_ms
+        for valor, maximo in (
+            (ventana_ms, 1500),
+            (memoria_lado_ms, 5000),
+            (ventana_rostro_ms, 3000),
+        ):
             if type(valor) is not int or not 0 <= valor <= maximo:
                 raise ValueError(
-                    "La ventana debe estar entre 0 y 1500 ms, y la memoria entre 0 y 5000 ms."
+                    "La ventana debe estar entre 0 y 1500 ms (3000 en el rostro), "
+                    "y la memoria entre 0 y 5000 ms."
                 )
         self.ventana_ms, self.memoria_lado_ms = ventana_ms, memoria_lado_ms
+        self.ventana_rostro_ms = ventana_rostro_ms
 
 
 class Fluctuacion:

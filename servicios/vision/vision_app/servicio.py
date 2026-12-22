@@ -6,10 +6,12 @@ from collections.abc import Callable
 from dataclasses import asdict
 
 from .analisis.analizador import Criterio
+from .analisis.expresion import exigencias
 from .analisis.modo_rostro import ModoRostro
 from .analisis.seguimiento import Ajustes, Fluctuacion
+from .analisis.seguimiento_rostro import CriterioRostro
 from .captura.camaras import Camara
-from .descripcion import hora_de, resumir_mano
+from .descripcion import hora_de, resumir_mano, resumir_rostro
 from .monitor.proteccion import Proteccion
 from .monitor.recursos import Recursos
 from .motor import Motor
@@ -29,6 +31,8 @@ class Servicio:
         fluctuacion: Fluctuacion,
         criterio: Criterio,
         modo_rostro: ModoRostro,
+        criterio_rostro: CriterioRostro,
+        fluctuacion_rostro: Fluctuacion,
         medir: Callable[[], Recursos],
         listar_camaras: Callable[[], tuple[Camara, ...]],
         gracia_s: float = GRACIA_SIN_ESPECTADORES_S,
@@ -39,6 +43,8 @@ class Servicio:
         self.fluctuacion = fluctuacion
         self.criterio = criterio
         self.modo_rostro = modo_rostro
+        self.criterio_rostro = criterio_rostro
+        self.fluctuacion_rostro = fluctuacion_rostro
         self.camaras: tuple[Camara, ...] = ()
         self.recursos = Recursos()
         self.registro = Registro()
@@ -52,7 +58,8 @@ class Servicio:
     def _registrar(self) -> None:
         """Lo llama el motor, desde sus hilos, con cada imagen o cambio de estado."""
         ultimo = self.motor.ultimo
-        self.registro.observar(ultimo, resumir_mano, hora_de(ultimo.fotograma) if ultimo else 0.0)
+        hora = hora_de(ultimo.fotograma) if ultimo else 0.0
+        self.registro.observar(ultimo, resumir_mano, resumir_rostro, hora)
 
     async def vigilar(self) -> None:
         """Mide el equipo una vez por segundo y aplica la protección térmica."""
@@ -100,12 +107,20 @@ class Servicio:
                 "procesados_fps": motor.procesados.fps(),
                 "preproceso_ms": motor.preproceso.mediana_ms(),
                 "inferencia_ms": motor.inferencia.mediana_ms(),
+                "rostro_ms": motor.rostro.mediana_ms(),
                 "calculo_ms": motor.calculo.mediana_ms(),
                 "retardo_ms": motor.retardo.mediana_ms(),
             },
             "recursos": asdict(self.recursos),
             "ultimo_evento": self.registro.ultimo_id,
             "umbrales": asdict(self.criterio.umbrales),
+            "rostro": {
+                "disponible": not self.modo_rostro.fallido,
+                "limites": asdict(self.criterio_rostro.limites),
+                "exigencias": exigencias(self.criterio_rostro.base, self.criterio_rostro.limites),
+                "cara_seria": self.criterio_rostro.base,
+                **self.fluctuacion_rostro.describir(),
+            },
             "estabilizacion": asdict(self.ajustes) | self.fluctuacion.describir(),
             "proteccion": {"nivel": self.proteccion.nivel, "limite_c": self.proteccion.limite_c},
         }

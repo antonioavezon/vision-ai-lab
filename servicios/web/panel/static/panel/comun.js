@@ -81,5 +81,5 @@ export async function pedirAudio(texto, ajustes = {}) {
 /** Ajustes guardados en «Configurar», incluidos en cada página. */
 export const preferencias = () => JSON.parse($("preferencias").textContent);
 
-/** Descripción en español de lo que se ve: { texto, narracion, frases, fotograma }. */
-export const pedirInterpretacion = () => pedir("GET", "/api/interpretacion");
+/** Descripción en español de «todo», «manos» o «cara»: { texto, narracion, frases, fotograma }. */
+export const pedirInterpretacion = (ver = "todo") => pedir("GET", `/api/interpretacion?ver=${ver}`);

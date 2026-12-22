@@ -11,7 +11,7 @@ Del navegador al servicio, texto JSON:
   - {"orden": "pausar"}, {"orden": "reanudar"}, {"orden": "detener"}
   - {"orden": "buscar_camaras"}, {"orden": "limite", "grados": 95}
   - {"orden": "estabilizacion", "ventana_ms": 300, "memoria_lado_ms": 2000}
-  - {"orden": "rostro", "activo": true}: muestra el recuadro del rostro
+  - {"orden": "rostro", "activo": true}: analiza el rostro mientras la página lo muestre
   - {"mostrado": 123}: confirma que dibujó el fotograma 123. Hasta entonces no se
     envía otro, y así un navegador lento no acumula retraso.
 """
@@ -155,7 +155,9 @@ class Canal:
             case "estabilizacion":
                 try:
                     self._servicio.ajustes.fijar(
-                        datos.get("ventana_ms"), datos.get("memoria_lado_ms")
+                        datos.get("ventana_ms"),
+                        datos.get("memoria_lado_ms"),
+                        datos.get("ventana_rostro_ms"),
                     )
                 except ValueError as error:
                     raise OrdenInvalida(str(error)) from None

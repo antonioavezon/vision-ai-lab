@@ -78,3 +78,8 @@ Objetivo de rendimiento: 30 FPS a 720p. Conseguido: 30 FPS con 24 a 45 ms de ret
 | M33 | Guardar tu cara seria y repetir con cara triste y enojada, cinco veces cada una | Anotar los aciertos: aún no hay ninguna medición con personas | Pendiente |
 | M34 | Preguntar a un metro y a dos, y con poca luz | Responde bien a un metro; a dos puede no verte | Pendiente |
 | M35 | Preguntar sonriendo de frente, a medio lado y de perfil | «Feliz» las dos primeras; de perfil, «Te veo de lado» o «No puedo verte» | Pendiente |
+| M36 | Recorrer las nueve etapas de la cara, moviendo la boca, las cejas y los ojos | Cada explicación se entiende y los valores siguen tus gestos | Pendiente |
+| M37 | Sesión guiada de la cara para calibrar, con tu cara seria guardada | Se completan las siete expresiones; anotar la exactitud | Pendiente |
+| M38 | Otra sesión de la cara, para evaluar, sin cambiar los límites después de verla | Anotar la exactitud y su margen | Pendiente |
+| M39 | Hacer las ocho preguntas sobre la cara con distintos gestos | Las respuestas coinciden con lo que haces | Pendiente |
+| M40 | Parpadear con normalidad durante 30 segundos | La expresión estable no cambia; la línea «sin estabilizar» sí puede hacerlo | Pendiente |

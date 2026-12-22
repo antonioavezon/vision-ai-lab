@@ -201,7 +201,7 @@ def test_una_imagen_sin_analizar_no_se_confunde_con_no_ver_manos():
 
 
 def test_resumen_para_el_historial():
-    assert resumir([]) == "Sin manos a la vista."
+    assert resumir([]) == "Sin manos ni rostro a la vista."
     assert resumir([IZQUIERDA, TRES]) == (
         "Mano derecha: tres dedos extendidos (índice, medio y anular). "
         "Mano izquierda: un dedo extendido (pulgar)."
@@ -252,7 +252,7 @@ def test_api_errores(cliente, datos, codigo):
 def test_historial_del_mas_reciente_al_mas_antiguo(cliente):
     eventos = cliente.get("/api/historial").json()["eventos"]
     assert [e["id"] for e in eventos] == [2, 1]
-    assert eventos[1]["texto"] == "Sin manos a la vista."
+    assert eventos[1]["texto"] == "Sin manos ni rostro a la vista."
 
 
 def test_vision_caido(cliente, monkeypatch):

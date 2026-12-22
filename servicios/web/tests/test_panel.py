@@ -7,6 +7,7 @@ import pytest
 from django.test import Client, override_settings
 
 from panel.autor import AUTOR
+from panel.etapas import APRENDIZAJE, POR_TEMA
 
 pytestmark = pytest.mark.django_db
 cliente = Client(headers={"host": "127.0.0.1"})
@@ -48,23 +49,42 @@ def test_la_camara_es_la_pantalla_principal():
     assert html.count('aria-current="page"') == 1
 
 
-def test_recorrido_en_espanol_con_las_ocho_etapas():
+def test_recorrido_con_las_etapas_de_ambos_y_como_se_entrenaron():
     respuesta = cliente.get("/recorrido/")
     html = respuesta.content.decode()
     assert respuesta.status_code == 200
     assert '<html lang="es">' in html
-    assert html.count("<h3>") == 8
+    for clave in ("manos", "cara"):
+        assert html.count(f' de {clave}"') == 9  # ocho etapas y la calibración
+    assert all(p.nombre in html for p in APRENDIZAJE)
+    assert html.count("<br><small>") == 5  # las redes neuronales
 
 
-def test_entrenamiento_tiene_las_ocho_etapas_y_solo_muestra_la_primera():
+def test_las_manos_y_la_cara_tienen_las_mismas_etapas():
+    assert [e.numero for e in POR_TEMA["manos"]] == list(range(1, 9))
+    assert [e.numero for e in POR_TEMA["cara"]] == list(range(1, 9))
+    for etapas in POR_TEMA.values():
+        assert all(e.red for e in etapas if e.origen == "IA")
+        assert not any(e.red for e in etapas if e.origen != "IA")
+
+
+def test_entrenamiento_solo_muestra_la_primera_etapa():
     html = cliente.get("/entrenamiento/").content.decode()
-    assert html.count('<section class="etapa"') == 8
-    assert html.count('aria-labelledby="t-etapa-') == 8
-    assert html.count('class="etapa" id="etapa-1" aria-labelledby="t-etapa-1">') == 1
+    secciones = re.findall(r'<section class="etapa"[^>]*>', html)
+    assert len(secciones) == 13  # tres comunes y cinco de cada tema
+    assert [i for i, s in enumerate(secciones) if "hidden" not in s] == [0]
 
 
 @pytest.mark.parametrize(
-    "ruta", ["/", "/entrenamiento/", "/entrenamiento/calibracion/", "/consulta/", "/configurar/"]
+    "ruta",
+    [
+        "/",
+        "/entrenamiento/",
+        "/entrenamiento/calibracion/",
+        "/entrenamiento/calibracion/cara/",
+        "/consulta/",
+        "/configurar/",
+    ],
 )
 def test_ningun_identificador_se_repite(ruta):
     """Las páginas comparten bloques; un identificador repetido rompería la interfaz."""

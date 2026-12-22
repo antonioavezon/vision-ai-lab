@@ -9,7 +9,7 @@ from django.test import Client, override_settings
 from test_interprete import mano
 
 from panel import preferencias, servicios
-from panel.interprete import narrar
+from panel.interprete import narrar_manos
 from panel.preferencias import FRASE_DE_PRUEBA, VOCES
 
 pytestmark = pytest.mark.django_db
@@ -40,7 +40,7 @@ pytestmark = pytest.mark.django_db
     ],
 )
 def test_frase_corta(manos, esperado):
-    assert narrar(manos) == esperado
+    assert narrar_manos(manos) == esperado
 
 
 @pytest.fixture

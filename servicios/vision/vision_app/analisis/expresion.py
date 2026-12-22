@@ -10,37 +10,12 @@ exige mucho más, y es probable que una tristeza leve se tome por seriedad (docs
 
 import statistics
 from collections.abc import Sequence
-from dataclasses import dataclass
-from enum import StrEnum
+from dataclasses import dataclass, fields
 
-from ..contratos import Rostro
+from ..contratos import Expresion, Lectura, Rostro
 
-# Lo que se desplaza la nariz respecto del centro de la cara: 0 de frente, 1,1 a unos 45°.
-# Hasta aquí una sonrisa se distingue de una cara seria (docs/07, sección 12).
-GIRO_MAXIMO = 1.3
 PROPORCION_MINIMA = 0.5  # de las imágenes en que debe verse el rostro
-
-
-class Expresion(StrEnum):
-    NO_VISIBLE = "no visible"
-    DE_LADO = "de lado"
-    FELIZ = "feliz"
-    CONTENTO = "contento"
-    TRISTE = "triste"
-    ENOJADO = "enojado"
-    SORPRENDIDO = "sorprendido"
-    GUINO = "guiño"
-    OJOS_CERRADOS = "ojos cerrados"
-    SERIO = "serio"
-
-
-@dataclass(frozen=True, slots=True)
-class Lectura:
-    expresion: Expresion
-    motivo: str
-    gestos: dict[str, float]  # vacío si no se vio bien el rostro
-    giro: float | None = None  # como GIRO_MAXIMO, sin signo
-
+UN_OJO_CERRADO = 0.5  # para un guiño, además de la diferencia entre ambos
 
 # Cada gesto que se consulta, con los del modelo de los que se obtiene.
 GESTOS = {
@@ -55,6 +30,89 @@ GESTOS = {
     "boca_abierta": ("jawOpen",),
     "labio_inferior_arriba": ("mouthShrugLower",),
 }
+
+
+@dataclass(frozen=True, slots=True)
+class LimitesRostro:
+    """Desde qué valor cuenta cada gesto. Los «aumento» se suman a los de la cara seria."""
+
+    sonrisa_clara: float = 0.5
+    sonrisa_leve: float = 0.3
+    sonrisa_leve_aumento: float = 0.15
+    sorpresa_boca: float = 0.2
+    sorpresa_cejas: float = 0.4
+    sorpresa_ojos: float = 0.15
+    ojos_cerrados: float = 0.55
+    guino_diferencia: float = 0.35
+    enojo_cejas: float = 0.8
+    enojo_cejas_aumento: float = 0.25
+    tristeza_comisuras: float = 0.2
+    tristeza_comisuras_aumento: float = 0.08
+    tristeza_labio: float = 0.4
+    tristeza_labio_aumento: float = 0.2
+    tristeza_cejas_aumento: float = 0.3
+    # Lo que se desplaza la nariz respecto del centro de la cara: 0 de frente, 1,1 a unos 45°.
+    # Hasta aquí una sonrisa se distingue de una cara seria (docs/07, sección 12).
+    giro_maximo: float = 1.3
+
+    def __post_init__(self):
+        for campo in fields(self):
+            valor, maximo = getattr(self, campo.name), 3 if campo.name == "giro_maximo" else 1
+            if type(valor) not in (int, float) or not 0 < valor <= maximo:
+                raise ValueError("Cada límite debe ser un número mayor que 0 y de hasta 1.")
+        if self.sonrisa_leve >= self.sonrisa_clara:
+            raise ValueError("La sonrisa leve debe empezar antes que la clara.")
+
+    @classmethod
+    def desde(cls, datos: dict) -> "LimitesRostro":
+        """Lee lo que produce «asdict». Lanza ValueError si falta algo o no es válido."""
+        if not isinstance(datos, dict) or set(datos) != {c.name for c in fields(cls)}:
+            raise ValueError("Los límites están incompletos o no son números.")
+        return cls(**datos)
+
+
+INICIALES = LimitesRostro()
+
+
+def leer_base(datos: dict | None) -> dict[str, float] | None:
+    """Comprueba la cara seria recibida. Lanza ValueError si no es válida."""
+    if datos is None:
+        return None
+    correcta = set(datos) == set(GESTOS) and all(
+        type(v) in (int, float) and 0 <= v <= 1 for v in datos.values()
+    )
+    if not correcta:
+        raise ValueError("La cara seria guardada no es válida.")
+    return datos
+
+
+def exigencias(base: dict[str, float] | None, limites: LimitesRostro) -> dict[str, float]:
+    """Desde qué valor cuenta cada gesto para esta persona."""
+    u = limites
+    comunes = {
+        "sonrisa": u.sonrisa_clara,
+        "cejas_arriba": u.sorpresa_cejas,
+        "ojos_abiertos": u.sorpresa_ojos,
+        "ojo_izquierdo_cerrado": u.ojos_cerrados,
+        "ojo_derecho_cerrado": u.ojos_cerrados,
+        "boca_abierta": u.sorpresa_boca,
+    }
+    if base is None:
+        propias = {
+            "comisuras_abajo": u.tristeza_comisuras,
+            "cejas_abajo": u.enojo_cejas,
+            "cejas_juntas_arriba": u.sorpresa_cejas,
+            "labio_inferior_arriba": u.tristeza_labio,
+        }
+    else:
+        propias = {
+            "comisuras_abajo": base["comisuras_abajo"] + u.tristeza_comisuras_aumento,
+            "cejas_abajo": base["cejas_abajo"] + u.enojo_cejas_aumento,
+            "cejas_juntas_arriba": base["cejas_juntas_arriba"] + u.tristeza_cejas_aumento,
+            "labio_inferior_arriba": base["labio_inferior_arriba"] + u.tristeza_labio_aumento,
+        }
+    todas = comunes | propias
+    return {gesto: round(todas[gesto], 3) for gesto in GESTOS}
 
 
 def resumir(rostros: Sequence[Rostro]) -> dict[str, float]:
@@ -74,70 +132,98 @@ def _n(valor: float) -> str:
     return f"{valor:.2f}".replace(".", ",")
 
 
-def leer(rostros: Sequence[Rostro | None], base: dict[str, float] | None = None) -> Lectura:
+def leer(
+    rostros: Sequence[Rostro | None],
+    base: dict[str, float] | None = None,
+    limites: LimitesRostro = INICIALES,
+) -> Lectura:
     """«rostros» son los de varias imágenes seguidas; None donde no se vio ninguno."""
     vistos = [r for r in rostros if r is not None]
     if not vistos or len(vistos) < len(rostros) * PROPORCION_MINIMA:
-        return Lectura(
-            Expresion.NO_VISIBLE,
-            "No se ve un rostro. Si estás de perfil o lejos, mira de frente y acércate.",
-            {},
-        )
+        motivo = "No se ve un rostro. Si estás de perfil o lejos, mira de frente y acércate."
+        return Lectura(Expresion.NO_VISIBLE, motivo, {})
     giro = round(statistics.median(abs(r.giro) for r in vistos), 2)
-    if giro > GIRO_MAXIMO:
+    return _leer_gestos(resumir(vistos), giro, base, limites)
+
+
+def _leer_gestos(
+    g: dict[str, float], giro: float, base: dict[str, float] | None, limites: LimitesRostro
+) -> Lectura:
+    if giro > limites.giro_maximo:
         motivo = "Tu rostro está demasiado girado para leer sus gestos."
         return Lectura(Expresion.DE_LADO, motivo, {}, giro)
-    g = resumir(vistos)
-    expresion, motivo = _clasificar(g, base)
-    return Lectura(expresion, motivo, g, giro)
+    return Lectura(*clasificar(g, base, limites), g, giro)
 
 
-def _clasificar(g: dict[str, float], base: dict[str, float] | None) -> tuple[Expresion, str]:
+def leer_guardados(
+    cuadros: Sequence[tuple[dict[str, float], float]],
+    base: dict[str, float] | None,
+    limites: LimitesRostro,
+) -> tuple[list[Expresion], Expresion | None]:
+    """Relee un ejemplo guardado: lo que se vería en cada imagen y en el conjunto.
+
+    Cada cuadro contiene los gestos que produjo «resumir» y el giro.
+    """
+    for gestos, _ in cuadros:
+        if set(gestos) != set(GESTOS):
+            raise ValueError("Los gestos guardados no son válidos.")
+    if not cuadros:
+        return [], None
+    imagenes = [_leer_gestos(g, abs(giro), base, limites).expresion for g, giro in cuadros]
+    medianas = {k: statistics.median(g[k] for g, _ in cuadros) for k in GESTOS}
+    giro = statistics.median(abs(giro) for _, giro in cuadros)
+    return imagenes, _leer_gestos(medianas, giro, base, limites).expresion
+
+
+def clasificar(
+    g: dict[str, float], base: dict[str, float] | None, limites: LimitesRostro
+) -> tuple[Expresion, str]:
+    """Se aplica la primera regla que se cumpla. El orden importa: al reír se cierran los ojos."""
+    u, desde = limites, exigencias(base, limites)
     izquierdo, derecho = g["ojo_izquierdo_cerrado"], g["ojo_derecho_cerrado"]
-    if min(izquierdo, derecho) >= 0.55 and g["sonrisa"] < 0.5:
-        return Expresion.OJOS_CERRADOS, f"Ojos cerrados: {_n(min(izquierdo, derecho))}."
-    if abs(izquierdo - derecho) >= 0.35 and max(izquierdo, derecho) >= 0.5:
+    if min(izquierdo, derecho) >= u.ojos_cerrados and g["sonrisa"] < u.sonrisa_clara:
+        return Expresion.OJOS_CERRADOS, f"Ambos ojos cerrados: {_n(min(izquierdo, derecho))}."
+    if abs(izquierdo - derecho) >= u.guino_diferencia and max(izquierdo, derecho) >= UN_OJO_CERRADO:
         return Expresion.GUINO, "Un ojo está mucho más cerrado que el otro."
-    if g["sonrisa"] >= 0.5:
-        return Expresion.FELIZ, f"Sonrisa clara: {_n(g['sonrisa'])}, desde 0,50."
+    if g["sonrisa"] >= u.sonrisa_clara:
+        motivo = f"Sonrisa clara: {_n(g['sonrisa'])}, desde {_n(u.sonrisa_clara)}."
+        return Expresion.FELIZ, motivo
     cejas = max(g["cejas_juntas_arriba"], g["cejas_arriba"])
-    if g["boca_abierta"] >= 0.2 and (cejas >= 0.4 or g["ojos_abiertos"] >= 0.15):
-        return Expresion.SORPRENDIDO, f"Boca abierta ({_n(g['boca_abierta'])}) y cejas altas."
+    if g["boca_abierta"] >= u.sorpresa_boca and (
+        cejas >= u.sorpresa_cejas or g["ojos_abiertos"] >= u.sorpresa_ojos
+    ):
+        motivo = f"Boca abierta ({_n(g['boca_abierta'])}) y cejas altas u ojos muy abiertos."
+        return Expresion.SORPRENDIDO, motivo
 
-    if base is not None:
+    def destaca(gesto: str) -> bool:
+        return g[gesto] >= desde[gesto]
 
-        def aumento(gesto: str) -> float:
-            return g[gesto] - base.get(gesto, 0.0)
+    def explicar(texto: str, gesto: str) -> str:
+        if base is None:
+            return f"{texto}: {_n(g[gesto])}, desde {_n(desde[gesto])}."
+        return f"{texto} que en tu cara seria: {_n(g[gesto])} frente a {_n(base[gesto])}."
 
-        if aumento("cejas_abajo") >= 0.25:
-            return Expresion.ENOJADO, _comparar("Cejas más bajas", g, base, "cejas_abajo")
-        if aumento("comisuras_abajo") >= 0.08:
-            return Expresion.TRISTE, _comparar("Comisuras más bajas", g, base, "comisuras_abajo")
-        if aumento("labio_inferior_arriba") >= 0.2:
-            return Expresion.TRISTE, _comparar(
-                "Labio inferior más alto", g, base, "labio_inferior_arriba"
-            )
-        if aumento("cejas_juntas_arriba") >= 0.3 and g["boca_abierta"] < 0.2:
-            return Expresion.TRISTE, _comparar(
-                "Centro de las cejas más alto", g, base, "cejas_juntas_arriba"
-            )
-    else:
-        if g["cejas_abajo"] >= 0.8:
-            return Expresion.ENOJADO, f"Cejas muy bajas: {_n(g['cejas_abajo'])}, desde 0,80."
-        if g["comisuras_abajo"] >= 0.2:
-            return Expresion.TRISTE, f"Comisuras hacia abajo: {_n(g['comisuras_abajo'])}."
-        if g["labio_inferior_arriba"] >= 0.4:
-            return Expresion.TRISTE, f"Labio inferior alto: {_n(g['labio_inferior_arriba'])}."
+    mas = "Cejas más bajas" if base else "Cejas muy bajas"
+    if destaca("cejas_abajo"):
+        return Expresion.ENOJADO, explicar(mas, "cejas_abajo")
+    if destaca("comisuras_abajo"):
+        texto = "Comisuras más bajas" if base else "Comisuras hacia abajo"
+        return Expresion.TRISTE, explicar(texto, "comisuras_abajo")
+    if destaca("labio_inferior_arriba"):
+        texto = "Labio inferior más alto" if base else "Labio inferior alto"
+        return Expresion.TRISTE, explicar(texto, "labio_inferior_arriba")
+    # Sin referencia no se usa: el centro de las cejas alto es normal en muchas personas.
+    if base and destaca("cejas_juntas_arriba") and g["boca_abierta"] < u.sorpresa_boca:
+        texto = "Centro de las cejas más alto"
+        return Expresion.TRISTE, explicar(texto, "cejas_juntas_arriba")
+
     # Hay personas serias con las comisuras algo altas: con su referencia, se descuenta.
-    if g["sonrisa"] >= 0.3 and (base is None or g["sonrisa"] - base.get("sonrisa", 0.0) >= 0.15):
-        return Expresion.CONTENTO, f"Sonrisa leve: {_n(g['sonrisa'])}, entre 0,30 y 0,50."
+    leve = u.sonrisa_leve if base is None else base["sonrisa"] + u.sonrisa_leve_aumento
+    if g["sonrisa"] >= max(leve, u.sonrisa_leve):
+        return Expresion.CONTENTO, f"Sonrisa leve: {_n(g['sonrisa'])}."
     if base is None:
         return Expresion.SERIO, (
             "No destaca ningún gesto. Para distinguir mejor «triste» y «enojado», "
-            "guarda tu cara seria en «Cómo se decide»."
+            "guarda tu cara seria."
         )
     return Expresion.SERIO, "Tus gestos son casi los de tu cara seria."
-
-
-def _comparar(texto: str, g: dict[str, float], base: dict[str, float], gesto: str) -> str:
-    return f"{texto} que en tu cara seria: {_n(g[gesto])} frente a {_n(base.get(gesto, 0.0))}."

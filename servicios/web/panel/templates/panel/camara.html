@@ -11,12 +11,18 @@
 
   <section class="panel zona-controles" aria-label="Controles">
     {% include "panel/partes/controles.html" %}
+    <fieldset class="segmentos">
+      <legend>Reconocer</legend>
+      <label><input type="radio" name="ver" value="todo"> <span>Manos y cara</span></label>
+      <label><input type="radio" name="ver" value="manos"> <span>Manos</span></label>
+      <label><input type="radio" name="ver" value="cara"> <span>Cara</span></label>
+    </fieldset>
     {% include "panel/partes/animo.html" %}
 
     <details id="opciones" class="opciones" open>
     <summary>Opciones de imagen</summary>
-    <fieldset class="capas">
-      <legend>Mostrar sobre la imagen</legend>
+    <fieldset class="capas" data-ver="manos">
+      <legend>Mostrar sobre las manos</legend>
       <label class="casilla"><input type="checkbox" data-capa="recuadro"> Recuadro</label>
       <label class="casilla"><input type="checkbox" data-capa="lado"> Izquierda o derecha</label>
       <label class="casilla"><input type="checkbox" data-capa="huesos"> Huesos</label>
@@ -27,7 +33,16 @@
       <label class="casilla"><input type="checkbox" data-capa="coordenadas"> Coordenadas de las puntas</label>
       <label class="casilla"><input type="checkbox" data-capa="angulos"> Ángulos</label>
       <label class="casilla"><input type="checkbox" data-capa="distancias"> Largo de los huesos (cm)</label>
-      <label class="casilla"><input type="checkbox" id="ver-rostro"> Rostro</label>
+    </fieldset>
+    <fieldset class="capas" data-ver="cara">
+      <legend>Mostrar sobre la cara</legend>
+      <label class="casilla"><input type="checkbox" data-capa="caraRecuadro"> Recuadro</label>
+      <label class="casilla"><input type="checkbox" data-capa="caraExpresion"> Expresión</label>
+      <label class="casilla"><input type="checkbox" data-capa="caraRasgos"> Rasgos</label>
+      <label class="casilla"><input type="checkbox" data-capa="caraMalla"> Malla</label>
+      <label class="casilla"><input type="checkbox" data-capa="caraPuntos"> Puntos</label>
+      <label class="casilla"><input type="checkbox" data-capa="caraNumeros"> Números</label>
+      <label class="casilla"><input type="checkbox" data-capa="caraGestos"> Gestos que destacan</label>
     </fieldset>
 
     {% include "panel/partes/seleccion.html" %}
@@ -37,11 +52,19 @@
 
   <section class="panel zona-seguimiento" aria-labelledby="t-seguimiento">
     <h2 id="t-seguimiento">Cambios en el tiempo</h2>
-    {% include "panel/partes/linea.html" %}
+    <div data-ver="manos">
+      <h3>Manos</h3>
+      {% include "panel/partes/linea.html" %}
+    </div>
+    <div data-ver="cara">
+      <h3>Cara</h3>
+      {% include "panel/partes/cara_linea.html" %}
+    </div>
 
     <details>
       <summary>Ajustar la estabilización</summary>
-      {% include "panel/partes/ajustes_tiempo.html" %}
+      <div data-ver="manos">{% include "panel/partes/ajustes_tiempo.html" %}</div>
+      <div data-ver="cara">{% include "panel/partes/cara_ajuste.html" %}</div>
     </details>
 
     <details>
@@ -51,7 +74,8 @@
     </details>
   </section>
 
-  <section class="panel zona-examen">
+  <div class="zona-examen">
+  <section class="panel" data-ver="manos">
     <h2>Examinar la mano</h2>
     <p data-sin-mano class="nota">Muestra una mano a la cámara para ver sus medidas.</p>
     <div id="puntos-contenido" data-con-mano hidden>
@@ -77,10 +101,37 @@
     </div>
   </section>
 
+  <section class="panel" data-ver="cara">
+    <h2>Examinar la cara</h2>
+    <p data-sin-cara class="nota">Mira a la cámara para ver tus gestos.</p>
+    <div data-con-cara hidden>
+      <p class="nota">Pulsa «Pausar» para congelar la imagen y examinarla. Elige un punto en la tabla para resaltarlo.</p>
+      <details open>
+        <summary>Por qué se clasificó así</summary>
+        {% include "panel/partes/cara_reglas.html" %}
+      </details>
+      <details>
+        <summary>Gestos y medidas</summary>
+        {% include "panel/partes/cara_gestos.html" %}
+      </details>
+      <details>
+        <summary>Coordenadas de 26 puntos</summary>
+        {% include "panel/partes/cara_puntos.html" %}
+      </details>
+    </div>
+  </section>
+  </div>
+
   <section class="panel zona-resultado" aria-label="Resultado y mediciones">
     <h2>Resultado</h2>
-    <p id="resultado" class="resultado"></p>
-    <ul id="manos" class="manos"></ul>
+    <div data-ver="manos">
+      <p id="resultado" class="resultado"></p>
+      <ul id="manos" class="manos"></ul>
+    </div>
+    <div data-ver="cara">
+      <p id="resultado-cara" class="resultado"></p>
+      <ul id="cara" class="manos"></ul>
+    </div>
 
     <h2>En voz alta</h2>
     <p id="voz-texto"></p>
@@ -96,8 +147,9 @@
       <div><dt>Capturados por segundo</dt><dd id="m-capturados"></dd></div>
       <div><dt>Procesados por segundo</dt><dd id="m-procesados"></dd></div>
       <div><dt>Preparar la imagen</dt><dd id="m-preproceso"></dd></div>
-      <div><dt>Inferencia del modelo</dt><dd id="m-inferencia"></dd></div>
-      <div><dt>Cálculo geométrico</dt><dd id="m-calculo"></dd></div>
+      <div><dt>Inferencia, manos</dt><dd id="m-inferencia"></dd></div>
+      <div><dt>Inferencia y reglas, cara</dt><dd id="m-rostro"></dd></div>
+      <div><dt>Cálculo geométrico, manos</dt><dd id="m-calculo"></dd></div>
       <div><dt>Mostrados por segundo</dt><dd id="m-mostrados"></dd></div>
       <div><dt>Retardo hasta la pantalla</dt><dd id="m-retardo"></dd></div>
     </dl>

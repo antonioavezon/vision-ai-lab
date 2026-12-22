@@ -1,0 +1,11 @@
+{% if etapa.red %}<details class="red">
+  <summary>Cómo se entrenó esta red</summary>
+  <dl class="flujo">
+    <div><dt>Nombre</dt><dd>{{ etapa.red.nombre }}, de Google</dd></div>
+    <div><dt>Recibe</dt><dd>{{ etapa.red.recibe }}</dd></div>
+    <div><dt>Entrega</dt><dd>{{ etapa.red.entrega }}</dd></div>
+    <div><dt>Aprendió con</dt><dd>{{ etapa.red.datos }}</dd></div>
+    <div><dt>No sirve para</dt><dd>{{ etapa.red.limites }}</dd></div>
+  </dl>
+  <p class="nota">Aquí se usa sin cambios: tus imágenes no la entrenan. <a href="{% url 'recorrido' %}#t-aprendizaje">Los cinco pasos del entrenamiento</a></p>
+</details>{% endif %}

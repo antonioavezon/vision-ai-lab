@@ -11,7 +11,7 @@ import mediapipe as mp
 import numpy as np
 from mediapipe.tasks.python import BaseOptions, vision
 
-from ..contratos import Recuadro, Rostro
+from ..contratos import Punto, Recuadro, Rostro
 
 HILOS = 4
 ROSTROS_MAXIMOS = 2  # si hay varios, se usa el más grande
@@ -61,6 +61,7 @@ class RostroMediaPipe:
             ),
             gestos={g.category_name: g.score for g in gestos},
             giro=giro,
+            puntos=tuple(Punto(x, y, p.z * escala) for x, y, p in zip(xs, ys, puntos, strict=True)),
         )
 
     def cerrar(self) -> None:

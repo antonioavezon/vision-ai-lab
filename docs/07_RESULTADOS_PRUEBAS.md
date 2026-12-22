@@ -380,7 +380,8 @@ Agachar la cabeza unos 30° no empeora el resultado. Levantarla sí: sin cara se
 
 | 1280×720, con una mano y un rostro | Solo manos | Manos y rostro |
 |---|---:|---:|
-| Inferencia | 9,1 ms | 13,2 ms |
-| Imágenes por segundo | 29,8 | 29,8 |
+| Inferencia, reglas incluidas | 9 ms | 16 ms |
+| Imágenes por segundo | 29,8 | 30,0 |
+| Retardo hasta la pantalla | Entre 24 y 45 ms | 42 ms |
 
 La respuesta tarda unos 0,9 s con la cámara en marcha. El tiempo de encenderla depende de cada cámara.

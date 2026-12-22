@@ -22,7 +22,8 @@ local del autor; desde `fase-8` se publican con cada etapa.
 | 13 · Voz con Piper | Aprobada (etiqueta `fase-13`) |
 | Sección «Configurar» | Aprobada |
 | 14 · Optimización y pruebas finales | Terminada en lo automático; **faltan validación con personas y Docker** |
-| Rostro y «¿Cómo me siento?» | Terminado; **falta medirlo con personas** (M32 a M34) |
+| Rostro y «¿Cómo me siento?» | Terminado; **falta medirlo con personas** (M32 a M35) |
+| Manos y cara por igual | Terminado; **falta validarlo con personas** (M36 a M40) |
 
 ## Fase 0 · 22-12-2026
 
@@ -272,3 +273,18 @@ antigua fallaba una de cada cuarenta veces, por comprobar el apagado de la cáma
 **Revisión de perfil y medio perfil (22-12-2026):** el límite de giro, estimado con una sola foto, rechazaba el 40 % de las caras a 30° y todas a
 45°. Medido con 15 personas, ahora responde a todas a 30° y al 75 % a 45°; más allá pide mirar a la cámara. Pruebas: 500 superadas (228 de
 visión, 4 con la cámara real, 210 de web, 26 de navegador, 21 de voz, 8 de los scripts y 3 de integración). Pendiente: M35.
+
+## Manos y cara por igual · 22-12-2026
+
+**Hecho:** las nueve etapas de la cara, cómo se entrenaron las cinco redes, 478 puntos con sus capas, medidas, reglas visibles, estabilización,
+línea de tiempo, historial, ocho preguntas, y sesión guiada con métricas, límites y exportación. «Cámara» muestra ambas o la que se elija.
+
+**Pruebas (`scripts/probar.sh --camara`):** 605 superadas: 260 de visión, 4 con la cámara real, 279 de web, 30 de navegador, 21 de voz, 8 de
+los scripts y 3 de integración.
+
+**Segunda comprobación:** en un navegador, las dieciséis preguntas sugeridas, las ocho etapas de la cara, el registro, la comparación y el cambio de
+límites, y dieciséis vistas sin desplazamiento horizontal a 320 y 390 píxeles.
+
+**Error antiguo corregido:** se escribía «pulgar y índice» en lugar de «pulgar e índice».
+
+**Limitación:** la exactitud de la cara con personas reales aún no está medida (M37 y M38).

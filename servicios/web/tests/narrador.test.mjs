@@ -93,3 +93,20 @@ test("si el sonido falla, no insiste con cada imagen", async () => {
   await e.ver(() => [mano(3)], 5000);
   assert.equal(e.redactados, 1);
 });
+
+test("también habla de la cara, y solo cuando cambia la expresión", async () => {
+  const dichos = [];
+  let [t, cara] = [0, null];
+  const voz = { modo: "auto", espera: 1000, decir: async (texto) => dichos.push(texto) };
+  const narrador = new Narrador(voz, async () => `Cara ${cara.expresion}`, () => t);
+  const ver = async (nueva, ms) => {
+    cara = nueva;
+    // Los valores de los gestos varían en cada imagen y no deben influir.
+    for (const fin = t + ms; t < fin; t += 33) await narrador.observar([], cara && { ...cara, gestos: { sonrisa: Math.random() } });
+  };
+  await ver({ expresion: "serio" }, 3000);
+  await ver({ expresion: "feliz" }, 3000);
+  await ver({ expresion: "triste" }, 300); // de paso
+  await ver(null, 2000);
+  assert.deepEqual(dichos, ["Cara serio", "Cara feliz"]);
+});

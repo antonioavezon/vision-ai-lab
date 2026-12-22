@@ -1,9 +1,9 @@
 """Enciende el análisis del rostro solo cuando se pide.
 
-Normalmente está apagado: así no se analiza la cara de nadie sin que lo haya pedido, y no
-se gasta CPU. Se enciende de dos formas:
-  - observar(): durante un instante, para responder una pregunta;
-  - mostrar(): mientras alguna página quiera ver el recuadro sobre la imagen.
+Se enciende de dos formas:
+  - mostrar(): mientras alguna página abierta enseñe el rostro;
+  - observar(): durante un instante, para responder «¿Cómo me siento?».
+Si nadie lo pide, no se analiza la cara de nadie ni se gasta CPU.
 """
 
 import threading
@@ -28,6 +28,10 @@ class ModoRostro:
     @property
     def activo(self) -> bool:
         return not self._fallido and (bool(self._mostrando) or self._muestras is not None)
+
+    @property
+    def fallido(self) -> bool:
+        return self._fallido
 
     def mostrar(self, pagina: object, si: bool) -> None:
         """Cada página decide por sí misma: que una lo oculte no afecta a las demás."""

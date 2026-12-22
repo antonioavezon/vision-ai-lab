@@ -3,11 +3,13 @@ import { actualizarAjustes, prepararAjustes } from "./ajustes.js";
 import { Animo } from "./animo.js";
 import { COLOR_DEDO, dibujarCapas } from "./capas.js";
 import { $, medida, mostrarLista, NO_DISPONIBLE, numero, pedir, pedirInterpretacion, porcentaje, recordarCasilla } from "./comun.js";
+import { crearFichaCara, PanelesCara } from "./cara.js";
 import { PanelEstados } from "./estados.js";
 import { agrupar, contar, orientaciones } from "./frases.js";
 import { PanelGeometria } from "./geometria.js";
 import { crearElemento, Historial } from "./historial.js";
 import { LineaDeTiempo } from "./linea.js";
+import { LineaDeCara } from "./linea_cara.js";
 import { PanelVoz } from "./panel_voz.js";
 import { TablaPuntos } from "./puntos.js";
 import { Seleccion } from "./seleccion.js";
@@ -17,6 +19,12 @@ import { Visor } from "./visor.js";
 const memoria = (usada, total) =>
   usada === null ? NO_DISPONIBLE : `${numero(usada / 1024, 1)} de ${numero(total / 1024, 1)} GiB`;
 
+// --- Qué reconocer -----------------------------------------------------------
+
+let ver = localStorage.getItem("ver") ?? "todo"; // todo, manos o cara
+const veManos = () => ver !== "cara";
+const veCara = () => ver !== "manos";
+
 // --- Paneles -----------------------------------------------------------------
 
 const linea = new LineaDeTiempo($("linea"), $("linea-leyenda"));
@@ -25,6 +33,8 @@ const historial = new Historial((eventos) => {
   describir(); // cada cambio estable renueva el texto preparado para la voz
 });
 const geometria = new PanelGeometria((id) => tabla.elegir(id));
+const cara = new PanelesCara(() => dibujarSobreImagen());
+const lineaCara = new LineaDeCara($("cara-linea"), $("cara-linea-leyenda"));
 const tabla = new TablaPuntos([new PanelEstados($("estados-cuerpo")), geometria, linea], () => dibujarSobreImagen());
 
 // Al pulsar se lee la descripción completa; en automático, una frase corta.
@@ -36,7 +46,7 @@ const narrador = new Narrador(voz, async () => (await describir()).narracion);
 
 async function describir() {
   try {
-    const descripcion = await pedirInterpretacion();
+    const descripcion = await pedirInterpretacion(ver);
     $("voz-texto").textContent = descripcion.texto;
     return descripcion;
   } catch (error) {
@@ -46,31 +56,38 @@ async function describir() {
 }
 
 const visor = new Visor({
-  conectar: () => $("ver-rostro").checked && pedirRostro(),
+  conectar: () => visor.analizarCara(veCara()),
   anatomia(anatomia) {
     tabla.definirAnatomia(anatomia);
+    cara.definirAnatomia(anatomia);
     geometria.definirAnatomia(anatomia);
   },
   fotograma() {
     linea.anotar(visor.manos);
+    lineaCara.anotar(visor.cara);
     tabla.actualizar(visor.ultimo, visor.manos);
+    cara.actualizar(visor.ultimo, visor.estado?.rostro);
     dibujarSobreImagen();
     mostrarResultado();
-    narrador.observar(visor.manos);
+    narrador.observar(veManos() ? visor.manos : [], veCara() ? visor.cara : null);
   },
   estado() {
     if (visor.ultimo) tabla.actualizar(visor.ultimo, visor.manos, true); // coincide con la imagen en pausa
     seleccion.actualizar();
     animo.actualizar();
+    cara.actualizar(visor.ultimo, visor.estado?.rostro, true);
     if (visor.estado) {
       historial.actualizar(visor.estado);
+      lineaCara.exigencias = visor.estado.rostro.exigencias;
     }
     mostrarResultado();
     mostrarMediciones();
   },
   borrar() {
     tabla.actualizar(null, [], true);
+    cara.actualizar(null, null, true);
     linea.borrar();
+    lineaCara.borrar();
     voz.callar();
     narrador.reiniciar();
   },
@@ -96,6 +113,14 @@ function resultado() {
   }
   if (!ultimo.manos.length) return "No se detecta ninguna mano.";
   return ultimo.manos.length === 1 ? "Se detecta una mano." : "Se detectan dos manos.";
+}
+
+function resultadoCara() {
+  const { ultimo, estado } = visor;
+  if (!ultimo) return veManos() ? "" : "Sin resultado: la cámara no está entregando imágenes.";
+  if (estado && !estado.rostro.disponible) return "El modelo de rostros no está disponible.";
+  if (!ultimo.rostro_analizado) return "Preparando el análisis de la cara…";
+  return ultimo.rostro ? "Se detecta un rostro." : "No se detecta ningún rostro.";
 }
 
 /** Resumen de una mano: conteo, estado de cada dedo y orientación. */
@@ -155,9 +180,27 @@ function pasos() {
       `Se descomprime en una imagen de ${entrada[0]} × ${entrada[1]}, con tres valores por píxel: rojo, verde y azul.` +
         (ganancia > 1 ? ` Como hay poca luz, se aclara ${numero(ganancia, 1)} veces.` : ""),
     ],
-    ["IA", "Una red neuronal busca palmas de manos. Cuando encuentra una, la sigue en las imágenes siguientes sin volver a buscarla."],
   );
-  if (rostro) lista.push(["IA", "Otro modelo sitúa 478 puntos en tu rostro y mide sus gestos. No sirve para saber quién eres."]);
+  return [...lista, ...(veManos() ? pasosManos(manos) : []), ...(veCara() ? pasosCara(rostro) : [])];
+}
+
+function pasosCara(rostro) {
+  const lista = [["IA", "Una red neuronal busca un rostro. No sabe de quién es."]];
+  if (rostro) {
+    lista.push(
+      ["IA", "Otra red sitúa 478 puntos en la cara."],
+      ["IA", "Una tercera lee esos puntos y mide 52 gestos, de 0 a 1."],
+      ["Cálculo", "Unas reglas comparan diez de ellos con sus límites y eligen la expresión."],
+      ["Cálculo", "De cada gesto se usa el valor central de los últimos instantes, para que un parpadeo no se note."],
+    );
+  }
+  return lista;
+}
+
+function pasosManos(manos) {
+  const lista = [
+    ["IA", "Una red neuronal busca palmas de manos. Cuando encuentra una, la sigue en las imágenes siguientes sin volver a buscarla."],
+  ];
   if (manos.length) {
     lista.push(
       ["IA", "Otra red sitúa 21 puntos en cada mano e indica si es izquierda o derecha."],
@@ -174,6 +217,8 @@ function pasos() {
 function mostrarResultado() {
   $("resultado").textContent = resultado();
   $("manos").replaceChildren(...visor.manos.map(crearFicha));
+  $("resultado-cara").textContent = resultadoCara();
+  $("cara").replaceChildren(...(visor.cara ? [crearFichaCara(visor.cara)] : []));
   mostrarLista($("pasos"), pasos());
 }
 
@@ -201,6 +246,7 @@ function mostrarMediciones() {
     mostrados: si(enMarcha, visor.fps, "FPS", 1),
     preproceso: si(activa, ritmo.preproceso_ms, "ms", 1),
     inferencia: si(activa, ritmo.inferencia_ms, "ms", 1),
+    rostro: si(activa && veCara(), ritmo.rostro_ms, "ms", 1),
     calculo: si(activa, ritmo.calculo_ms, "ms", 1),
     retardo: si(activa, ritmo.retardo_ms, "ms", 0),
     cpu: medida(r.cpu_pct, "%"),
@@ -231,13 +277,20 @@ $("proteccion").addEventListener("submit", (evento) => {
 
 // --- Capas sobre la imagen ---------------------------------------------------
 
-const CAPAS_INICIALES = ["recuadro", "lado", "huesos", "puntos"];
+const CAPAS_INICIALES = ["recuadro", "lado", "huesos", "puntos", "caraRecuadro", "caraExpresion", "caraRasgos"];
 const casillas = [...document.querySelectorAll("[data-capa]")];
 
 function dibujarSobreImagen() {
   if (!visor.ultimo || !visor.anatomia) return;
   const capas = Object.fromEntries(casillas.map((c) => [c.dataset.capa, c.checked]));
-  dibujarCapas(visor.capas, visor.ultimo, visor.anatomia, { capas, espejo: visor.espejo, elegido: tabla.elegido });
+  const { ultimo } = visor;
+  const datos = { ...ultimo, manos: veManos() ? ultimo.manos : [], rostro: veCara() ? ultimo.rostro : null };
+  dibujarCapas(visor.capas, datos, visor.anatomia, {
+    capas,
+    espejo: visor.espejo,
+    elegido: veManos() ? tabla.elegido : null,
+    puntoCara: cara.punto,
+  });
 }
 
 for (const casilla of casillas) {
@@ -245,12 +298,26 @@ for (const casilla of casillas) {
   recordarCasilla(casilla, `capa-${capa}`, CAPAS_INICIALES.includes(capa), dibujarSobreImagen);
 }
 
-// El rostro solo se analiza mientras se pide. El servicio lo olvida al cerrar la página.
-const pedirRostro = () => visor.enviar({ orden: "rostro", activo: $("ver-rostro").checked });
-recordarCasilla($("ver-rostro"), "ver-rostro", false, pedirRostro);
+/** Muestra solo lo elegido. Sin la cara, tampoco se analiza. */
+function aplicarVer() {
+  for (const e of document.querySelectorAll("[data-ver]")) e.hidden = ver !== "todo" && e.dataset.ver !== ver;
+  visor.analizarCara(veCara());
+  narrador.reiniciar();
+  mostrarResultado();
+  dibujarSobreImagen();
+}
+for (const opcion of document.querySelectorAll("[name=ver]")) {
+  opcion.checked = opcion.value === ver;
+  opcion.addEventListener("change", () => {
+    ver = opcion.value;
+    localStorage.setItem("ver", ver);
+    aplicarVer();
+  });
+}
+aplicarVer();
 
 $("capas").addEventListener("click", (evento) => {
-  tabla.elegirCerca(...visor.posicion(evento), visor.capas, visor.espejo);
+  if (veManos()) tabla.elegirCerca(...visor.posicion(evento), visor.capas, visor.espejo);
 });
 
 // El espejo solo cambia cómo se ve. El servicio siempre trabaja con la imagen original,

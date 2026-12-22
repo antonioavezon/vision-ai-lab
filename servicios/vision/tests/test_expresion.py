@@ -66,14 +66,20 @@ def test_un_parpadeo_no_cambia_la_respuesta():
     assert leer([rostro()] * 8 + [parpadeo] * 3).expresion is E.SERIO
 
 
-@pytest.mark.parametrize(
-    "muestras",
-    [[], [None] * 10, [rostro()] * 3 + [None] * 7, [rostro(giro=0.9, sonrisa=0.9)] * 5],
-)
-def test_si_no_se_ve_bien_el_rostro_no_se_opina(muestras):
+@pytest.mark.parametrize("muestras", [[], [None] * 10, [rostro()] * 3 + [None] * 7])
+def test_si_no_se_ve_el_rostro_no_se_opina(muestras):
     lectura = leer(muestras)
     assert lectura.expresion is E.NO_VISIBLE
     assert lectura.gestos == {}
+
+
+@pytest.mark.parametrize("sentido", [-1, 1])
+def test_de_medio_lado_se_opina_y_de_perfil_no(sentido):
+    medio = leer([rostro(giro=1.1 * sentido, sonrisa=0.9)] * 5)
+    assert (medio.expresion, medio.giro) == (E.FELIZ, 1.1)
+    perfil = leer([rostro(giro=2.0 * sentido, sonrisa=0.9)] * 5)
+    assert perfil.expresion is E.DE_LADO
+    assert perfil.gestos == {}
 
 
 def mirar(imagen, veces=6):

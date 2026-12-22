@@ -54,10 +54,11 @@ En un segundo responde y, con la voz encendida, lo lee.
 | Te ves enojado | Cejas muy bajas |
 | Te ves sorprendido | Boca abierta y cejas u ojos muy abiertos |
 | Me estás guiñando un ojo / Tienes los ojos cerrados | Lo que indica |
-| No puedo verte, mírame a la cámara | No hay rostro, está de lado o muy lejos (más de un metro y medio, aproximadamente) |
+| Te veo de lado, mírame a la cámara | Estás girado más de unos 45°. A medio lado sí responde |
+| No puedo verte, mírame a la cámara | No hay rostro, está de perfil completo o muy lejos (más de un metro y medio, aproximadamente) |
 
 **Describe tu expresión, no lo que sientes.** La sonrisa se reconoce bien. «Triste» y «enojado» son difíciles, porque cada cara en reposo es
-distinta: sin una referencia, casi siempre responderá «serio». Para mejorarlo, abre **Cómo se decide**, ponte serio y pulsa **Guardar mi cara
+distinta: sin una referencia, casi siempre responderá «serio». Para mejorarlo, abre **Cómo se decide**, ponte serio, mira de frente y pulsa **Guardar mi cara
 seria**. Es de una sola persona; con otra, bórrala o guárdala de nuevo.
 
 ### Examinar la mano

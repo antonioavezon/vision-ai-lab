@@ -352,6 +352,30 @@ ayudar, pero **no está medido**: esas fotografías no indican qué imágenes so
 
 Las fotografías solo se usaron para medir. No están en el repositorio ni en la aplicación.
 
+### De medio lado y de perfil
+
+15 personas fotografiadas dos veces, de frente a perfil y hacia ambos lados: base de datos Pointing'04 (N. Gourier, D. Hall y J. L. Crowley,
+*Estimating Face Orientation from Robust Detection of Salient Facial Features*, 2004). El ángulo es el del punto al que debían mirar. Casi todas
+están serias, así que cualquier otra respuesta suele ser un error.
+
+| Giro | Encuentra el rostro | Respondía antes | Responde ahora | «Triste» o «enojado» por error, sin cara seria | Con cara seria |
+|---:|---:|---:|---:|---:|---:|
+| 0° | 100 % | 100 % | 100 % | 3 de 30 | 0 de 30 |
+| 15° | 100 % | 100 % | 100 % | 5 de 60 | 1 de 60 |
+| 30° | 100 % | 60 % | **100 %** | 6 de 60 | 3 de 60 |
+| 45° | 100 % | 0 % | **75 %** | 2 de 45 | 2 de 45 |
+| 60° | 98 % | 0 % | 12 % | 0 de 7 | 0 de 7 |
+| 75° | 88 % | 0 % | 2 % | 0 de 1 | 0 de 1 |
+| 90° | 63 % | 0 % | 0 % | | |
+
+Cuando encuentra el rostro y no responde, dice «Te veo de lado». Si se quitara el límite, a 60° y con cara seria habría 8 errores de 57.
+
+El primer límite era una estimación hecha con una sola foto. Se creía que admitía 40° y rechazaba parte de las caras a 30°. A 45° las dos
+personas que sonreían levemente se distinguieron de las serias (sonrisa de 0,54 y 0,65 frente a 0,00 a 0,09). Son muy pocos casos: **falta
+medir las demás expresiones de lado**. Desde 60° aumentan los errores, y por eso pide mirar a la cámara.
+
+Agachar la cabeza unos 30° no empeora el resultado. Levantarla sí: sin cara seria, los falsos «triste» pasan del 9 % al 33 %. Otra razón para guardar la cara seria. Para repetirlo: `experimentos/rostro/medir_giro.py`.
+
 ### Rendimiento
 
 | 1280×720, con una mano y un rostro | Solo manos | Manos y rostro |

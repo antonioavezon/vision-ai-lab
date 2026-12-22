@@ -77,3 +77,4 @@ Objetivo de rendimiento: 30 FPS a 720p. Conseguido: 30 FPS con 24 a 45 ms de ret
 | M32 | Pulsar «¿Cómo me siento?» sonriendo, serio y tapándote la cara | «Feliz», «serio» y «no puedo verte» | Pendiente |
 | M33 | Guardar tu cara seria y repetir con cara triste y enojada, cinco veces cada una | Anotar los aciertos: aún no hay ninguna medición con personas | Pendiente |
 | M34 | Preguntar a un metro y a dos, y con poca luz | Responde bien a un metro; a dos puede no verte | Pendiente |
+| M35 | Preguntar sonriendo de frente, a medio lado y de perfil | «Feliz» las dos primeras; de perfil, «Te veo de lado» o «No puedo verte» | Pendiente |

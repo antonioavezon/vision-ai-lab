@@ -29,6 +29,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Con poca luz, la imagen se aclara y se suaviza antes de analizarla (Fase 14).
 - La voz usa 30 veces menos CPU (Fase 14).
 - Detección del rostro y botón «¿Cómo me siento?», que describe la expresión y la lee en voz alta. Solo se analiza cuando se pide.
+- Responde también a medio lado, hasta unos 45°, y distingue «Te veo de lado» de «No puedo verte».
 - Historial de cambios común a todos los equipos.
 
 ### Corregido

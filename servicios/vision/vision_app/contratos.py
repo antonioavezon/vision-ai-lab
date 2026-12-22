@@ -174,7 +174,7 @@ class Rostro:
 
     recuadro: Recuadro
     gestos: dict[str, float]  # entre 0 y 1, con los nombres del modelo
-    giro: float  # 0 de frente; -1 o 1 de perfil
+    giro: float  # 0 de frente; cerca de 1 a 45° y más de 1,5 de perfil, con signo
 
 
 class DetectorRostro(Protocol):

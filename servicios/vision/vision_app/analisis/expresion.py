@@ -15,12 +15,15 @@ from enum import StrEnum
 
 from ..contratos import Rostro
 
-GIRO_MAXIMO = 0.75  # 0 es de frente y 1, de perfil; hasta aquí (unos 40°) los gestos se miden bien
+# Lo que se desplaza la nariz respecto del centro de la cara: 0 de frente, 1,1 a unos 45°.
+# Hasta aquí una sonrisa se distingue de una cara seria (docs/07, sección 12).
+GIRO_MAXIMO = 1.3
 PROPORCION_MINIMA = 0.5  # de las imágenes en que debe verse el rostro
 
 
 class Expresion(StrEnum):
     NO_VISIBLE = "no visible"
+    DE_LADO = "de lado"
     FELIZ = "feliz"
     CONTENTO = "contento"
     TRISTE = "triste"
@@ -35,7 +38,8 @@ class Expresion(StrEnum):
 class Lectura:
     expresion: Expresion
     motivo: str
-    gestos: dict[str, float]  # vacío si no se vio el rostro
+    gestos: dict[str, float]  # vacío si no se vio bien el rostro
+    giro: float | None = None  # como GIRO_MAXIMO, sin signo
 
 
 # Cada gesto que se consulta, con los del modelo de los que se obtiene.
@@ -74,12 +78,18 @@ def leer(rostros: Sequence[Rostro | None], base: dict[str, float] | None = None)
     """«rostros» son los de varias imágenes seguidas; None donde no se vio ninguno."""
     vistos = [r for r in rostros if r is not None]
     if not vistos or len(vistos) < len(rostros) * PROPORCION_MINIMA:
-        return Lectura(Expresion.NO_VISIBLE, "No se ve un rostro. Si estás lejos, acércate.", {})
-    if statistics.median(abs(r.giro) for r in vistos) > GIRO_MAXIMO:
-        return Lectura(Expresion.NO_VISIBLE, "El rostro está de lado.", {})
+        return Lectura(
+            Expresion.NO_VISIBLE,
+            "No se ve un rostro. Si estás de perfil o lejos, mira de frente y acércate.",
+            {},
+        )
+    giro = round(statistics.median(abs(r.giro) for r in vistos), 2)
+    if giro > GIRO_MAXIMO:
+        motivo = "Tu rostro está demasiado girado para leer sus gestos."
+        return Lectura(Expresion.DE_LADO, motivo, {}, giro)
     g = resumir(vistos)
     expresion, motivo = _clasificar(g, base)
-    return Lectura(expresion, motivo, g)
+    return Lectura(expresion, motivo, g, giro)
 
 
 def _clasificar(g: dict[str, float], base: dict[str, float] | None) -> tuple[Expresion, str]:

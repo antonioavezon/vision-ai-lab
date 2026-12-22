@@ -268,3 +268,7 @@ los scripts y 3 de integración. Resultados en [`docs/07`](docs/07_RESULTADOS_PR
 antigua fallaba una de cada cuarenta veces, por comprobar el apagado de la cámara un instante antes de tiempo.
 
 **Limitación:** sin la cara seria guardada, «triste» y «enojado» casi nunca se reconocen.
+
+**Revisión de perfil y medio perfil (22-12-2026):** el límite de giro, estimado con una sola foto, rechazaba el 40 % de las caras a 30° y todas a
+45°. Medido con 15 personas, ahora responde a todas a 30° y al 75 % a 45°; más allá pide mirar a la cámara. Pruebas: 500 superadas (228 de
+visión, 4 con la cámara real, 210 de web, 26 de navegador, 21 de voz, 8 de los scripts y 3 de integración). Pendiente: M35.

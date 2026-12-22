@@ -10,9 +10,10 @@ from .models import Preferencia
 from .preferencias import CARA_SERIA, guardar
 from .servicios import ErrorVision, leer_expresion
 
-NO_VISIBLE = "no visible"
+NO_VISIBLE, DE_LADO = "no visible", "de lado"
 RESPUESTAS = {
     NO_VISIBLE: "No puedo verte, mírame a la cámara.",
+    DE_LADO: "Te veo de lado, mírame a la cámara.",
     "feliz": "Te ves feliz.",
     "contento": "Te ves contento, con una sonrisa leve.",
     "triste": "Te ves triste.",
@@ -24,6 +25,8 @@ RESPUESTAS = {
 }
 # Con estas no se puede guardar la cara seria: la comparación dejaría de servir.
 NO_SON_SERIAS = ("feliz", "sorprendido", "guiño", "ojos cerrados")
+
+GIRO_DE_FRENTE = 0.5  # unos 20°: girada, la referencia tendría otros gestos
 
 NOMBRES = {
     "sonrisa": "Sonrisa",
@@ -81,10 +84,13 @@ def cara_seria(request):
     except ErrorVision as error:
         return _error(error)
     respuesta = RESPUESTAS[lectura["expresion"]]
-    if lectura["expresion"] == NO_VISIBLE:
+    if lectura["expresion"] in (NO_VISIBLE, DE_LADO):
         return JsonResponse({"error": respuesta}, status=409)
     if lectura["expresion"] in NO_SON_SERIAS:
         error = f"{respuesta} Ponte serio, mira a la cámara y vuelve a intentarlo."
+        return JsonResponse({"error": error}, status=409)
+    if lectura["giro"] > GIRO_DE_FRENTE:
+        error = "Tienes la cara algo girada. Mira de frente y vuelve a intentarlo."
         return JsonResponse({"error": error}, status=409)
     guardar(CARA_SERIA, lectura["gestos"])
     return JsonResponse({"guardada": True})

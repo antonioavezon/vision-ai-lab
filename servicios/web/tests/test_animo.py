@@ -24,12 +24,12 @@ def ver(monkeypatch):
     """Fija la expresión que «vision» dice ver y anota con qué referencia se le pidió."""
     pedidas = []
 
-    def fijar(expresion, gestos=GESTOS):
+    def fijar(expresion, gestos=GESTOS, giro=0.1):
         def leer(base):
             pedidas.append(base)
             if isinstance(expresion, Exception):
                 raise expresion
-            return {"expresion": expresion, "motivo": "Porque sí.", "gestos": gestos}
+            return {"expresion": expresion, "motivo": "Porque sí.", "gestos": gestos, "giro": giro}
 
         monkeypatch.setattr(animo, "leer_expresion", leer)
         return pedidas
@@ -44,6 +44,7 @@ def ver(monkeypatch):
         ("triste", "Te ves triste."),
         ("serio", "Te ves serio."),
         ("no visible", "No puedo verte, mírame a la cámara."),
+        ("de lado", "Te veo de lado, mírame a la cámara."),
     ],
 )
 def test_respuestas_pedidas(cliente, ver, expresion, texto):
@@ -69,12 +70,19 @@ def test_la_cara_seria_se_usa_para_comparar_y_se_puede_borrar(cliente, ver):
     assert not Preferencia.objects.exists()
 
 
-@pytest.mark.parametrize("expresion", ["feliz", "no visible", "ojos cerrados"])
+@pytest.mark.parametrize("expresion", ["feliz", "no visible", "de lado", "ojos cerrados"])
 def test_solo_se_guarda_una_cara_seria(cliente, ver, expresion):
-    ver(expresion, {} if expresion == "no visible" else GESTOS)
+    ver(expresion, GESTOS if expresion in animo.NO_SON_SERIAS else {})
     r = cliente.post("/api/animo/cara-seria")
     assert r.status_code == 409
     assert r.json()["error"].startswith(animo.RESPUESTAS[expresion])
+    assert not Preferencia.objects.exists()
+
+
+def test_la_cara_seria_debe_guardarse_de_frente(cliente, ver):
+    ver("serio", giro=0.8)
+    r = cliente.post("/api/animo/cara-seria")
+    assert (r.status_code, "Mira de frente" in r.json()["error"]) == (409, True)
     assert not Preferencia.objects.exists()
 
 

@@ -295,7 +295,7 @@ límites, y dieciséis vistas sin desplazamiento horizontal a 320 y 390 píxeles
 **Hecho:** «enojado» exige ceño y dientes o boca abierta a la vez; «serio» se explica como punto intermedio; vigilancia de los ojos, estado despierto o
 somnoliento, y «Test de manejar» con aviso hablado.
 
-**Pruebas (`scripts/probar.sh`):** 643 superadas: 287 de visión, 288 de web, 36 de navegador, 21 de voz, 8 de los scripts y 3 de
-integración. Las 4 con la cámara real no se repitieron, porque estaba en uso. Resultados en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md), secciones 12 y 13.
+**Pruebas (`scripts/probar.sh`):** 647 superadas: 287 de visión, 4 con la cámara real, 288 de web, 36 de navegador, 21 de voz, 8 de los scripts y 3 de
+integración. Resultados en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md), secciones 12 y 13.
 
 **Limitación:** nada de esto se ha medido todavía con una persona ante la cámara.

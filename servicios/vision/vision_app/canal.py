@@ -18,92 +18,17 @@ Del navegador al servicio, texto JSON:
 import asyncio
 import json
 import time
-from dataclasses import asdict
 
 import anyio
 from fastapi import WebSocket, WebSocketDisconnect
 
-from .analisis.anatomia import HUESOS, PUNTOS
-from .analisis.geometria import ARTICULACIONES
-from .contratos import (
-    ClasificacionDedo,
-    EstadoDedo,
-    GeometriaDedo,
-    ManoAnalizada,
-    Punto,
-    Resultado,
-    Seleccion,
-)
+from .contratos import Seleccion
+from .descripcion import describir_anatomia, empaquetar
 from .servicio import Servicio
 
 PERIODO_ESTADO_S = 1.0
 ESPERA_CONFIRMACION_S = 2.0  # por si una confirmación se pierde
 MAXIMO_SIN_CONFIRMAR_S = 10.0  # una página congelada no cuenta como espectador
-
-
-def _redondear(punto: Punto, decimales: int) -> list[float]:
-    return [round(v, decimales) for v in (punto.x, punto.y, punto.z)]
-
-
-def _describir_dedo(
-    dedo: GeometriaDedo, clasificacion: ClasificacionDedo, estable: EstadoDedo
-) -> dict:
-    return {
-        "estado": estable,
-        "estado_imagen": clasificacion.estado,  # solo con esta imagen
-        "motivo": clasificacion.motivo,
-        "orientacion": clasificacion.orientacion,
-        "angulos": {id: a if a is None else round(a, 1) for id, a in dedo.angulos.items()},
-        "huesos_cm": [round(h, 2) for h in dedo.huesos_cm],
-        "rectitud": None if dedo.rectitud is None else round(dedo.rectitud, 3),
-        "alejamiento": None if dedo.alejamiento is None else round(dedo.alejamiento, 3),
-    }
-
-
-def describir_mano(analizada: ManoAnalizada) -> dict:
-    mano, geometria, seguida = analizada.mano, analizada.geometria, analizada.seguimiento
-    return {
-        "id": seguida.id,
-        "segundos": round(seguida.segundos, 1),
-        "lado": seguida.lado,
-        "lado_modelo": mano.lado,  # lo que dice la IA en esta imagen
-        "confianza_lado": round(mano.confianza_lado, 3),
-        "recuadro": asdict(analizada.recuadro),
-        "puntos_imagen": [_redondear(p, 4) for p in mano.puntos_imagen],
-        # Más decimales: la interfaz repite el cálculo de los ángulos para explicarlo.
-        "puntos_metros": [_redondear(p, 6) for p in mano.puntos_metros],
-        "palma_cm": round(geometria.palma_cm, 2),
-        "dedos": {
-            dedo: _describir_dedo(medidas, analizada.dedos[dedo], seguida.estados[dedo])
-            for dedo, medidas in geometria.dedos.items()
-        },
-    }
-
-
-def describir_anatomia() -> dict:
-    """Se envía una sola vez, al conectar: no cambia de un fotograma a otro."""
-    return {
-        "tipo": "anatomia",
-        "puntos": [asdict(p) for p in PUNTOS],
-        "huesos": HUESOS,
-        "articulaciones": ARTICULACIONES,
-    }
-
-
-def describir_resultado(resultado: Resultado) -> dict:
-    """«manos» vale null si no hubo análisis, y [] si se analizó y no había ninguna."""
-    fotograma, analisis = resultado.fotograma, resultado.analisis
-    return {
-        "id": fotograma.id,
-        "ancho": fotograma.ancho,
-        "alto": fotograma.alto,
-        "manos": [describir_mano(m) for m in analisis.manos] if analisis else None,
-    }
-
-
-def empaquetar(resultado: Resultado) -> bytes:
-    cabecera = json.dumps(describir_resultado(resultado)).encode()
-    return len(cabecera).to_bytes(4, "little") + cabecera + resultado.fotograma.jpeg
 
 
 class OrdenInvalida(Exception):

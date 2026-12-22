@@ -17,8 +17,9 @@ local del autor; desde `fase-8` se publican con cada etapa.
 | 8 · Clasificación y conteo | Aprobada (etiqueta `fase-8`); validación manual pendiente |
 | 9 · Seguimiento y estabilización | Aprobada (etiqueta `fase-9`); validación manual pendiente |
 | 10 · Dashboard de entrenamiento | Aprobada (etiqueta `fase-10`); validación manual pendiente |
-| 11 · Calibración y evaluación | Terminada, **pendiente de aprobación y de ejemplos reales** |
-| 12 a 14 | No iniciadas |
+| 11 · Calibración y evaluación | Aprobada (etiqueta `fase-11`) |
+| 12 · Dashboard de consulta | Terminada, **pendiente de aprobación y validación manual** |
+| 13 a 14 | No iniciadas |
 
 ## Fase 0 · 22-12-2026
 
@@ -214,3 +215,15 @@ y 3 de integración.
 - En escritorio, la cuenta atrás quedaba fuera de la pantalla al bajar hasta el formulario.
 
 **Pendiente:** ejemplos reales (M22 a M24), el resto de la validación manual y Docker.
+
+## Fase 12 · 22-12-2026
+
+**Hecho:** sección «Consulta», motor de preguntas por reglas, registro de cambios en el servicio y contrato para otros motores.
+
+**Pruebas (`scripts/probar.sh --camara`):** 334 superadas: 163 de visión, 3 con la cámara real, 155 de web, 2 de voz, 8 de los scripts
+y 3 de integración.
+
+**Segunda comprobación:** en un navegador, las ocho preguntas del encargo sobre la imagen actual, y otras sobre una imagen congelada, un
+resultado anterior y la cámara apagada.
+
+**Pendiente:** validación manual M9 a M26 y Docker.

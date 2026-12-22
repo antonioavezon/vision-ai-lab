@@ -1,7 +1,7 @@
 // Calibración y evaluación: ejemplos etiquetados, métricas y límites.
 import { dibujarCapas } from "./capas.js";
 import { Cancelada, Captura, DEDOS, describirPostura } from "./captura.js";
-import { $, medida, NO_DISPONIBLE, numero, porcentaje, recordarCasilla } from "./comun.js";
+import { $, medida, NO_DISPONIBLE, numero, pedir, porcentaje, recordarCasilla } from "./comun.js";
 import { contar } from "./frases.js";
 import { Visor } from "./visor.js";
 
@@ -50,18 +50,6 @@ function aplicarEspejo() {
 aplicarEspejo();
 
 // --- Servidor ----------------------------------------------------------------
-
-async function pedir(metodo, ruta, datos) {
-  const csrf = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ?? "";
-  const respuesta = await fetch(ruta, {
-    method: metodo,
-    headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
-    body: datos === undefined ? undefined : JSON.stringify(datos),
-  });
-  const cuerpo = await respuesta.json().catch(() => ({}));
-  if (!respuesta.ok) throw new Error(cuerpo.error ?? "No se pudo completar la operación.");
-  return cuerpo;
-}
 
 /** Ejecuta una acción y muestra el error, si lo hay, en el aviso de la página. */
 async function intentar(accion) {

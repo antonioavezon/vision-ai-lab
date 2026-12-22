@@ -1,14 +1,29 @@
+import json
 from dataclasses import asdict
 
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .acceso import clave_correcta, recordar
 from .autor import AUTOR
+from .consultas import MOTOR, SinDatos, elegir_momento, formato_hora
 from .etapas import ETAPAS
-from .interprete import interpretar
+from .interprete import interpretar, resumir
 from .servicios import comprobar_servicios, consultar_resultado
+
+LARGO_MAXIMO = 200
+PREGUNTAS_DE_EJEMPLO = (
+    "¿Qué estás viendo?",
+    "¿Cuántas manos detectas?",
+    "¿Cuántos dedos tengo extendidos?",
+    "¿Qué dedos tengo doblados?",
+    "¿Es mi mano izquierda o derecha?",
+    "¿Qué cambió respecto de la posición anterior?",
+    "¿Tengo el dedo índice extendido?",
+    "¿Cuántos dedos están orientados hacia arriba?",
+)
 
 
 @require_GET
@@ -40,6 +55,55 @@ def interpretacion(request):
             "fotograma": (respuesta["resultado"] or {}).get("id"),
         }
     )
+
+
+@require_GET
+@ensure_csrf_cookie
+def consulta(request):
+    return render(request, "panel/consulta.html", {"ejemplos": PREGUNTAS_DE_EJEMPLO})
+
+
+@require_POST
+def preguntar(request):
+    """Responde una pregunta sobre la imagen actual, la congelada o un resultado anterior."""
+    try:
+        datos = json.loads(request.body)
+        pregunta, evento = datos["pregunta"], datos.get("evento")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return JsonResponse({"error": "La petición no es válida."}, status=400)
+    if not isinstance(pregunta, str) or not 0 < len(pregunta.strip()) <= LARGO_MAXIMO:
+        return JsonResponse({"error": f"Escribe hasta {LARGO_MAXIMO} caracteres."}, status=400)
+    if evento is not None and type(evento) is not int:
+        return JsonResponse({"error": "El momento elegido no es válido."}, status=400)
+    actual = consultar_resultado()
+    if actual is None:
+        return JsonResponse({"error": "El servicio de visión no responde."}, status=503)
+    try:
+        momento = elegir_momento(actual, evento)
+    except SinDatos as error:
+        return JsonResponse({"error": str(error)}, status=409)
+    respuesta = MOTOR.responder(pregunta, momento)
+    return JsonResponse(
+        asdict(respuesta)
+        | {
+            "momento": momento.describir(),
+            # Los datos en que se basa, para poder comprobar la respuesta.
+            "datos": resumir(momento.manos) if momento.manos is not None else None,
+        }
+    )
+
+
+@require_GET
+def historial(request):
+    """Cambios relevantes, del más reciente al más antiguo."""
+    actual = consultar_resultado()
+    if actual is None:
+        return JsonResponse({"error": "El servicio de visión no responde."}, status=503)
+    eventos = [
+        {"id": e["id"], "hora": formato_hora(e["hora"]), "texto": resumir(e["manos"])}
+        for e in reversed(actual["eventos"])
+    ]
+    return JsonResponse({"eventos": eventos})
 
 
 @require_GET

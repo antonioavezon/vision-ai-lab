@@ -10,8 +10,8 @@ import pytest
 from test_deteccion import analizar, foto
 
 from vision_app.analisis.anatomia import HUESOS, PUNTOS
-from vision_app.canal import describir_mano
 from vision_app.contratos import Dedo
+from vision_app.descripcion import describir_mano
 
 PUNTAS = {p.dedo: p.id for p in PUNTOS if p.sigla == "TIP"}
 

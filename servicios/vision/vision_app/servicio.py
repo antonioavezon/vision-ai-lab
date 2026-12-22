@@ -8,9 +8,11 @@ from dataclasses import asdict
 from .analisis.analizador import Criterio
 from .analisis.seguimiento import Ajustes, Fluctuacion
 from .captura.camaras import Camara
+from .descripcion import hora_de, resumir_mano
 from .monitor.proteccion import Proteccion
 from .monitor.recursos import Recursos
 from .motor import Motor
+from .registro import Registro
 
 registro = logging.getLogger(__name__)
 PERIODO_MEDICION_S = 1.0
@@ -36,11 +38,18 @@ class Servicio:
         self.criterio = criterio
         self.camaras: tuple[Camara, ...] = ()
         self.recursos = Recursos()
+        self.registro = Registro()
+        motor.suscribir(self._registrar)
         self._medir = medir
         self._listar_camaras = listar_camaras
         self._gracia_s = gracia_s
         self._espectadores = 0
         self._apagado: asyncio.Task | None = None
+
+    def _registrar(self) -> None:
+        """Lo llama el motor, desde sus hilos, con cada imagen o cambio de estado."""
+        ultimo = self.motor.ultimo
+        self.registro.observar(ultimo, resumir_mano, hora_de(ultimo.fotograma) if ultimo else 0.0)
 
     async def vigilar(self) -> None:
         """Mide el equipo una vez por segundo y aplica la protección térmica."""
@@ -92,6 +101,7 @@ class Servicio:
                 "retardo_ms": motor.retardo.mediana_ms(),
             },
             "recursos": asdict(self.recursos),
+            "ultimo_evento": self.registro.ultimo_id,
             "umbrales": asdict(self.criterio.umbrales),
             "estabilizacion": asdict(self.ajustes) | self.fluctuacion.describir(),
             "proteccion": {"nivel": self.proteccion.nivel, "limite_c": self.proteccion.limite_c},

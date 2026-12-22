@@ -1,6 +1,6 @@
 # 05 · Manual de usuario
 
-Describe lo que ya funciona (Fase 11). Se ampliará en cada fase.
+Describe lo que ya funciona (Fase 12). Se ampliará en cada fase.
 
 ## 1. Abrir la aplicación
 
@@ -101,7 +101,7 @@ doblado; abajo, doblado. Si se interrumpe, el dedo estaba indeterminado. Pasa el
 | Memoria del lado | Cuánto debe insistir el modelo para cambiar una mano de izquierda a derecha |
 
 Los ajustes duran hasta reiniciar los servicios y son comunes a todos los que estén conectados. El **historial** anota los cambios que
-duran al menos 0,4 segundos y se borra al cerrar la página.
+duran al menos 0,4 segundos. Es común a todos los equipos y se borra al reiniciar la aplicación.
 
 ### Mediciones
 
@@ -164,12 +164,28 @@ no demuestra nada. Por eso la comparación solo usa los de calibración.
 **Tus datos.** Se guardan los puntos y medidas de la mano, nunca la imagen, en `datos/ejemplos.sqlite3`. Puedes borrarlos uno a uno o todos,
 y exportarlos en CSV o JSON.
 
-## 4. «Cómo funciona» y «Acerca de»
+## 4. Consulta
+
+Escribe una pregunta o pulsa una de las sugeridas. En **Sobre** eliges el momento:
+
+| Momento | Cuándo usarlo |
+|---|---|
+| La imagen actual | Lo que se ve al preguntar |
+| La imagen congelada | Tras pulsar «Pausar» |
+| Un resultado anterior | Uno de los últimos 50 cambios |
+
+Puedes preguntar cuántas manos hay, si son la izquierda o la derecha, cómo está cada dedo, cuántos están extendidos o doblados, hacia dónde
+apuntan, si tienes el puño cerrado, qué cambió o cuán seguro está el modelo. Con dos manos, añade «en la izquierda» o «en la derecha».
+
+Cada respuesta indica **a qué hora corresponde** y si procede de la IA o de un cálculo. En «Datos usados» puedes comprobarla. Si la
+pregunta no se puede responder con esos datos, lo dirá. No entiende todas las formas de preguntar: reconoce palabras clave.
+
+## 5. «Cómo funciona» y «Acerca de»
 
 La primera muestra las etapas del proyecto y si cada servicio responde. La segunda presenta al autor, cuyos datos están en
 `servicios/web/panel/autor.py`.
 
-## 5. Protección por temperatura
+## 6. Protección por temperatura
 
 Con el límite inicial de 95 °C:
 
@@ -185,14 +201,14 @@ dura hasta reiniciar; para fijarlo, usa `TEMPERATURA_MAXIMA` en `.env`.
 
 **Para verlo en acción:** escribe un límite inferior a la temperatura actual, pulsa «Aplicar» y espera tres segundos.
 
-## 6. Privacidad
+## 7. Privacidad
 
 - Ninguna imagen se guarda, tampoco al registrar ejemplos. Solo sale del equipo si activas el acceso por red, y únicamente hacia quien entre con la clave.
 - Todos los que entren ven y manejan la misma cámara.
 - La cámara se apaga unos 5 segundos después de cerrar la página o cambiar de sección. Al recargar, continúa.
 - Ninguna otra página web puede conectarse a la cámara.
 
-## 7. Mensajes
+## 8. Mensajes
 
 | Mensaje | Qué hacer |
 |---|---|

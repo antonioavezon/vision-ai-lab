@@ -1,42 +1,34 @@
-// Registro de los cambios relevantes. Vive solo en esta página: no se guarda.
-import { agrupar, contar, enumerar } from "./frases.js";
-
-const MAXIMO = 20;
-const REPOSO_MS = 400; // al abrir la mano, evita anotar cada dedo por separado
+// Historial de cambios. Lo lleva el servicio, así que es el mismo en todos los equipos.
 
 export class Historial {
-  #anotado = "";
-  #candidato = "";
-  #desde = 0;
+  eventos = []; // del más reciente al más antiguo: { id, hora, texto }
+  #ultimo = -1;
 
-  constructor(lista) {
-    this.lista = lista;
+  /** «alCambiar» se llama con la lista cuando hay eventos nuevos. */
+  constructor(alCambiar) {
+    this.alCambiar = alCambiar;
   }
 
-  observar(manos) {
-    const texto = manos.length ? manos.map(describir).join(" ") : "Sin manos a la vista.";
-    const ahora = performance.now();
-    if (texto !== this.#candidato) {
-      this.#candidato = texto;
-      this.#desde = ahora;
+  /** Se llama con cada estado; solo pide la lista si hay algo nuevo. */
+  async actualizar({ ultimo_evento: ultimo }) {
+    if (ultimo === this.#ultimo) return;
+    const anterior = this.#ultimo;
+    this.#ultimo = ultimo;
+    try {
+      const respuesta = await fetch("/api/historial", { signal: AbortSignal.timeout(4000) });
+      if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+      this.eventos = (await respuesta.json()).eventos;
+      this.alCambiar(this.eventos);
+    } catch {
+      this.#ultimo = anterior; // se vuelve a intentar con el siguiente estado
     }
-    if (texto === this.#anotado || ahora - this.#desde < REPOSO_MS) return;
-    this.#anotado = texto;
-    const li = document.createElement("li");
-    const hora = document.createElement("time");
-    hora.textContent = new Date().toLocaleTimeString("es", { hour12: false });
-    li.append(hora, ` ${texto}`);
-    this.lista.prepend(li);
-    while (this.lista.children.length > MAXIMO) this.lista.lastChild.remove();
-  }
-
-  reiniciar() {
-    this.#anotado = this.#candidato = "";
   }
 }
 
-function describir(mano) {
-  const { extendido } = agrupar(mano);
-  const cuales = extendido.length && extendido.length < 5 ? ` (${enumerar(extendido)})` : "";
-  return `Mano ${mano.lado}: ${contar(mano)}${cuales}.`;
+export function crearElemento({ hora, texto }) {
+  const li = document.createElement("li");
+  const cuando = document.createElement("time");
+  cuando.textContent = hora;
+  li.append(cuando, ` ${texto}`);
+  return li;
 }

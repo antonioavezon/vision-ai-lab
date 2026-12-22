@@ -1,0 +1,100 @@
+"""Convierte los resultados en datos simples, listos para enviarse como JSON."""
+
+import json
+import time
+from dataclasses import asdict
+
+from .analisis.anatomia import HUESOS, PUNTOS
+from .analisis.geometria import ARTICULACIONES
+from .contratos import (
+    ClasificacionDedo,
+    EstadoDedo,
+    Fotograma,
+    GeometriaDedo,
+    ManoAnalizada,
+    Punto,
+    Resultado,
+)
+
+
+def _redondear(punto: Punto, decimales: int) -> list[float]:
+    return [round(v, decimales) for v in (punto.x, punto.y, punto.z)]
+
+
+def _describir_dedo(
+    dedo: GeometriaDedo, clasificacion: ClasificacionDedo, estable: EstadoDedo
+) -> dict:
+    return {
+        "estado": estable,
+        "estado_imagen": clasificacion.estado,  # solo con esta imagen
+        "motivo": clasificacion.motivo,
+        "orientacion": clasificacion.orientacion,
+        "angulos": {id: a if a is None else round(a, 1) for id, a in dedo.angulos.items()},
+        "huesos_cm": [round(h, 2) for h in dedo.huesos_cm],
+        "rectitud": None if dedo.rectitud is None else round(dedo.rectitud, 3),
+        "alejamiento": None if dedo.alejamiento is None else round(dedo.alejamiento, 3),
+    }
+
+
+def describir_mano(analizada: ManoAnalizada) -> dict:
+    mano, geometria, seguida = analizada.mano, analizada.geometria, analizada.seguimiento
+    return {
+        "id": seguida.id,
+        "segundos": round(seguida.segundos, 1),
+        "lado": seguida.lado,
+        "lado_modelo": mano.lado,  # lo que dice la IA en esta imagen
+        "confianza_lado": round(mano.confianza_lado, 3),
+        "recuadro": asdict(analizada.recuadro),
+        "puntos_imagen": [_redondear(p, 4) for p in mano.puntos_imagen],
+        # Más decimales: la interfaz repite el cálculo de los ángulos para explicarlo.
+        "puntos_metros": [_redondear(p, 6) for p in mano.puntos_metros],
+        "palma_cm": round(geometria.palma_cm, 2),
+        "dedos": {
+            dedo: _describir_dedo(medidas, analizada.dedos[dedo], seguida.estados[dedo])
+            for dedo, medidas in geometria.dedos.items()
+        },
+    }
+
+
+def resumir_mano(analizada: ManoAnalizada) -> dict:
+    """Lo necesario para redactar y responder, sin puntos ni medidas."""
+    completa = describir_mano(analizada)
+    dedos = {
+        nombre: {"estado": d["estado"], "orientacion": d["orientacion"]}
+        for nombre, d in completa["dedos"].items()
+    }
+    return {c: completa[c] for c in ("id", "lado", "lado_modelo", "confianza_lado")} | {
+        "dedos": dedos
+    }
+
+
+def hora_de(fotograma: Fotograma) -> float:
+    """Convierte el instante de la imagen, que es relativo, en una hora real."""
+    return time.time() - (time.monotonic() - fotograma.instante)
+
+
+def describir_anatomia() -> dict:
+    """Se envía una sola vez, al conectar: no cambia de un fotograma a otro."""
+    return {
+        "tipo": "anatomia",
+        "puntos": [asdict(p) for p in PUNTOS],
+        "huesos": HUESOS,
+        "articulaciones": ARTICULACIONES,
+    }
+
+
+def describir_resultado(resultado: Resultado) -> dict:
+    """«manos» vale null si no hubo análisis, y [] si se analizó y no había ninguna."""
+    fotograma, analisis = resultado.fotograma, resultado.analisis
+    return {
+        "hora": round(hora_de(fotograma), 3),
+        "id": fotograma.id,
+        "ancho": fotograma.ancho,
+        "alto": fotograma.alto,
+        "manos": [describir_mano(m) for m in analisis.manos] if analisis else None,
+    }
+
+
+def empaquetar(resultado: Resultado) -> bytes:
+    cabecera = json.dumps(describir_resultado(resultado)).encode()
+    return len(cabecera).to_bytes(4, "little") + cabecera + resultado.fotograma.jpeg

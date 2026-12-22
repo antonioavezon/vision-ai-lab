@@ -43,3 +43,16 @@ export function mostrarLista(ol, lista) {
     if (li.lastChild.data !== texto) li.lastChild.data = texto;
   });
 }
+
+/** Petición a la API. Lanza un Error con el mensaje del servidor si algo falla. */
+export async function pedir(metodo, ruta, datos) {
+  const csrf = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ?? "";
+  const respuesta = await fetch(ruta, {
+    method: metodo,
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+    body: datos === undefined ? undefined : JSON.stringify(datos),
+  });
+  const cuerpo = await respuesta.json().catch(() => ({}));
+  if (!respuesta.ok) throw new Error(cuerpo.error ?? "No se pudo completar la operación.");
+  return cuerpo;
+}

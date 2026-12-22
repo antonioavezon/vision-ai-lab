@@ -62,7 +62,9 @@ def test_entrenamiento_tiene_las_ocho_etapas_y_solo_muestra_la_primera():
     assert html.count('class="etapa" id="etapa-1" aria-labelledby="t-etapa-1">') == 1
 
 
-@pytest.mark.parametrize("ruta", ["/", "/entrenamiento/", "/entrenamiento/calibracion/"])
+@pytest.mark.parametrize(
+    "ruta", ["/", "/entrenamiento/", "/entrenamiento/calibracion/", "/consulta/"]
+)
 def test_ningun_identificador_se_repite(ruta):
     """Las páginas comparten bloques; un identificador repetido rompería la interfaz."""
     ids = re.findall(r'\bid="([^"]+)"', cliente.get(ruta).content.decode())

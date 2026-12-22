@@ -5,7 +5,7 @@ import { $, medida, mostrarLista, NO_DISPONIBLE, numero, porcentaje, recordarCas
 import { PanelEstados } from "./estados.js";
 import { agrupar, contar, orientaciones } from "./frases.js";
 import { PanelGeometria } from "./geometria.js";
-import { Historial } from "./historial.js";
+import { crearElemento, Historial } from "./historial.js";
 import { LineaDeTiempo } from "./linea.js";
 import { TablaPuntos } from "./puntos.js";
 import { Visor } from "./visor.js";
@@ -18,7 +18,7 @@ let camarasMostradas = "";
 // --- Paneles -----------------------------------------------------------------
 
 const linea = new LineaDeTiempo($("linea"), $("linea-leyenda"));
-const historial = new Historial($("historial"));
+const historial = new Historial((eventos) => $("historial").replaceChildren(...eventos.map(crearElemento)));
 const geometria = new PanelGeometria((id) => tabla.elegir(id));
 const tabla = new TablaPuntos([new PanelEstados($("estados-cuerpo")), geometria, linea], () => dibujarSobreImagen());
 
@@ -29,21 +29,22 @@ const visor = new Visor({
   },
   fotograma() {
     linea.anotar(visor.manos);
-    historial.observar(visor.manos);
     tabla.actualizar(visor.ultimo, visor.manos);
     dibujarSobreImagen();
     mostrarResultado();
   },
   estado() {
     if (visor.ultimo) tabla.actualizar(visor.ultimo, visor.manos, true); // coincide con la imagen en pausa
-    if (visor.estado) mostrarCamaras();
+    if (visor.estado) {
+      mostrarCamaras();
+      historial.actualizar(visor.estado);
+    }
     mostrarResultado();
     mostrarMediciones();
   },
   borrar() {
     tabla.actualizar(null, [], true);
     linea.borrar();
-    historial.reiniciar();
   },
   espejo: aplicarEspejo,
 });

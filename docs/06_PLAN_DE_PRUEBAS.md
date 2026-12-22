@@ -55,3 +55,5 @@ Objetivo de rendimiento: 30 FPS a 720p. Los resultados están en [`07`](07_RESUL
 | M22 | Sesión guiada con ambas manos, para calibrar | Se completan las 14 posturas; anotar la exactitud | Pendiente |
 | M23 | Otra sesión con ambas manos, para evaluar, sin cambiar los límites después de verla | Anotar la exactitud y su margen | Pendiente |
 | M24 | Sesiones con «poca luz», «por el dorso» y «lejos» | El desglose muestra qué condición empeora el resultado | Pendiente |
+| M25 | Hacer las ocho preguntas sugeridas con distintas posturas | Las respuestas coinciden con lo que muestras | Pendiente |
+| M26 | Preguntar con tus propias palabras y anotar las que no entienda | Responde bien o admite que no sabe; nunca responde otra cosa | Pendiente |

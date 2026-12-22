@@ -254,6 +254,28 @@ summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
 .letrero.bien { background: rgb(10 90 50 / .75); }
 .letrero.mal { background: rgb(140 30 25 / .8); }
 
+/* Consulta */
+.preguntar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; }
+.preguntar label { color: var(--suave); font-size: .9rem; }
+.preguntar select { grid-column: 2 / -1; width: 100%; text-overflow: ellipsis; }
+.preguntar input { width: 100%; min-width: 0; }
+input:not([type]) { font: inherit; color: var(--texto); background: var(--panel); border: 1px solid var(--linea); border-radius: 7px; padding: .45rem .8rem; max-width: 100%; }
+@media (max-width: 34rem) {
+  .preguntar { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  .preguntar select { grid-column: 1; }
+  .preguntar button { margin-top: .4rem; }
+}
+.sugerencias { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; }
+.sugerencias button { font-size: .92rem; text-align: left; }
+.respuestas { list-style: none; margin: 0; padding: 0; }
+.respuestas > li { scroll-margin-top: calc(45vh + 1rem); padding: .8rem 0; border-top: 1px solid var(--linea); overflow-wrap: anywhere; }
+.respuestas .pregunta { color: var(--suave); margin: 0; }
+.respuestas .respuesta { font-size: 1.1rem; font-weight: 600; margin: .15rem 0 .4rem; }
+.respuestas .sin-respuesta .respuesta { font-weight: 400; }
+.respuestas .nota { margin: 0; }
+.respuestas details { border: 0; margin: .2rem 0 0; }
+.respuestas summary { padding: .2rem 0; font-weight: 400; font-size: .9rem; color: var(--suave); }
+
 /* En las páginas de entrenamiento, la imagen acompaña a la explicación al bajar. */
 @media (min-width: 60.01rem) and (min-height: 32rem) {
   .entrenamiento .visor { position: sticky; top: .75rem; z-index: 1; }

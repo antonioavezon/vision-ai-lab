@@ -32,6 +32,6 @@ Las pruebas que requieren a una persona ante la cámara se marcan **pendiente de
 
 ## Decisiones pendientes del usuario
 
-- Aprobar la calibración y evaluación (Fase 11) y registrar las primeras sesiones.
+- Aprobar el dashboard de consulta (Fase 12).
 - Elegir la licencia del proyecto: ya es público, y sin licencia nadie más puede reutilizarlo legalmente.
 - Iniciar Docker para completar la validación de los contenedores.

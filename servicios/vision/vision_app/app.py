@@ -4,6 +4,7 @@ import asyncio
 import os
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket
@@ -15,10 +16,11 @@ from .analisis.clasificacion import Umbrales, clasificar_mano
 from .analisis.geometria import medir_mano
 from .analisis.mediapipe_manos import ManosMediaPipe
 from .analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
-from .canal import Canal, describir_resultado
+from .canal import Canal
 from .captura.camaras import listar_camaras
 from .captura.webcam import Webcam
 from .contratos import Dedo, EstadoDedo, Lado, Mano, Punto
+from .descripcion import describir_resultado
 from .monitor.proteccion import Proteccion
 from .monitor.recursos import Medidor
 from .motor import Motor
@@ -119,6 +121,7 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
             "camara": motor.estado,
             "modelo": motor.modelo,
             "resultado": describir_resultado(ultimo) if ultimo else None,
+            "eventos": [asdict(e) for e in app.state.servicio.registro.eventos()],
         }
 
     @app.put("/umbrales")

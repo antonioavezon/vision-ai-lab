@@ -83,7 +83,11 @@ def interpretar(respuesta: dict) -> list[Frase]:
     if resultado["manos"] is None:
         return [Frase("La imagen no se ha analizado: el modelo no está disponible.", SISTEMA)]
 
-    manos = sorted(resultado["manos"], key=lambda m: m["id"])
+    return interpretar_manos(resultado["manos"])
+
+
+def interpretar_manos(manos: list[dict]) -> list[Frase]:
+    manos = sorted(manos, key=lambda m: m["id"])
     if not manos:
         return [Frase("No se detecta ninguna mano.", IA)]
     if len(manos) == 1:
@@ -96,7 +100,7 @@ def interpretar(respuesta: dict) -> list[Frase]:
 
     frases = [Frase(f"Se han detectado {_dos_manos(manos)}.", IA)]
     for i, mano in enumerate(manos):
-        frases += _describir_dedos(mano, f"en {_nombrar(manos, i)}, ")
+        frases += _describir_dedos(mano, f"en {nombrar(manos, i)}, ")
     total = sum(map(_contar, manos))
     return [*frases, Frase(_concluir("Entre ambas suman", total), CALCULO)]
 
@@ -116,7 +120,28 @@ def _dos_manos(manos: list[dict]) -> str:
     return "dos manos, la derecha y la izquierda"
 
 
-def _nombrar(manos: list[dict], indice: int) -> str:
+def nombrar(manos: list[dict], indice: int) -> str:
     if manos[0]["lado"] != manos[1]["lado"]:
         return f"la {manos[indice]['lado']}"
     return ("la primera", "la segunda")[indice]
+
+
+def resumir(manos: list[dict]) -> str:
+    """Versión breve para el historial: «Mano derecha: dos dedos extendidos (índice y medio)»."""
+    if not manos:
+        return "Sin manos a la vista."
+    partes = []
+    for mano in sorted(manos, key=lambda m: m["id"]):
+        dedos = [d for d, datos in mano["dedos"].items() if datos["estado"] == "extendido"]
+        dudosos = sum(d["estado"] == "indeterminado" for d in mano["dedos"].values())
+        if not dedos:
+            texto = "ningún dedo extendido"
+        elif len(dedos) == 1:
+            texto = f"un dedo extendido ({dedos[0]})"
+        else:
+            cuales = "" if len(dedos) == 5 else f" ({enumerar(dedos)})"
+            texto = f"{NUMEROS[len(dedos)]} dedos extendidos{cuales}"
+        if dudosos:
+            texto += f", {NUMEROS[dudosos] if dudosos > 1 else 'uno'} sin determinar"
+        partes.append(f"Mano {mano['lado']}: {texto}.")
+    return " ".join(partes)

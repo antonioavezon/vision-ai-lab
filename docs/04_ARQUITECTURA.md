@@ -1,6 +1,6 @@
 # 04 · Arquitectura
 
-Actualizado en la Fase 11.
+Actualizado en la Fase 12.
 
 ## 1. Componentes
 
@@ -64,7 +64,7 @@ mismo resultado. Por eso podrá probarse sin cámara ni modelo.
 | 11 | Gestión de consultas | web | 12 |
 | 12 | Síntesis de voz | voz | 13 |
 | 13 | Monitorización de recursos | vision | 4 |
-| 14 | Registro de eventos | web | 12 |
+| 14 | Registro de eventos | vision | 12 |
 | 15 | Configuración y calibración | web | 11 |
 | 16 | Evaluación de resultados | web | 11 |
 
@@ -88,6 +88,8 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `monitor/proteccion.py` | Decidir cuánto procesar según la temperatura |
 | `monitor/ritmo.py` | Calcular FPS y retardo |
 | `canal.py` | Conversar con un navegador; describe el protocolo |
+| `descripcion.py` | Convertir los resultados en JSON |
+| `registro.py` | Recordar los últimos 50 cambios, sin imágenes ni puntos |
 | `servicio.py` | Unir las piezas y apagar la cámara si nadie mira |
 | `app.py` | Rutas, seguridad y elección de tecnologías concretas |
 
@@ -96,6 +98,7 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | Archivo | Responsabilidad |
 |---|---|
 | `panel/interprete.py` | Redactar en español a partir de los datos, con reglas y sin IA. Servirá también a las consultas y a la voz |
+| `panel/consultas.py` | Entender preguntas y responder con los datos |
 | `panel/etapas.py` | Textos de las ocho etapas |
 | `panel/models.py` | Ejemplos y configuraciones, en SQLite |
 | `panel/evaluacion.py` | Métricas: funciones puras, sin base de datos ni red |
@@ -108,6 +111,20 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 
 **Las reglas están en un solo lugar.** `web` guarda los puntos de cada ejemplo, no su clasificación. Para evaluarlos se los envía a
 `vision`, que aplica las mismas reglas que a la cámara. Así, un ejemplo antiguo se puede volver a evaluar si las reglas mejoran.
+
+**Cómo se responde una pregunta.**
+
+```mermaid
+flowchart LR
+    P[Pregunta] --> C["Comprender<br/>palabras clave"]
+    M["Momento<br/>actual, congelado o anterior"] --> R
+    C --> R["Regla que coincide"] --> T["Respuesta + origen + hora + datos"]
+    C -- "ninguna coincide" --> N["«No sé responder a eso»"]
+```
+
+**Preparado para un modelo de lenguaje.** `consultas.py` define el contrato `Motor`: recibe una pregunta y un `Momento`, y devuelve una
+`Respuesta`. `MotorReglas` es el único que existe. Uno con Ollama recibiría el mismo `Momento`, que es inmutable, y la página seguiría
+mostrando los datos originales junto a la respuesta: podría redactar de otra forma, pero no cambiar lo que vio la cámara.
 
 **Quién recuerda los límites.** `vision` no guarda nada. Cada vez que alguien abre la página, `web` le comunica la configuración activa.
 
@@ -161,7 +178,9 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 | `WS /ws` | vision, a través de `web` | Video, estado y órdenes; protocolo en `canal.py` |
 | `POST /clasificar` | vision | Reclasifica manos guardadas con los límites que se indiquen |
 | `PUT /umbrales` | vision | Cambia los límites de la cámara en vivo |
-| `GET /resultado` | vision | Último resultado, sin la imagen |
+| `GET /resultado` | vision | Último resultado y cambios recientes, sin imágenes |
+| `POST /api/consulta` | web | Respuesta, su origen, el momento y los datos usados |
+| `GET /api/historial` | web | Cambios recientes, en español |
 | `GET /api/interpretacion` | web | Descripción en español, con el origen de cada frase |
 | `GET /api/estado` | web | Qué servicios responden y cuánto tardan |
 | `POST /synthesize` | voz | Audio WAV (servidor incluido en Piper) |

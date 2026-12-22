@@ -8,8 +8,8 @@ from test_deteccion import analizar, foto
 
 from vision_app.analisis.anatomia import PUNTOS_DE
 from vision_app.analisis.geometria import ARTICULACIONES, angulo, medir_mano
-from vision_app.canal import describir_mano
 from vision_app.contratos import Dedo, Lado, Mano, Punto
+from vision_app.descripcion import describir_mano
 
 LARGOS_CM = (4.0, 2.5, 2.0)
 

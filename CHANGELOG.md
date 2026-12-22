@@ -22,6 +22,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Seguimiento de cada mano, estabilización configurable, línea de tiempo e historial (Fase 9).
 - Sección «Entrenamiento» con las ocho etapas y motor de interpretación en español (Fase 10).
 - Registro de ejemplos con sesión guiada, métricas, comparación de límites y exportación a CSV y JSON (Fase 11).
+- Sección «Consulta» para preguntar en español por la imagen actual, congelada o un resultado anterior (Fase 12).
+- Historial de cambios común a todos los equipos.
 
 ### Corregido
 

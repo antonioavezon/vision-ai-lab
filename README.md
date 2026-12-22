@@ -4,8 +4,8 @@ Aplicación web **local** para aprender, paso a paso, cómo una inteligencia art
 
 **Autor:** Antonio Avezon, ingeniero especializado en desarrollo informático, tecnologías asistidas con inteligencia artificial.
 
-> **Estado: Fase 11 de 14.** Detecta y sigue hasta dos manos en vivo, indica qué dedos están extendidos o doblados, explica cada
-> etapa y permite medir cuánto acierta con tus propias manos.
+> **Estado: Fase 12 de 14.** Detecta y sigue hasta dos manos en vivo, indica qué dedos están extendidos o doblados, explica cada
+> etapa, mide cuánto acierta con tus manos y responde preguntas en español.
 > El detalle está en [PROGRESS.md](PROGRESS.md).
 
 ## Propósito

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from ..contratos import Analisis, DetectorManos, Fotograma, Mano, ManoAnalizada
 from .clasificacion import INICIALES, Umbrales, clasificar_mano
 from .geometria import medir_mano, recuadro
-from .preproceso import descomprimir
+from .preproceso import preparar
 from .seguimiento import Rastreador
 
 
@@ -36,11 +36,12 @@ class Analizador:
 
     def analizar(self, fotograma: Fotograma) -> Analisis:
         inicio = time.perf_counter()
-        rgb = descomprimir(fotograma.jpeg)
+        imagen = preparar(fotograma.jpeg, fotograma.ancho)
         preparada = time.perf_counter()
-        manos = self._detector.detectar(rgb, fotograma.instante)
+        manos = self._detector.detectar(imagen.rgb, fotograma.instante)
         detectada = time.perf_counter()
-        alto, ancho = rgb.shape[:2]
+        # Las medidas en píxeles se refieren a la imagen original, no a la reducida.
+        ancho, alto = fotograma.ancho, fotograma.alto
         analizadas = tuple(_examinar(mano, ancho, alto, self._criterio.umbrales) for mano in manos)
         analizadas = self._rastreador.seguir(analizadas, ancho, alto, fotograma.instante)
         fin = time.perf_counter()
@@ -49,6 +50,8 @@ class Analizador:
             preproceso_ms=(preparada - inicio) * 1000,
             inferencia_ms=(detectada - preparada) * 1000,
             calculo_ms=(fin - detectada) * 1000,
+            entrada=(imagen.rgb.shape[1], imagen.rgb.shape[0]),
+            ganancia=imagen.ganancia,
         )
 
     def cerrar(self) -> None:

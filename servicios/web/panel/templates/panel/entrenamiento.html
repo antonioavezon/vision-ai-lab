@@ -40,6 +40,7 @@
       {% elif etapa.numero == 2 %}
       <dl class="medidas">
         <div><dt>Dimensiones de la matriz</dt><dd id="e2-matriz"></dd></div>
+        <div><dt>Aclarado por poca luz</dt><dd id="e2-ganancia"></dd></div>
         <div><dt>Tamaño sin comprimir</dt><dd id="e2-tamano"></dd></div>
         <div><dt>Tiempo en prepararla</dt><dd id="e2-tiempo"></dd></div>
         <div><dt>Píxel central (rojo, verde, azul)</dt><dd id="e2-pixel"></dd></div>
@@ -51,7 +52,7 @@
         <figure><canvas id="e2-cambiados"></canvas><figcaption>Si se confundiera el orden</figcaption></figure>
         <figure><canvas id="e2-reducida" class="cuadrada"></canvas><figcaption>Reducida a 192 × 192</figcaption></figure>
       </div>
-      <p class="nota">En las tres primeras, más claro significa más cantidad de ese color. La primera red trabaja con la imagen reducida; esa reducción la hace el modelo por dentro, y aquí se reproduce de forma aproximada.</p>
+      <p class="nota">En las tres primeras, más claro significa más cantidad de ese color. La primera red trabaja con la imagen reducida a 192 × 192; esa última reducción la hace el modelo por dentro, y aquí se reproduce de forma aproximada.</p>
       {% elif etapa.numero == 3 %}
       <p id="e3-resultado" class="resultado"></p>
       <ul id="e3-manos" class="lista"></ul>

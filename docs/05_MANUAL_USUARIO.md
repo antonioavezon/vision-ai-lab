@@ -1,6 +1,6 @@
 # 05 · Manual de usuario
 
-Describe lo que ya funciona (Fase 13). Se ampliará en cada fase.
+Describe la aplicación completa (Fase 14).
 
 ## 1. Abrir la aplicación
 
@@ -218,7 +218,8 @@ usen la cámara. «Volver a los valores de fábrica» repone todos, incluidos lo
 | Elige una voz | Seis voces en español. «Probar» lee siempre la misma frase, para compararlas. La marcada se usa en toda la aplicación |
 | Escribe o pega un texto | Lo lee con la voz elegida, hasta 10 000 caracteres. No se guarda |
 
-Si la imagen es oscura y la mano se detecta mal, prueba a subir «Compensación de contraluz» o «Gamma».
+La aplicación ya aclara por su cuenta las imágenes oscuras antes de analizarlas, aunque en el video las veas igual. Estos ajustes sirven sobre
+todo para que tú veas mejor.
 
 ## 6. «Cómo funciona» y «Acerca de»
 

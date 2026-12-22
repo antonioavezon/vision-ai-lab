@@ -105,9 +105,11 @@ function captura() {
 
 function preprocesamiento() {
   const { ultimo, estado } = visor;
-  const datos = ultimo ? ultimo.ancho * ultimo.alto * 3 : 0;
-  $("e2-matriz").textContent = ultimo ? `${ultimo.alto} × ${ultimo.ancho} × 3` : NO_DISPONIBLE;
-  $("e2-tamano").textContent = ultimo ? `${numero(datos / 2 ** 20, 1)} MiB` : NO_DISPONIBLE;
+  const [w0, h0] = ultimo?.entrada ?? [0, 0]; // la imagen que recibió el modelo
+  const datos = w0 * h0 * 3;
+  $("e2-matriz").textContent = datos ? `${h0} × ${w0} × 3` : NO_DISPONIBLE;
+  $("e2-ganancia").textContent = !datos ? NO_DISPONIBLE : ultimo.ganancia > 1 ? `×${numero(ultimo.ganancia, 1)}` : "No hizo falta";
+  $("e2-tamano").textContent = datos ? `${numero(datos / 2 ** 20, 1)} MiB` : NO_DISPONIBLE;
   $("e2-tiempo").textContent = ultimo ? medida(estado?.ritmo.preproceso_ms, "ms", 1) : NO_DISPONIBLE;
   if (!ultimo) {
     $("e2-pixel").textContent = NO_DISPONIBLE;

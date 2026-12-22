@@ -9,7 +9,7 @@ import pytest
 from vision_app.analisis.analizador import Analizador
 from vision_app.analisis.geometria import recuadro
 from vision_app.analisis.mediapipe_manos import ManosMediaPipe
-from vision_app.analisis.preproceso import ImagenDanada, descomprimir
+from vision_app.analisis.preproceso import ImagenDanada, preparar
 from vision_app.analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
 from vision_app.contratos import Fotograma, Lado, Mano, Punto
 
@@ -91,17 +91,60 @@ def test_el_recuadro_no_sale_de_la_imagen():
     assert 0 < caja.y0 < 0.5
 
 
+def en_jpeg(imagen, calidad=95):
+    return cv2.imencode(".jpg", imagen, [cv2.IMWRITE_JPEG_QUALITY, calidad])[1].tobytes()
+
+
 def test_los_colores_llegan_en_orden_rgb():
-    azul_en_bgr = np.full((16, 16, 3), (255, 0, 0), np.uint8)
-    jpeg = cv2.imencode(".jpg", azul_en_bgr)[1].tobytes()
-    rojo, _, azul = descomprimir(jpeg)[8, 8]
-    assert azul > 240
-    assert rojo < 15
+    azul_en_bgr = np.full((16, 16, 3), (255, 120, 120), np.uint8)
+    rojo, _, azul = preparar(en_jpeg(azul_en_bgr), 16).rgb[8, 8]
+    assert azul > rojo + 100
+
+
+@pytest.mark.parametrize(
+    ("ancho", "alto", "entrada"),
+    [
+        (1920, 1080, (960, 540)),
+        (1280, 720, (640, 360)),
+        (640, 480, (640, 480)),
+        (320, 180, (320, 180)),
+    ],
+)
+def test_solo_se_reducen_las_imagenes_grandes(ancho, alto, entrada):
+    rgb = preparar(en_jpeg(np.full((alto, ancho, 3), 150, np.uint8)), ancho).rgb
+    assert rgb.shape == (entrada[1], entrada[0], 3)
+
+
+@pytest.mark.parametrize(
+    ("brillo", "ganancia"), [(200, 1), (100, 1), (50, 2), (25, 4), (5, 5), (0, 5)]
+)
+def test_solo_se_aclaran_las_imagenes_oscuras(brillo, ganancia):
+    imagen = preparar(en_jpeg(np.full((360, 640, 3), brillo, np.uint8)), 640)
+    assert imagen.ganancia == pytest.approx(ganancia, rel=0.05)
+    assert imagen.rgb.mean() == pytest.approx(min(brillo * ganancia, 255), abs=4)
+
+
+def test_con_poca_luz_y_ruido_se_siguen_viendo_las_manos():
+    """Sin aclarar ni reducir, en esta imagen no se detectaba ninguna."""
+    foto_grande = cv2.resize(foto("manos_izquierdas.jpg"), (1280, 679))
+    ruido = np.random.default_rng(1).normal(0, 5, foto_grande.shape)
+    oscura = np.clip(foto_grande * 0.2 + ruido, 0, 255).astype(np.uint8)
+    analisis = analizar(oscura, 5)
+    assert analisis.ganancia > 1.5
+    assert [m.mano.lado for m in analisis.manos] == [IZQUIERDA, IZQUIERDA]
+
+
+def test_una_camara_de_baja_resolucion_tambien_ve_con_poca_luz():
+    """Aquí la imagen no se reduce, y aclararla sin suavizar empeoraba la detección."""
+    ruido = np.random.default_rng(2).normal(0, 4, foto("victoria.jpg").shape)
+    oscura = np.clip(foto("victoria.jpg") * 0.2 + ruido, 0, 255).astype(np.uint8)
+    (mano,) = analizar(oscura, 5).manos
+    assert [d.estado for d in list(mano.dedos.values())[1:3]] == ["extendido", "extendido"]
 
 
 def test_un_jpeg_danado_se_distingue():
     with pytest.raises(ImagenDanada):
-        descomprimir(b"\xff\xd8 esto no es una imagen")
+        preparar(b"\xff\xd8 esto no es una imagen", 640)
 
 
 def test_mide_cada_etapa():

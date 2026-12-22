@@ -7,18 +7,38 @@ que se usan, usa otra voz sin avisar si la pedida no existe y permite descargar 
 import ctypes
 import gc
 import io
+import json
 import os
 import threading
 import wave
 from collections import OrderedDict
 from pathlib import Path
 
+import onnxruntime
 from flask import Flask, Response, jsonify, request
 from piper_tts import PiperVoice, SynthesisConfig
+from piper_tts.config import PiperConfig
 
 VOCES = Path(os.environ.get("MODELOS", "../../modelos")) / "voces"
+HILOS = 4
 VOCES_EN_MEMORIA = 2  # cada una ocupa unos 100 MB; cargar otra tarda 0,3 s
 LARGO_MAXIMO = 1000
+
+
+def _cargar(modelo: Path) -> PiperVoice:
+    """Carga una voz sin que acapare la CPU.
+
+    Por defecto usaría todos los núcleos y, tras cada frase, los dejaría girando a la espera
+    de más trabajo: 11 segundos de CPU por frase, en vez de 0,3 (docs/07, sección 11).
+    """
+    opciones = onnxruntime.SessionOptions()
+    opciones.intra_op_num_threads = HILOS
+    opciones.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    sesion = onnxruntime.InferenceSession(
+        str(modelo), sess_options=opciones, providers=["CPUExecutionProvider"]
+    )
+    configuracion = json.loads(Path(f"{modelo}.json").read_text(encoding="utf-8"))
+    return PiperVoice(session=sesion, config=PiperConfig.from_dict(configuracion))
 
 
 def _devolver_memoria() -> None:
@@ -54,7 +74,7 @@ class Voces:
                 while len(self._cargadas) >= self._maximo:
                     self._cargadas.popitem(last=False)
                 _devolver_memoria()
-                voz = PiperVoice.load(self._carpeta / f"{nombre}.onnx")
+                voz = _cargar(self._carpeta / f"{nombre}.onnx")
             self._cargadas[nombre] = voz
             salida = io.BytesIO()
             with wave.open(salida, "wb") as wav:

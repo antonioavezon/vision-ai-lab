@@ -271,6 +271,7 @@ name = "vision-ai-lab-voz"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "onnxruntime" },
     { name = "piper-tts", extra = ["http"] },
 ]
 
@@ -281,7 +282,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "piper-tts", extras = ["http"], specifier = "==1.9.2" }]
+requires-dist = [
+    { name = "onnxruntime", specifier = "==1.32.0" },
+    { name = "piper-tts", extras = ["http"], specifier = "==1.9.2" },
+]
 
 [package.metadata.requires-dev]
 dev = [

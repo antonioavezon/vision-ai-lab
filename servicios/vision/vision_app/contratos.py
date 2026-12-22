@@ -176,6 +176,8 @@ class Analisis:
     preproceso_ms: float
     inferencia_ms: float
     calculo_ms: float
+    entrada: tuple[int, int] = (0, 0)  # ancho y alto de la imagen entregada al modelo
+    ganancia: float = 1.0  # cuánto se aclaró; 1 si no hizo falta
 
 
 @dataclass(frozen=True, slots=True)

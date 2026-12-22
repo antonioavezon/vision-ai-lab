@@ -19,9 +19,9 @@ local del autor; desde `fase-8` se publican con cada etapa.
 | 10 · Dashboard de entrenamiento | Aprobada (etiqueta `fase-10`); validación manual pendiente |
 | 11 · Calibración y evaluación | Aprobada (etiqueta `fase-11`) |
 | 12 · Dashboard de consulta | Aprobada (etiqueta `fase-12`); validación manual pendiente |
-| 13 · Voz con Piper | Terminada, **pendiente de aprobación y validación manual** |
-| Sección «Configurar» | Terminada, **pendiente de validación manual** |
-| 14 · Optimización y pruebas finales | No iniciada |
+| 13 · Voz con Piper | Aprobada (etiqueta `fase-13`) |
+| Sección «Configurar» | Aprobada |
+| 14 · Optimización y pruebas finales | Terminada en lo automático; **faltan validación con personas y Docker** |
 
 ## Fase 0 · 22-12-2026
 
@@ -241,3 +241,15 @@ los scripts y 3 de integración.
 **Segunda comprobación:** audio real en un navegador, registrando qué suena, cuándo y si se superpone.
 
 **Pendiente:** escuchar las voces (M1), validación manual M9 a M28 y Docker.
+
+## Fase 14 · 22-12-2026
+
+**Hecho:** detección con poca luz, consumo de la voz, prueba de resistencia, robustez ante movimiento y dedos tapados, revisión de seguridad,
+contenedores actuales con Podman y documentación final.
+
+**Pruebas (`scripts/probar.sh --camara`):** 433 superadas: 188 de visión, 4 con la cámara real, 194 de web, 15 de navegador, 21 de voz, 8 de
+los scripts y 3 de integración. Resultados en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md), sección 11.
+
+**Errores encontrados y corregidos:** el servicio de voz mantenía ocupados más de tres núcleos; con poca luz apenas se detectaban manos.
+
+**La fase no se puede dar por aprobada todavía.** Faltan la sesión de evaluación (M23), varias pruebas manuales y la validación con Docker.

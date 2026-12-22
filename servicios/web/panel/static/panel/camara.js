@@ -136,14 +136,18 @@ function crearFicha(mano) {
 /** Explica cada etapa con los datos reales de la última imagen. */
 function pasos() {
   if (!visor.ultimo) return [];
-  const { ancho, alto, manos } = visor.ultimo;
+  const { ancho, alto, manos, entrada, ganancia } = visor.ultimo;
   const sinComprimir = ancho * alto * 3;
   const lista = [
     ["Cámara", `Entrega un JPEG de ${numero(visor.bytes / 1024)} KiB, ${numero(sinComprimir / visor.bytes)} veces menor que la imagen sin comprimir.`],
   ];
   if (!manos) return lista;
   lista.push(
-    ["Cálculo", `Se descomprime en ${numero(ancho * alto)} píxeles, cada uno con tres valores: rojo, verde y azul.`],
+    [
+      "Cálculo",
+      `Se descomprime en una imagen de ${entrada[0]} × ${entrada[1]}, con tres valores por píxel: rojo, verde y azul.` +
+        (ganancia > 1 ? ` Como hay poca luz, se aclara ${numero(ganancia, 1)} veces.` : ""),
+    ],
     ["IA", "Una red neuronal busca palmas de manos. Cuando encuentra una, la sigue en las imágenes siguientes sin volver a buscarla."],
   );
   if (manos.length) {

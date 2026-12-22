@@ -32,6 +32,7 @@ Las pruebas que requieren a una persona ante la cámara se marcan **pendiente de
 
 ## Decisiones pendientes del usuario
 
-- Aprobar la voz (Fase 13).
+- Completar la validación manual (`docs/06`) y la sesión de evaluación.
 - Elegir la licencia del proyecto: ya es público, y sin licencia nadie más puede reutilizarlo legalmente.
-- Iniciar Docker para completar la validación de los contenedores.
+- Decidir si se validan los contenedores con Docker; con Podman ya funcionan.
+- Actualizar Pillow cuando se publique una versión que corrija CVE-2026-137940.

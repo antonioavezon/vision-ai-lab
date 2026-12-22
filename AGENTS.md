@@ -9,6 +9,7 @@
 - No llamar «reentrenamiento» a un ajuste de umbrales.
 - No usar los ejemplos de evaluación para ajustar límites.
 - Las pruebas nunca deben escribir en `datos/`: contiene los ejemplos del usuario.
+- No enviar peticiones que borren o cambien datos a la aplicación del usuario: usar otra instancia, con `DATOS` en una carpeta temporal.
 - Mantener separados IA, cálculo determinístico e interpretación.
 
 ## Convenciones

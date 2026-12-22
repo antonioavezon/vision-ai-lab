@@ -1,6 +1,6 @@
 # 04 · Arquitectura
 
-Actualizado en la Fase 13.
+Actualizado en la Fase 14.
 
 ## 1. Componentes
 
@@ -77,7 +77,7 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `captura/camaras.py` | Listar cámaras y resoluciones |
 | `captura/imagen.py` | Brillo, contraste, exposición… con los controles de la propia cámara |
 | `captura/webcam.py` | Leer una webcam (cumple `FuenteImagenes`) |
-| `analisis/preproceso.py` | Descomprimir el JPEG con los colores en orden RGB |
+| `analisis/preproceso.py` | Descomprimir, reducir, aclarar si está oscura y ordenar los colores |
 | `analisis/mediapipe_manos.py` | Detectar manos (cumple `DetectorManos`); **único archivo que conoce MediaPipe** |
 | `analisis/anatomia.py` | Nombre y dedo de cada punto, y huesos que los unen |
 | `analisis/geometria.py` | Ángulos, longitudes, rectitud y recuadro; sin IA |
@@ -249,6 +249,8 @@ El servicio Docker estaba detenido, así que las imágenes se construyeron y eje
 por lo que `web` conservó la salida. Es una opción propia de Docker y **falta comprobarla allí**.
 
 ### Cámara en contenedores
+
+> La validación más reciente está en [`docs/07`](07_RESULTADOS_PRUEBAS.md), sección 11.
 
 Prueba anticipada con Podman: 60 fotogramas a 1280×720 y **29,9 FPS** dentro del contenedor. SELinux bloqueó el acceso hasta
 desactivar su etiquetado para ese contenedor (`--security-opt label=disable`). La cámara ya

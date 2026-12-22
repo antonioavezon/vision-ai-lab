@@ -1,6 +1,8 @@
 """Síntesis con las voces reales."""
 
 import io
+import os
+import time
 import wave
 from pathlib import Path
 
@@ -50,6 +52,16 @@ def test_solo_quedan_en_memoria_las_ultimas(cliente, voces):
     for nombre, _ in TODAS:
         pedir(cliente, voice=nombre)
     assert voces.cargadas == ["es_MX-claude-high", "es_ES-sharvard-medium"][-VOCES_EN_MEMORIA:]
+
+
+def test_hablar_no_acapara_la_cpu(cliente):
+    """Sin limitar los hilos, cada frase gastaba más de 10 segundos de CPU."""
+    pedir(cliente)
+    antes = sum(os.times()[:2])
+    for _ in range(3):
+        pedir(cliente)
+        time.sleep(0.3)  # aquí se notaría la espera activa
+    assert sum(os.times()[:2]) - antes < 3
 
 
 def test_los_dos_locutores_suenan_distinto(cliente):

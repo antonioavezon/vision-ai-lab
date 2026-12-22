@@ -29,10 +29,12 @@ ETAPAS = (
         2,
         "Preprocesamiento",
         "Cálculo",
-        "Se descomprime la imagen y se ordenan los colores como espera el modelo.",
+        "Se descomprime la imagen, se reduce y se aclara si está oscura.",
         "El JPEG de la cámara.",
         "Se descomprime y se obtiene, para cada píxel, su cantidad de rojo, verde y azul, en ese "
-        "orden. OpenCV usa por costumbre el orden contrario, y el modelo se entrenó con este.",
+        "orden. Si la imagen es grande, se reduce a la mitad: es más rápido y elimina ruido. Si "
+        "está oscura, se aclara y se suaviza. Nada de esto cambia lo que ves en el "
+        "video.",
         "Una matriz de alto × ancho × 3 números, entre 0 y 255.",
     ),
     Etapa(

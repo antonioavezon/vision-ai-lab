@@ -13,19 +13,31 @@ Las pruebas usan una cámara falsa y datos sintéticos. **La aplicación nunca l
 
 ## 2. Escenarios del encargo
 
-| Escenario | Fase | Estado |
-|---|---:|---|
-| Detención y reinicio del procesamiento | 4 | Superado: automático y navegador |
-| Desconexión de la webcam | 4 | Superado con cámara falsa. La real es integrada y no se puede desconectar: **pendiente** con una USB |
-| Sin manos; rostro sin manos; mano junto al rostro | 5 | Superado con fotografías; con personas, pendiente (M6 y M7) |
-| Mano izquierda, derecha y ambas | 5 | Superado con fotografías; con una persona, superado con una excepción (M8) |
-| Mano parcialmente visible | 6 | Pendiente con personas (M10) |
-| Puño y de uno a cinco dedos extendidos | 8 | 0, 1, 2 y 5 con fotografías; 3 y 4 con manos construidas; con personas, pendiente (M15) |
-| Mano rotada | 8 | Superado girando fotografías y manos construidas; con personas, pendiente (M16) |
-| Movimientos rápidos; pérdida temporal del seguimiento | 9 | Superado con manos construidas; con personas, pendiente (M18 y M19) |
-| Iluminación insuficiente | 11 | Pendiente con personas: registrar una sesión con la condición «poca luz» |
+«Automático» son fotografías, manos construidas o degradaciones simuladas; «persona», alguien ante la cámara.
 
-Objetivo de rendimiento: 30 FPS a 720p. Los resultados están en [`07`](07_RESULTADOS_PRUEBAS.md).
+| Escenario | Automático | Con una persona |
+|---|---|---|
+| Sin manos frente a la cámara | Superado | Superado en mediciones de 8 a 20 s |
+| Una cara sin manos visibles | Superado | M6, sin confirmar |
+| Una mano junto al rostro | Superado | M7, sin confirmar |
+| Puño cerrado | Superado | Fallo del pulgar con los límites iniciales; duda con los ajustados |
+| Un dedo extendido | Superado | Superado, mano izquierda |
+| Dos dedos | Superado | Superado, mano izquierda |
+| Tres dedos | Superado con manos construidas | Superado con los límites ajustados, mano izquierda |
+| Cuatro dedos | Superado con manos construidas | Superado con los límites ajustados, mano izquierda |
+| Cinco dedos | Superado | Superado, mano izquierda |
+| Mano izquierda | Superado | Superado, 7 de 7 |
+| Mano derecha | Superado | Sin confirmar |
+| Ambas manos | Superado | Sin confirmar |
+| Mano parcialmente visible | Superado: baja la detección y responde «indeterminado», no lo contrario | M10, pendiente |
+| Mano rotada | Superado | M16, pendiente |
+| Movimientos rápidos | Superado hasta 70 px de desenfoque por imagen | M18, pendiente |
+| Pérdida temporal del seguimiento | Superado | M18, pendiente |
+| Iluminación insuficiente | Superado hasta un octavo de la luz | M24, pendiente |
+| Desconexión de la webcam | Superado con cámara falsa | Pendiente: requiere una cámara USB |
+| Detención y reinicio | Superado, también con la cámara real | M4 y M5, sin confirmar |
+
+Objetivo de rendimiento: 30 FPS a 720p. Conseguido: 30 FPS con 24 a 45 ms de retardo. Los resultados están en [`07`](07_RESULTADOS_PRUEBAS.md).
 
 ## 3. Validación manual
 

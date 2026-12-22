@@ -236,3 +236,82 @@ Comprobado en un navegador con Piper real, registrando cada audio iniciado:
 
 Preparar una frase corta tarda entre 0,1 y 0,4 segundos; si se repite, es inmediato. **La calidad de las voces la debe juzgar una persona**
 (M1).
+
+## 11. Optimización y pruebas finales (Fase 14)
+
+### Poca luz
+
+El modelo resiste la oscuridad, pero no el **ruido** que la acompaña. Ahora la imagen se descomprime a la mitad, lo que promedia el ruido, y
+si está oscura se aclara y se suaviza. Aclararla sin suavizar empeoraba la detección.
+
+63 manos en un cuadro de 1280×720, con degradaciones simuladas. Dedos largos, sobre las manos detectadas:
+
+| Condición | Detectadas antes | Detectadas ahora | Exactos ahora | Al revés ahora |
+|---|---:|---:|---:|---:|
+| Sin degradar | 100 % | 100 % | 94,4 % | 0,8 % |
+| Luz al 50 % | 83 % | **100 %** | 93,7 % | 1,2 % |
+| Luz al 25 % | 37 % | **98 %** | 94,0 % | 0,8 % |
+| Luz al 12 % | 3 % | **81 %** | 93,1 % | 0,5 % |
+| Luz al 6 % | 0 % | 32 % | 83,8 % | 0,0 % |
+
+### Movimiento, recortes y dedos tapados
+
+| Condición | Detectadas | Exactos | Dudas | Al revés |
+|---|---:|---:|---:|---:|
+| Movimiento de 35 px por imagen | 100 % | 94,4 % | 4,0 % | 1,6 % |
+| Movimiento de 70 px por imagen | 94 % | 94,9 % | 3,4 % | 1,7 % |
+| Mano cortada un 20 % | 95 % | 72,5 % | 27,1 % | 0,4 % |
+| Mano cortada un 40 % | 63 % | 42,5 % | 55,6 % | 1,9 % |
+| Mano tapada un 25 % | 98 % | 94,0 % | 4,0 % | 2,0 % |
+| Mano tapada un 45 % | 92 % | 87,9 % | 5,6 % | **6,5 %** |
+
+Cuando la mano sale de la imagen, la aplicación duda, que es lo correcto. **Su punto débil son los dedos tapados**: el modelo inventa una
+posición verosímil y no avisa. Para repetirlo: `experimentos/fase14/medir_robustez.py`.
+
+### Consumo de la voz
+
+La prueba de resistencia descubrió que el servicio de voz usaba más de tres núcleos de forma continua y llevó la CPU a 98 °C. La
+biblioteca que ejecuta las voces empleaba todos los núcleos y, tras cada frase, los dejaba girando en espera.
+
+| Voz | CPU por frase, antes | CPU por frase, ahora | Tiempo de preparación, antes y ahora |
+|---|---:|---:|---:|
+| Sharvard | 10,8 s | **0,3 s** | 69 y 89 ms |
+| Daniela, la más pesada | 17,1 s | **1,9 s** | 392 y 512 ms |
+
+### Resistencia
+
+Diez minutos con una mano que cambia de postura, dos espectadores (uno muy lento, que se reconecta 24 veces), 266 consultas y 88 lecturas con
+las seis voces:
+
+| | Minuto 1 | Minuto 8 |
+|---|---:|---:|
+| Memoria de `vision` | 311 MiB | 317 MiB |
+| Memoria de `voz` | 455 MiB | 513 MiB; oscila entre 455 y 597 según las voces cargadas |
+| Memoria de `web` | 62 MiB | 75 MiB; guarda las últimas 32 frases |
+| CPU de `vision` | 1,2 núcleos | 1,2 núcleos |
+
+Se mostraron 17 890 imágenes, 29,8 por segundo, con 29 ms de retardo (p95: 31 ms). El espectador lento no afectó al otro. No hubo errores en
+los registros; la primera consulta se rechazó, porque aún no había imágenes.
+
+### Seguridad
+
+| Comprobación | Resultado |
+|---|---|
+| 15 páginas y rutas de lectura, desde la red y sin clave | Todas piden la clave |
+| 5 rutas de escritura, desde la red y sin clave | Todas piden la clave |
+| Fingir ser este equipo con cabeceras falsas | No funciona |
+| Dominio ajeno que apunta a este equipo | Rechazado |
+| Leer archivos fuera de la carpeta pública | No funciona |
+| Servicios internos desde la red | Inaccesibles |
+| Vulnerabilidades conocidas en 59 paquetes | Una, que no afecta |
+
+**CVE-2026-137940 (Pillow 13.0.0).** Llega como dependencia de MediaPipe. Exige aplicar una operación de `ImageMath` a un TIFF manipulado, y
+la aplicación nunca abre imágenes con Pillow. Aún no hay versión corregida; habrá que actualizar cuando exista.
+
+**Limitación conocida:** en la red local los datos viajan sin cifrar.
+
+### Contenedores
+
+Versión actual construida y ejecutada con **Podman**: entrada por red con clave, voz, 13 ajustes de imagen y cámara a 30,0 FPS. `vision` y `voz` no
+tienen salida a internet. Con **Docker no se ha probado**, porque el servicio estaba detenido; queda por comprobar allí si `web` pierde la salida y si
+la cámara necesita desactivar el etiquetado de SELinux, como en Podman.

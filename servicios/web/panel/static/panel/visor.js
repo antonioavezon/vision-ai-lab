@@ -3,10 +3,9 @@
 // partes/visor.html y partes/controles.html
 import { Canal } from "./canal.js";
 import { borrar } from "./capas.js";
-import { $, recordarCasilla } from "./comun.js";
+import { $, pedir, preferencias, recordarCasilla } from "./comun.js";
 
 const EN_MARCHA = ["activa", "pausada", "iniciando", "reconectando"];
-const CLAVE_SELECCION = "seleccion";
 
 export class Visor {
   estado = null; // último estado recibido del servicio
@@ -16,6 +15,7 @@ export class Visor {
   lienzo = $("imagen");
   capas = $("capas");
   #pincel = this.lienzo.getContext("2d");
+  #guardada = preferencias().video; // cámara y resolución elegidas
   #mostrados = []; // instantes de las últimas imágenes dibujadas
 
   /**
@@ -75,14 +75,17 @@ export class Visor {
     $("aviso").hidden = !texto;
   }
 
-  /** Sin argumentos usa la última cámara y resolución elegidas en este navegador. */
-  iniciar(seleccion = this.preferida()) {
-    this.recordar(seleccion);
-    this.enviar({ orden: "iniciar", ...seleccion });
+  /** Sin argumentos usa la última cámara y resolución elegidas. */
+  iniciar(seleccion) {
+    if (seleccion) this.recordar(seleccion);
+    this.enviar({ orden: "iniciar", ...(seleccion ?? this.preferida()) });
   }
 
+  /** Se guarda en el servidor: vale para todos los equipos. */
   recordar(seleccion) {
-    localStorage.setItem(CLAVE_SELECCION, JSON.stringify(seleccion));
+    if (JSON.stringify(seleccion) === JSON.stringify(this.#guardada)) return;
+    this.#guardada = seleccion;
+    pedir("POST", "/api/preferencias/video", seleccion).catch((error) => this.avisar(error.message));
   }
 
   /** Convierte un toque en coordenadas de la imagen, descontando los bordes laterales. */
@@ -96,18 +99,12 @@ export class Visor {
     ];
   }
 
-  /** Última selección de este navegador, si sigue existiendo; si no, 720p. */
+  /** La última elegida, si sigue existiendo; si no, 720p. */
   preferida() {
     const { camaras } = this.estado;
     const existe = (s) =>
       camaras.some((c) => c.ruta === s?.camara && c.modos.some((m) => m.ancho === s.ancho && m.alto === s.alto));
-    let guardada = null;
-    try {
-      guardada = JSON.parse(localStorage.getItem(CLAVE_SELECCION));
-    } catch {
-      // Un valor dañado equivale a no tener ninguno.
-    }
-    if (existe(guardada)) return guardada;
+    if (existe(this.#guardada)) return this.#guardada;
     const [{ ruta, modos }] = camaras;
     const { ancho, alto } = modos.find((m) => m.ancho === 1280 && m.alto === 720) ?? modos[0];
     return { camara: ruta, ancho, alto };

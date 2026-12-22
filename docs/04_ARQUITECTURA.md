@@ -75,6 +75,7 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | Archivo | Responsabilidad |
 |---|---|
 | `captura/camaras.py` | Listar cámaras y resoluciones |
+| `captura/imagen.py` | Brillo, contraste, exposición… con los controles de la propia cámara |
 | `captura/webcam.py` | Leer una webcam (cumple `FuenteImagenes`) |
 | `analisis/preproceso.py` | Descomprimir el JPEG con los colores en orden RGB |
 | `analisis/mediapipe_manos.py` | Detectar manos (cumple `DetectorManos`); **único archivo que conoce MediaPipe** |
@@ -98,6 +99,7 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | Archivo | Responsabilidad |
 |---|---|
 | `panel/interprete.py` | Redactar en español a partir de los datos, con reglas y sin IA. Servirá también a las consultas y a la voz |
+| `panel/preferencias.py` | Ajustes de «Configurar» y catálogo de voces |
 | `panel/consultas.py` | Entender preguntas y responder con los datos |
 | `panel/etapas.py` | Textos de las ocho etapas |
 | `panel/models.py` | Ejemplos y configuraciones, en SQLite |
@@ -136,7 +138,9 @@ mostrando los datos originales junto a la respuesta: podría redactar de otra fo
 `voz.js` garantiza que solo suene una lectura a la vez: empezar otra detiene la anterior. El audio se reproduce en el navegador, así que
 suena en el equipo o móvil desde el que se mira.
 
-**Quién recuerda los límites.** `vision` no guarda nada. Cada vez que alguien abre la página, `web` le comunica la configuración activa.
+**Quién recuerda los ajustes.** `vision` no guarda nada, y la cámara olvida los suyos al apagar el equipo. Cada vez que alguien abre la
+página, `web` les comunica los límites, la temperatura y los ajustes de imagen guardados. La voz, su velocidad, la cámara y la resolución
+valen para todos los equipos; encender la voz, el volumen y el espejo dependen de cada uno.
 
 **Nunca se acumula retraso.** Un hilo lee la cámara y otro analiza. Entre ambos hay un buzón donde solo cabe el último fotograma: si
 el análisis va lento, se salta imágenes. El navegador confirma cada imagen dibujada y solo entonces
@@ -187,14 +191,14 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 | `GET /estado` | vision | Cámara, FPS, recursos, protección y modelo |
 | `WS /ws` | vision, a través de `web` | Video, estado y órdenes; protocolo en `canal.py` |
 | `POST /clasificar` | vision | Reclasifica manos guardadas con los límites que se indiquen |
-| `PUT /umbrales` | vision | Cambia los límites de la cámara en vivo |
+| `PUT /umbrales`, `/limite`, `/imagen` | vision | Límites de clasificación, de temperatura y ajustes de imagen |
 | `GET /resultado` | vision | Último resultado y cambios recientes, sin imágenes |
 | `POST /api/voz` | web | Audio WAV de un texto, con una de las voces instaladas |
 | `POST /api/consulta` | web | Respuesta, su origen, el momento y los datos usados |
 | `GET /api/historial` | web | Cambios recientes, en español |
 | `GET /api/interpretacion` | web | Descripción en español, con el origen de cada frase |
 | `GET /api/estado` | web | Qué servicios responden y cuánto tardan |
-| `POST /synthesize` | voz | Audio WAV (servidor incluido en Piper) |
+| `POST /synthesize` | voz | Audio WAV; admite voz, locutor y velocidad |
 
 ## 5. Qué pasa cuando algo falla
 
@@ -220,7 +224,7 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 | Un contenedor modifica el equipo | Usuario sin privilegios, solo lectura y límites de memoria | Comprobado |
 | Un contenedor envía datos a internet | Redes sin salida | `voz` y `vision` están en una red interna. `web`: **pendiente con Docker** |
 
-Piper no filtra nombres de equipo. En contenedores no se publica; sin contenedores escucha en `127.0.0.1:8012`.
+`voz` no filtra nombres de equipo. En contenedores no se publica; sin contenedores escucha en `127.0.0.1:8012`. No permite descargar nada.
 
 ## 7. Dos formas de ejecutar
 

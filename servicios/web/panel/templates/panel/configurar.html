@@ -1,0 +1,74 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block titulo %}Configurar · Vision AI Lab{% endblock %}
+{% block clase %}ancho{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'panel/configurar.js' %}"></script>{% endblock %}
+{% block contenido %}
+<h1 class="oculto">Configurar</h1>
+<div class="paneles entrenamiento">
+  {% include "panel/partes/visor.html" %}
+
+  <div class="panel zona-controles">
+    {% include "panel/partes/controles.html" %}
+    <p id="aviso" class="aviso" role="alert" hidden></p>
+    <p class="nota">Enciende la cámara para ver los cambios de video e imagen al momento.</p>
+  </div>
+
+  <div class="panel zona-resultado configurar">
+    <section id="video" aria-labelledby="t-video">
+      <h2 id="t-video">Video</h2>
+      {% include "panel/partes/seleccion.html" %}
+      <p class="nota">Más resolución da más detalle, pero también más retardo. El reconocimiento tarda lo mismo: 1280 × 720 es el mejor equilibrio.</p>
+      <form id="temperatura" class="ajustes">
+        <label>Pausar si la CPU llega a <span class="unido"><input type="number" id="limite" min="60" max="98" step="1" required> °C</span></label>
+        <button>Aplicar</button>
+      </form>
+    </section>
+
+    <section id="imagen-ajustes" aria-labelledby="t-imagen">
+      <h2 id="t-imagen">Imagen</h2>
+      <p id="imagen-vacio" class="nota">Buscando los ajustes de la cámara…</p>
+      <div id="controles-imagen" class="controles-imagen"></div>
+      <button type="button" id="imagen-restablecer" hidden>Volver a los valores de fábrica</button>
+      <p class="nota">Los aplica la propia cámara, así que también afectan a otros programas que la usen, como las videollamadas.</p>
+    </section>
+
+    <section id="voz" aria-labelledby="t-voz">
+      <h2 id="t-voz">Voz</h2>
+      <label class="interruptor"><input type="checkbox" role="switch" id="voz-encendida"> <span id="voz-encendida-texto">Voz encendida</span></label>
+      <div id="voz-ajustes">
+        <div class="deslizador">
+          <label for="voz-volumen">Volumen: <output id="voz-volumen-valor" for="voz-volumen"></output></label>
+          <input type="range" id="voz-volumen" min="0" max="100" step="5">
+        </div>
+        <div class="deslizador">
+          <label for="voz-velocidad">Velocidad: <output id="voz-velocidad-valor" for="voz-velocidad"></output></label>
+          <input type="range" id="voz-velocidad" min="{{ velocidades.0|stringformat:'.1f' }}" max="{{ velocidades.1|stringformat:'.1f' }}" step="0.1">
+        </div>
+
+        <h3 id="t-elegir">Elige una voz</h3>
+        <p class="nota">Pulsa «Probar» para oír: «<span id="frase">{{ frase }}</span>».</p>
+        <ul class="voces" role="radiogroup" aria-labelledby="t-elegir">
+          {% for id, v in voces.items %}
+          <li>
+            <label><input type="radio" name="voz" value="{{ id }}"> <span><b>{{ v.nombre }}</b> <small>{{ v.pais }} · {{ v.tono }}</small></span></label>
+            <button type="button" data-probar="{{ id }}" aria-label="Probar la voz {{ v.nombre }}">Probar</button>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <h3><label for="texto-libre">Escribe o pega un texto</label></h3>
+        <textarea id="texto-libre" rows="6" maxlength="10000" placeholder="La voz elegida leerá lo que escribas aquí."></textarea>
+        <div class="ajustes">
+          <button type="button" class="principal" id="leer">Reproducir</button>
+          <button type="button" id="callar" hidden>Detener</button>
+          <span id="avance" class="nota" role="status"></span>
+        </div>
+        <p class="nota">El texto no se guarda.</p>
+      </div>
+      <p id="voz-aviso" class="aviso" role="alert"></p>
+    </section>
+    <p class="nota">Encender la voz y el volumen se recuerdan en cada equipo. Lo demás vale para todos.</p>
+  </div>
+</div>
+{% endblock %}

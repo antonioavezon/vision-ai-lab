@@ -8,7 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .analisis.analizador import Analizador, Criterio
@@ -18,8 +18,9 @@ from .analisis.mediapipe_manos import ManosMediaPipe
 from .analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
 from .canal import Canal
 from .captura.camaras import listar_camaras
+from .captura.imagen import aplicar_controles, leer_controles
 from .captura.webcam import Webcam
-from .contratos import Dedo, EstadoDedo, Lado, Mano, Punto
+from .contratos import Dedo, ErrorCamara, EstadoDedo, Lado, Mano, Punto
 from .descripcion import describir_resultado
 from .monitor.proteccion import Proteccion
 from .monitor.recursos import Medidor
@@ -83,6 +84,15 @@ class PeticionClasificar(BaseModel):
     manos: list[ManoGuardada]
 
 
+class PeticionImagen(BaseModel):
+    camara: str
+    valores: dict[str, StrictInt]
+
+
+class PeticionLimite(BaseModel):
+    grados: StrictInt
+
+
 def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI):
@@ -128,6 +138,38 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
     async def cambiar_umbrales(datos: dict):
         app.state.servicio.criterio.umbrales = leer_umbrales(datos)
         return datos
+
+    def comprobar_camara(ruta: str) -> str:
+        """Solo se aceptan cámaras detectadas: nunca una ruta cualquiera."""
+        if ruta not in {c.ruta for c in app.state.servicio.camaras}:
+            raise HTTPException(404, "Esa cámara no está disponible.")
+        return ruta
+
+    @app.get("/imagen")
+    def leer_imagen(camara: str):
+        try:
+            return {"controles": [asdict(c) for c in leer_controles(comprobar_camara(camara))]}
+        except ErrorCamara as error:
+            raise HTTPException(503, str(error)) from error
+
+    @app.put("/imagen")
+    def ajustar_imagen(peticion: PeticionImagen):
+        """Cambia brillo, contraste, exposición… también con la cámara en marcha."""
+        try:
+            controles = aplicar_controles(comprobar_camara(peticion.camara), peticion.valores)
+        except ErrorCamara as error:
+            raise HTTPException(503, str(error)) from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        return {"controles": [asdict(c) for c in controles]}
+
+    @app.put("/limite")
+    async def cambiar_limite(peticion: PeticionLimite):
+        try:
+            app.state.servicio.proteccion.fijar_limite(peticion.grados)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        return {"grados": peticion.grados}
 
     @app.post("/clasificar")
     def clasificar(peticion: PeticionClasificar):

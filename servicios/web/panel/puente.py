@@ -15,6 +15,7 @@ from websockets.exceptions import ConnectionClosed, WebSocketException
 
 from .acceso import websocket_permitido
 from .calibracion import umbrales_activos
+from .preferencias import aplicar_en_vision
 from .servicios import ErrorVision, aplicar_umbrales
 
 registro = logging.getLogger(__name__)
@@ -25,13 +26,18 @@ NO_PERMITIDO = 1008
 NO_DISPONIBLE = 1013
 
 
+def _recordar() -> None:
+    aplicar_umbrales(umbrales_activos())
+    aplicar_en_vision()
+
+
 async def _aplicar_configuracion() -> None:
-    """«vision» no guarda nada: al conectar se le recuerdan los límites elegidos.
+    """«vision» no guarda nada: al conectar se le recuerdan los ajustes elegidos.
 
     La cámara solo funciona con alguien conectado, así que siempre usa los correctos.
     """
     try:
-        await sync_to_async(lambda: aplicar_umbrales(umbrales_activos()))()
+        await sync_to_async(_recordar)()
     except (ErrorVision, DatabaseError):
         registro.exception("No se pudieron aplicar los límites guardados")
 

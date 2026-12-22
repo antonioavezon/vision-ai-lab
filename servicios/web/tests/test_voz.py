@@ -8,8 +8,11 @@ import pytest
 from django.test import Client, override_settings
 from test_interprete import mano
 
-from panel import servicios
+from panel import preferencias, servicios
 from panel.interprete import narrar
+from panel.preferencias import FRASE_DE_PRUEBA, VOCES
+
+pytestmark = pytest.mark.django_db
 
 
 @pytest.mark.parametrize(
@@ -21,13 +24,17 @@ from panel.interprete import narrar
         ([mano("IIIII")], "He detectado una mano derecha, pero no distingo sus dedos."),
         (
             [mano("IEEDD")],
-            ("He detectado una mano derecha con dos dedos extendidos. "
-            "Algún dedo no se distingue bien."),
+            (
+                "He detectado una mano derecha con dos dedos extendidos. "
+                "Algún dedo no se distingue bien."
+            ),
         ),
         (
             [mano("DDDDD", "izquierda", id=2), mano("EEEEE")],
-            ("He detectado dos manos: en la derecha, cinco dedos extendidos y "
-            "en la izquierda, ningún dedo extendido."),
+            (
+                "He detectado dos manos: en la derecha, cinco dedos extendidos y "
+                "en la izquierda, ningún dedo extendido."
+            ),
         ),
         ([], "No veo ninguna mano."),
     ],
@@ -67,14 +74,27 @@ def pedir(datos):
 
 def test_devuelve_audio_y_recuerda_las_frases_repetidas(piper):
     for _ in range(3):
-        r = pedir({"texto": " Hola. ", "voz": "es_ES-davefx-medium"})
+        r = pedir({"texto": " Hola. ", "voz": "sharvard-f", "velocidad": 2})
         assert (r.status_code, r["Content-Type"], r.content) == (200, "audio/wav", b"RIFF")
-    assert piper == [{"text": "Hola.", "voice": "es_ES-davefx-medium"}]
+    assert piper == [
+        {"text": "Hola.", "voice": "es_ES-sharvard-medium", "speaker_id": 1, "length_scale": 0.5}
+    ]
 
 
-def test_sin_elegir_voz_usa_la_inicial(piper):
-    pedir({"texto": "Hola."})
-    assert piper[0]["voice"] == "es_MX-ald-medium"
+def test_sin_indicar_voz_usa_la_configurada(piper):
+    pedir({"texto": "Uno."})
+    preferencias.guardar("voz", {"id": "daniela", "velocidad": 0.8})
+    pedir({"texto": "Dos."})
+    assert [(p["voice"], p["length_scale"]) for p in piper] == [
+        ("es_MX-ald-medium", 1.0),
+        ("es_AR-daniela-high", 1.25),
+    ]
+
+
+def test_hay_varias_voces_y_la_frase_es_la_que_pidio_el_autor():
+    assert len({(v.archivo, v.locutor) for v in VOCES.values()}) == len(VOCES) >= 3
+    esperada = "Antonio, no me cambies la voz, por favor... elige la mía"
+    assert esperada == FRASE_DE_PRUEBA
 
 
 @pytest.mark.parametrize(
@@ -86,7 +106,10 @@ def test_sin_elegir_voz_usa_la_inicial(piper):
         {"texto": 5},
         {},
         {"texto": "Hola.", "voz": "../../otra"},
-        {"texto": "Hola.", "voz": "en_US-lessac-medium"},
+        {"texto": "Hola.", "voz": "es_MX-ald-medium"},
+        {"texto": "Hola.", "voz": None},
+        {"texto": "Hola.", "velocidad": 5},
+        {"texto": "Hola.", "velocidad": "1"},
     ],
 )
 def test_peticiones_invalidas_no_llegan_a_piper(piper, datos):

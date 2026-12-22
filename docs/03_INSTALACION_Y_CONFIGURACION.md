@@ -6,7 +6,7 @@ Prepara el proyecto sin `sudo` y sin tocar el Python del sistema. Todo queda den
 
 ```bash
 scripts/instalar_dependencias.sh   # entornos virtuales con versiones exactas
-scripts/descargar_modelos.sh       # modelos verificados (unos 130 MB)
+scripts/descargar_modelos.sh       # modelos verificados (unos 370 MB)
 scripts/verificar_entorno.sh       # comprueba que todo esté listo
 scripts/probar.sh                  # ejecuta las pruebas
 ```
@@ -94,7 +94,7 @@ cp .env.example .env
 | `CLAVE_ACCESO` | Se genera | Clave para esos equipos. Se guarda en `datos/clave_acceso` |
 | `TEMPERATURA_MAXIMA` | 95 | Pausa el procesamiento al llegar a esos °C |
 | `CAMARA`, `GRUPO_VIDEO` | `/dev/video0`, 39 | Solo para los contenedores |
-| `VOZ_MODELO` | `es_MX-ald-medium` | También está `es_ES-davefx-medium` |
+| `VOZ_MODELO` | `es_MX-ald-medium` | Voz que se usa hasta elegir otra en «Configurar» |
 
 `.env` y `datos/` no se suben a Git. Los servicios escuchan solo en `127.0.0.1`, salvo `web` cuando `RED=si`. Los pasos para usarla
 desde el móvil están en el [README](../README.md).
@@ -116,7 +116,7 @@ Usa los mismos puertos que `ejecutar.sh`, así que solo puede estar activo uno d
 ```bash
 scripts/ejecutar.sh voz
 curl -H 'Content-Type: application/json' \
-     -d '{"text":"He detectado una mano con tres dedos extendidos."}' \
+     -d '{"text":"He detectado una mano con tres dedos extendidos.", "voice":"es_MX-ald-medium"}' \
      -o /tmp/prueba.wav http://127.0.0.1:8012/synthesize
 pw-play /tmp/prueba.wav
 scripts/detener.sh voz

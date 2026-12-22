@@ -18,9 +18,11 @@
       <a href="{% url 'entrenamiento' %}"{% if actual == 'entrenamiento' %} aria-current="page"{% endif %}>Entrenamiento</a>
       {% endwith %}
       <a href="{% url 'consulta' %}"{% if request.resolver_match.url_name == 'consulta' %} aria-current="page"{% endif %}>Consulta</a>
+      <a href="{% url 'configurar' %}"{% if request.resolver_match.url_name == 'configurar' %} aria-current="page"{% endif %}>Configurar</a>
       <a href="{% url 'acerca' %}"{% if request.resolver_match.url_name == 'acerca' %} aria-current="page"{% endif %}>Acerca de</a>
     </nav>{% endblock %}
   </header>
   <main class="{% block clase %}{% endblock %}">{% block contenido %}{% endblock %}</main>
+  {% if preferencias %}{{ preferencias|json_script:"preferencias" }}{% endif %}
 </body>
 </html>

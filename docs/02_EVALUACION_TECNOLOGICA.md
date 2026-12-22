@@ -171,6 +171,27 @@ Piper 1.9.2 cargó las voces existentes, creadas para una versión anterior. Tex
 - Desde la versión 1.9, el paquete se importa como `piper_tts`; el nombre `piper` está obsoleto.
 - No se reprodujo el sonido. **La calidad de las voces queda pendiente de validación manual.**
 
+### Voces disponibles
+
+> **Actualización (22-12-2026).** `voz` ya no usa el servidor incluido en Piper, sino uno propio de unas 100 líneas
+> (`servicios/voz/servidor.py`). Aquel conserva en memoria todas las voces usadas, emplea otra sin avisar si la pedida no existe y permite
+> descargar archivos. El propio mantiene dos voces cargadas.
+
+| Voz | País | Tono medido | Licencia de los datos |
+|---|---|---:|---|
+| Ald | México | 140 Hz | Unlicense |
+| Claude | México | 197 Hz | Apache 2.0 |
+| Daniela | Argentina | 184 Hz | CC BY-SA 4.0 ([OpenSLR 61](https://www.openslr.org/61/)) |
+| Davefx | España | 116 Hz | CC0 |
+| Sharvard, dos locutores | España | 111 y 197 Hz | CC BY 3.0 ([Universidad de Edimburgo](https://datashare.ed.ac.uk/handle/10283/574)) |
+
+Los modelos no se incluyen en el repositorio: se descargan de [piper-voices](https://huggingface.co/rhasspy/piper-voices).
+
+| Memoria del servicio tras usar todas las voces varias veces | |
+|---|---:|
+| Limitando a dos voces | 1,1 GB |
+| Limitando a dos voces y devolviendo la memoria al sistema | 480-530 MB |
+
 ## 6. Privacidad [medido]
 
 Tanto el modelo de manos como Piper funcionaron con el mismo rendimiento en un espacio **sin acceso a red**. Esto prueba

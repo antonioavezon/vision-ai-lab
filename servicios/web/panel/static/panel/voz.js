@@ -1,66 +1,83 @@
-// Lectura en voz alta con Piper (partes/voz.html). El audio suena en este navegador.
+// Lectura en voz alta con Piper. El audio suena en este navegador.
 //
 // Solo hay una lectura a la vez: empezar otra detiene la anterior. Si mientras se prepara
-// un audio se pide otro, el primero se descarta porque ya no describe lo que se ve.
-import { $, numero, pedirAudio } from "./comun.js";
+// un audio se pide otro, el primero se descarta.
+//
+// La voz y la velocidad se guardan en el servidor y valen para todos los equipos. En
+// cambio, encenderla y el volumen dependen de cada equipo.
+import { pedirAudio } from "./comun.js";
 
-const recordar = (id, alCambiar) => {
-  const guardado = localStorage.getItem(id);
-  if (guardado !== null && [...($(id).options ?? [{ value: guardado }])].some((o) => o.value === guardado)) {
-    $(id).value = guardado;
-  }
-  $(id).addEventListener("change", () => {
-    localStorage.setItem(id, $(id).value);
-    alCambiar();
+const LARGO_FRAGMENTO = 400;
+const ENCENDIDA = "voz-encendida";
+const VOLUMEN = "voz-volumen";
+
+/** Divide un texto largo por frases, para empezar a sonar antes y no superar el máximo. */
+export function fragmentar(texto, maximo = LARGO_FRAGMENTO) {
+  const frases = texto.replace(/[^\S\n]+/g, " ").match(/[^.!?…\n]+(?:[.!?…]+["»)\]]*|\n|$)/g) ?? [];
+  const trozos = frases.flatMap((frase) => {
+    const partes = [];
+    let resto = frase.trim();
+    while (resto.length > maximo) {
+      const corte = resto.lastIndexOf(" ", maximo);
+      partes.push(resto.slice(0, corte > 0 ? corte : maximo));
+      resto = resto.slice(corte > 0 ? corte : maximo).trim();
+    }
+    return resto ? [...partes, resto] : partes;
   });
-};
+  const fragmentos = [];
+  for (const trozo of trozos) {
+    const previo = fragmentos.at(-1);
+    if (previo && previo.length + trozo.length < maximo) fragmentos[fragmentos.length - 1] = `${previo} ${trozo}`;
+    else fragmentos.push(trozo);
+  }
+  return fragmentos;
+}
 
 export class Voz {
   #contexto = null;
+  #volumen = null; // nodo de ganancia
   #fuente = null; // lo que está sonando
-  #turno = 0; // aumenta con cada petición: identifica la vigente
+  #turno = 0; // aumenta con cada lectura: identifica la vigente
+  #terminar = null;
 
-  /** «alEscuchar» devuelve el texto que se lee al pulsar «Escuchar», o una promesa de él. */
-  constructor(alEscuchar, alCambiarModo = () => {}) {
-    const mostrar = () => {
-      $("voz-escuchar").hidden = this.modo === "no";
-      $("voz-espera-bloque").hidden = this.modo !== "auto";
-      $("voz-espera-valor").textContent = `${numero(this.espera / 1000, 1)} s`;
-    };
-    recordar("voz-modo", () => {
-      if (this.modo === "no") this.callar();
-      else this.#despertar(); // elegirlo es un gesto: el navegador ya permite el audio
-      mostrar();
-      alCambiarModo();
-    });
-    if (localStorage.getItem("voz-modo") === null) $("voz-modo").value = "manual";
-    recordar("voz-nombre", () => this.callar());
-    recordar("voz-espera", mostrar);
-    $("voz-espera").addEventListener("input", mostrar);
-    $("voz-callar").addEventListener("click", () => this.callar());
-    $("voz-escuchar").addEventListener("click", async () => {
-      this.#despertar();
-      const texto = await alEscuchar();
-      if (texto) this.decir(texto);
-    });
-    mostrar();
+  /**
+   * «al» contiene funciones opcionales:
+   *   sonar(suena): empieza o termina la lectura · aviso(texto): algo que mostrar
+   *   avance(actual, total): fragmento que se está leyendo
+   */
+  constructor(al = {}) {
+    this.al = al;
   }
 
-  get modo() {
-    return $("voz-modo").value;
+  get encendida() {
+    return localStorage.getItem(ENCENDIDA) !== "no";
   }
 
-  get espera() {
-    return Number($("voz-espera").value) * 1000;
+  set encendida(si) {
+    localStorage.setItem(ENCENDIDA, si ? "si" : "no");
+    if (si) this.despertar();
+    else this.callar();
   }
 
-  get sonando() {
-    return this.#fuente !== null;
+  /** De 0 a 1. */
+  get volumen() {
+    const v = Number(localStorage.getItem(VOLUMEN) ?? 1);
+    return v >= 0 && v <= 1 ? v : 1;
+  }
+
+  set volumen(v) {
+    localStorage.setItem(VOLUMEN, v);
+    if (this.#volumen) this.#volumen.gain.value = v; // se nota también en lo que ya suena
   }
 
   /** Los navegadores solo permiten sonido después de que la persona toque la página. */
-  #despertar() {
-    this.#contexto ??= new AudioContext();
+  despertar() {
+    if (!this.#contexto) {
+      this.#contexto = new AudioContext();
+      this.#volumen = this.#contexto.createGain();
+      this.#volumen.connect(this.#contexto.destination);
+    }
+    this.#volumen.gain.value = this.volumen;
     return this.#contexto.resume();
   }
 
@@ -68,39 +85,71 @@ export class Voz {
     this.#turno++;
     this.#fuente?.stop();
     this.#fuente = null;
-    $("voz-callar").hidden = true;
+    this.#terminar?.();
+    this.al.sonar?.(false);
   }
 
-  /** Devuelve true si llegó a sonar. «vigente» permite descartar un texto ya obsoleto. */
-  async decir(texto, vigente = () => true) {
-    if (this.modo === "no") return false;
-    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
-      $("voz-aviso").textContent = "Toca la página una vez para permitir el sonido.";
+  /**
+   * Lee un texto de cualquier largo. Devuelve true si llegó a sonar.
+   *   vigente(): permite descartarlo si, al estar listo, ya no describe lo que se ve
+   *   ajustes: { voz, velocidad } para usar otros sin guardarlos
+   */
+  async decir(texto, { vigente = () => true, ajustes = {} } = {}) {
+    if (!this.encendida) {
+      this.al.aviso?.("La voz está apagada.");
+      return false;
+    }
+    if (globalThis.navigator?.userActivation && !navigator.userActivation.hasBeenActive) {
+      this.al.aviso?.("Toca la página una vez para permitir el sonido.");
       return false;
     }
     this.callar();
     const turno = this.#turno;
+    const fragmentos = fragmentar(texto);
+    const preparar = async (i) => {
+      const datos = await pedirAudio(fragmentos[i], ajustes);
+      await this.despertar();
+      return this.#contexto.decodeAudioData(datos);
+    };
+    let sono = false;
     try {
-      const datos = await pedirAudio(texto, $("voz-nombre").value);
-      await this.#despertar();
-      const audio = await this.#contexto.decodeAudioData(datos);
-      if (turno !== this.#turno || !vigente()) return false;
+      let siguiente = fragmentos.length ? preparar(0) : null;
+      for (let i = 0; siguiente; i++) {
+        const audio = await siguiente;
+        if (turno !== this.#turno || (!sono && !vigente())) return sono;
+        // El próximo se prepara mientras suena este, para que no haya pausas.
+        siguiente = i + 1 < fragmentos.length ? preparar(i + 1) : null;
+        siguiente?.catch(() => {}); // si falla, se informa al esperarlo
+        this.al.aviso?.("");
+        this.al.sonar?.(true);
+        this.al.avance?.(i + 1, fragmentos.length);
+        const terminado = this.#reproducir(audio);
+        sono = true;
+        if (!siguiente) {
+          terminado.then(() => turno === this.#turno && this.al.sonar?.(false));
+          return true; // no hace falta esperar a que acabe
+        }
+        await terminado;
+      }
+      return sono;
+    } catch (error) {
+      if (turno === this.#turno) {
+        this.al.aviso?.(error.message);
+        this.al.sonar?.(false);
+      }
+      return sono;
+    }
+  }
+
+  #reproducir(audio) {
+    return new Promise((terminar) => {
       const fuente = this.#contexto.createBufferSource();
       fuente.buffer = audio;
-      fuente.connect(this.#contexto.destination);
-      fuente.onended = () => {
-        if (this.#fuente !== fuente) return;
-        this.#fuente = null;
-        $("voz-callar").hidden = true;
-      };
+      fuente.connect(this.#volumen);
+      fuente.onended = terminar;
+      this.#terminar = terminar;
       this.#fuente = fuente;
       fuente.start();
-      $("voz-callar").hidden = false;
-      $("voz-aviso").textContent = "";
-      return true;
-    } catch (error) {
-      if (turno === this.#turno) $("voz-aviso").textContent = error.message;
-      return false;
-    }
+    });
   }
 }

@@ -20,6 +20,7 @@ local del autor; desde `fase-8` se publican con cada etapa.
 | 11 · Calibración y evaluación | Aprobada (etiqueta `fase-11`) |
 | 12 · Dashboard de consulta | Aprobada (etiqueta `fase-12`); validación manual pendiente |
 | 13 · Voz con Piper | Terminada, **pendiente de aprobación y validación manual** |
+| Sección «Configurar» | Terminada, **pendiente de validación manual** |
 | 14 · Optimización y pruebas finales | No iniciada |
 
 ## Fase 0 · 22-12-2026

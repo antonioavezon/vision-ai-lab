@@ -6,9 +6,9 @@ import { PanelEstados } from "./estados.js";
 import { PanelGeometria } from "./geometria.js";
 import { LineaDeTiempo } from "./linea.js";
 import { PanelMedidores } from "./medidores.js";
+import { PanelVoz } from "./panel_voz.js";
 import { TablaPuntos } from "./puntos.js";
 import { Visor } from "./visor.js";
-import { Voz } from "./voz.js";
 
 const TOTAL = 8;
 const PERIODO_MS = 200; // las miniaturas y textos no necesitan 30 cambios por segundo
@@ -186,7 +186,7 @@ function puntos() {
     "Es la única confianza que entrega: no hay una por punto ni por dedo.";
 }
 
-new Voz(() => $("e8-texto").textContent);
+new PanelVoz(() => $("e8-texto").textContent);
 
 let interpretando = false;
 async function interpretacion() {

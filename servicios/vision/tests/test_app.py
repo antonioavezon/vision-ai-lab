@@ -241,3 +241,32 @@ def test_reclasificar_una_mano_guardada_con_otros_limites(cliente):
     assert clasificar(imposibles, [guardada]).json()["estados"][0][1:] == ["doblado"] * 4
     incompleta = guardada | {"puntos_metros": guardada["puntos_metros"][:20]}
     assert clasificar(INICIALES, [incompleta]).status_code == 422
+
+
+def test_ajustes_de_imagen_solo_en_camaras_detectadas(cliente, monkeypatch):
+    aplicados = []
+
+    def aplicar(camara, valores):
+        if valores.get("brightness", 0) > 255:
+            raise ValueError("Valor no admitido para «Brillo».")
+        aplicados.append((camara, valores))
+        return ()
+
+    monkeypatch.setattr(modulo, "aplicar_controles", aplicar)
+
+    def pedir(camara, valores):
+        datos = {"camara": camara, "valores": valores}
+        return cliente.put("/imagen", json=datos).status_code
+
+    assert pedir("/dev/video0", {"brightness": 100}) == 200
+    assert pedir("/etc/passwd", {"brightness": 100}) == 404
+    assert pedir("/dev/video0", {"brightness": 999}) == 422
+    assert pedir("/dev/video0", {"brightness": "100"}) == 422
+    assert aplicados == [("/dev/video0", {"brightness": 100})]
+    assert cliente.get("/imagen", params={"camara": "/dev/sda"}).status_code == 404
+
+
+def test_cambiar_el_limite_de_temperatura(cliente):
+    assert cliente.put("/limite", json={"grados": 80}).status_code == 200
+    assert cliente.get("/estado").json()["proteccion"]["limite_c"] == 80
+    assert cliente.put("/limite", json={"grados": 300}).status_code == 422

@@ -1,7 +1,6 @@
 import json
 from dataclasses import asdict
 
-from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -12,6 +11,8 @@ from .autor import AUTOR
 from .consultas import MOTOR, SinDatos, elegir_momento, formato_hora
 from .etapas import ETAPAS
 from .interprete import interpretar, narrar, resumir
+from .preferencias import VELOCIDADES, VOCES
+from .preferencias import leer as leer_preferencias
 from .servicios import comprobar_servicios, consultar_resultado, sintetizar
 
 LARGO_MAXIMO = 200
@@ -45,29 +46,30 @@ def entrenamiento(request):
     return render(request, "panel/entrenamiento.html", {"etapas": ETAPAS})
 
 
-def voces(request) -> dict:
-    """Disponible en todas las plantillas: el bloque de voz aparece en varias páginas."""
-    return {"voces": settings.VOCES, "voz_inicial": settings.VOZ_INICIAL}
-
-
 def _manos(respuesta: dict) -> list[dict] | None:
     return (respuesta["resultado"] or {}).get("manos")
 
 
 @require_POST
 def voz(request):
-    """Convierte un texto en audio WAV. Solo acepta las voces instaladas."""
+    """Convierte un texto en audio WAV, con la voz configurada o con la que se indique."""
     try:
         datos = json.loads(request.body)
-        texto, nombre = datos["texto"], datos.get("voz") or settings.VOZ_INICIAL
+        texto = datos["texto"]
+        elegida = leer_preferencias()["voz"]
+        id, velocidad = (
+            datos.get("voz", elegida["id"]),
+            datos.get("velocidad", elegida["velocidad"]),
+        )
     except (ValueError, KeyError, TypeError, AttributeError):
         return JsonResponse({"error": "La petición no es válida."}, status=400)
     if not isinstance(texto, str) or not 0 < len(texto.strip()) <= LARGO_MAXIMO_VOZ:
         return JsonResponse({"error": "El texto está vacío o es demasiado largo."}, status=400)
-    if nombre not in settings.VOCES:
-        # Piper usaría otra voz sin avisar.
-        return JsonResponse({"error": "Esa voz no está instalada."}, status=400)
-    audio = sintetizar(texto.strip(), nombre)
+    if id not in VOCES:
+        return JsonResponse({"error": "Esa voz no existe."}, status=400)
+    if type(velocidad) not in (int, float) or not VELOCIDADES[0] <= velocidad <= VELOCIDADES[1]:
+        return JsonResponse({"error": "La velocidad no es válida."}, status=400)
+    audio = sintetizar(texto.strip(), VOCES[id].archivo, VOCES[id].locutor, velocidad)
     if audio is None:
         error = "La voz no está disponible. El texto sigue funcionando."
         return JsonResponse({"error": error}, status=503)

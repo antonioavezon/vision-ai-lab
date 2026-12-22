@@ -28,11 +28,7 @@
       <label class="casilla"><input type="checkbox" data-capa="distancias"> Largo de los huesos (cm)</label>
     </fieldset>
 
-    <div class="ajustes">
-      <label>Cámara <select id="camara" disabled></select></label>
-      <label>Resolución <select id="resolucion" disabled></select></label>
-      <button id="buscar">Buscar cámaras</button>
-    </div>
+    {% include "panel/partes/seleccion.html" %}
     </details>
     <p id="aviso" class="aviso" role="alert" hidden></p>
   </section>

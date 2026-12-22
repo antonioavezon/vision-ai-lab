@@ -93,11 +93,11 @@ Aparece en «Cámara», en «Consulta» y en la etapa 8 de «Entrenamiento».
 
 | Modo | Qué hace |
 |---|---|
-| Desactivado | No suena nada; el texto sigue visible |
 | Al pulsar «Escuchar» | Lee la descripción completa, o la última respuesta en «Consulta» |
 | Automáticamente | En «Cámara», dice una frase corta cuando el resultado se mantiene el tiempo que elijas. En «Consulta», lee cada respuesta |
 
-Puedes elegir la voz de México o la de España. **Silenciar** detiene la lectura en curso. El sonido sale del equipo donde tienes abierta la
+El interruptor **Voz encendida** la apaga del todo; el texto sigue visible. La voz, el volumen y la velocidad se eligen en «Configurar».
+**Silenciar** detiene la lectura en curso. El sonido sale del equipo donde tienes abierta la
 página, también si es el móvil. La elección se recuerda en cada navegador.
 
 Los navegadores no permiten sonido hasta que tocas la página. Si el modo automático no suena al volver a entrar, toca cualquier parte.
@@ -195,12 +195,34 @@ apuntan, si tienes el puño cerrado, qué cambió o cuán seguro está el modelo
 Cada respuesta indica **a qué hora corresponde** y si procede de la IA o de un cálculo. En «Datos usados» puedes comprobarla. Si la
 pregunta no se puede responder con esos datos, lo dirá. No entiende todas las formas de preguntar: reconoce palabras clave.
 
-## 5. «Cómo funciona» y «Acerca de»
+## 5. Configurar
+
+Enciende la cámara para ver los cambios al momento.
+
+**Video.** Cámara, resolución y temperatura a la que se pausa el procesamiento.
+
+**Imagen.** Los ajustes que ofrece tu cámara: brillo, contraste, saturación, nitidez, balance de blancos, exposición… Algunos aparecen
+bloqueados mientras la cámara los decide sola; para cambiarlos, desactiva antes su modo automático. **También afectan a otros programas** que
+usen la cámara. «Volver a los valores de fábrica» repone todos, incluidos los que no hayas tocado aquí.
+
+**Voz.**
+
+| Control | Qué hace |
+|---|---|
+| Voz encendida / apagada | Con la voz apagada no suena nada en este equipo |
+| Volumen | Se aplica al instante, incluso durante una lectura |
+| Velocidad | De la mitad al doble |
+| Elige una voz | Seis voces en español. «Probar» lee siempre la misma frase, para compararlas. La marcada se usa en toda la aplicación |
+| Escribe o pega un texto | Lo lee con la voz elegida, hasta 10 000 caracteres. No se guarda |
+
+Si la imagen es oscura y la mano se detecta mal, prueba a subir «Compensación de contraluz» o «Gamma».
+
+## 6. «Cómo funciona» y «Acerca de»
 
 La primera muestra las etapas del proyecto y si cada servicio responde. La segunda presenta al autor, cuyos datos están en
 `servicios/web/panel/autor.py`.
 
-## 6. Protección por temperatura
+## 7. Protección por temperatura
 
 Con el límite inicial de 95 °C:
 
@@ -212,18 +234,18 @@ Con el límite inicial de 95 °C:
 | Menos de 85 °C | Se reanuda solo |
 
 Actúa cuando la temperatura se mantiene tres segundos. Si cambias el límite, los demás valores se mueven con él. El cambio
-dura hasta reiniciar; para fijarlo, usa `TEMPERATURA_MAXIMA` en `.env`.
+se conserva al reiniciar.
 
 **Para verlo en acción:** escribe un límite inferior a la temperatura actual, pulsa «Aplicar» y espera tres segundos.
 
-## 7. Privacidad
+## 8. Privacidad
 
 - Ninguna imagen se guarda, tampoco al registrar ejemplos. Solo sale del equipo si activas el acceso por red, y únicamente hacia quien entre con la clave.
 - Todos los que entren ven y manejan la misma cámara.
 - La cámara se apaga unos 5 segundos después de cerrar la página o cambiar de sección. Al recargar, continúa.
 - Ninguna otra página web puede conectarse a la cámara.
 
-## 8. Mensajes
+## 9. Mensajes
 
 | Mensaje | Qué hacer |
 |---|---|

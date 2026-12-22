@@ -1,9 +1,9 @@
 // Consulta: preguntas en español sobre la imagen actual, la congelada o un resultado anterior.
 import { dibujarCapas } from "./capas.js";
 import { $, pedir } from "./comun.js";
+import { PanelVoz } from "./panel_voz.js";
 import { Historial } from "./historial.js";
 import { Visor } from "./visor.js";
-import { Voz } from "./voz.js";
 
 const CAPAS = { recuadro: true, lado: true, huesos: true, puntos: true };
 const MAXIMO = 30;
@@ -47,7 +47,7 @@ function mostrarMomentos(eventos) {
 }
 
 let ultimaRespuesta = "";
-const voz = new Voz(() => ultimaRespuesta);
+const voz = new PanelVoz(() => ultimaRespuesta);
 
 // --- Preguntas ---------------------------------------------------------------
 

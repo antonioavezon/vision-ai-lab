@@ -40,3 +40,10 @@ class Configuracion(models.Model):
                 fields=["activa"], condition=models.Q(activa=True), name="una_sola_activa"
             )
         ]
+
+
+class Preferencia(models.Model):
+    """Ajustes elegidos en «Configurar». Valen para todos los equipos que se conecten."""
+
+    clave = models.CharField(max_length=20, primary_key=True)
+    valor = models.JSONField()

@@ -5,6 +5,7 @@ from django.test import Client, override_settings
 
 from panel.acceso import COOKIE, equipo_permitido, websocket_permitido
 
+pytestmark = pytest.mark.django_db
 OTRO_EQUIPO = "192.168.1.50"
 SERVIDOR = "192.168.1.10:8010"
 RED = override_settings(CLAVE_ACCESO="abcd-2345")

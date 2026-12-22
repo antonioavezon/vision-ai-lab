@@ -61,15 +61,25 @@ function cabeceras() {
   return { "Content-Type": "application/json", "X-CSRFToken": csrf };
 }
 
-/** Pide a Piper el audio de un texto. Lanza un Error con el mensaje si no está disponible. */
-export async function pedirAudio(texto, voz) {
-  const respuesta = await fetch("/api/voz", { method: "POST", headers: cabeceras(), body: JSON.stringify({ texto, voz }) });
+/**
+ * Pide a Piper el audio de un texto, con la voz configurada o con { voz, velocidad }.
+ * Lanza un Error con el mensaje si no está disponible.
+ */
+export async function pedirAudio(texto, ajustes = {}) {
+  const respuesta = await fetch("/api/voz", {
+    method: "POST",
+    headers: cabeceras(),
+    body: JSON.stringify({ texto, ...ajustes }),
+  });
   if (!respuesta.ok) {
     const { error } = await respuesta.json().catch(() => ({}));
     throw new Error(error ?? "No se pudo preparar el audio.");
   }
   return respuesta.arrayBuffer();
 }
+
+/** Ajustes guardados en «Configurar», incluidos en cada página. */
+export const preferencias = () => JSON.parse($("preferencias").textContent);
 
 /** Descripción en español de lo que se ve: { texto, narracion, frases, fotograma }. */
 export const pedirInterpretacion = () => pedir("GET", "/api/interpretacion");

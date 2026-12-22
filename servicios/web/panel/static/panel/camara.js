@@ -1,21 +1,20 @@
 // Pantalla principal: cámara, resultado, mediciones y examen de la mano.
 import { actualizarAjustes, prepararAjustes } from "./ajustes.js";
 import { COLOR_DEDO, dibujarCapas } from "./capas.js";
-import { $, medida, mostrarLista, NO_DISPONIBLE, numero, pedirInterpretacion, porcentaje, recordarCasilla } from "./comun.js";
+import { $, medida, mostrarLista, NO_DISPONIBLE, numero, pedir, pedirInterpretacion, porcentaje, recordarCasilla } from "./comun.js";
 import { PanelEstados } from "./estados.js";
 import { agrupar, contar, orientaciones } from "./frases.js";
 import { PanelGeometria } from "./geometria.js";
 import { crearElemento, Historial } from "./historial.js";
 import { LineaDeTiempo } from "./linea.js";
+import { PanelVoz } from "./panel_voz.js";
 import { TablaPuntos } from "./puntos.js";
+import { Seleccion } from "./seleccion.js";
 import { Narrador } from "./narrador.js";
 import { Visor } from "./visor.js";
-import { Voz } from "./voz.js";
 
 const memoria = (usada, total) =>
   usada === null ? NO_DISPONIBLE : `${numero(usada / 1024, 1)} de ${numero(total / 1024, 1)} GiB`;
-
-let camarasMostradas = "";
 
 // --- Paneles -----------------------------------------------------------------
 
@@ -28,7 +27,7 @@ const geometria = new PanelGeometria((id) => tabla.elegir(id));
 const tabla = new TablaPuntos([new PanelEstados($("estados-cuerpo")), geometria, linea], () => dibujarSobreImagen());
 
 // Al pulsar se lee la descripción completa; en automático, una frase corta.
-const voz = new Voz(
+const voz = new PanelVoz(
   async () => (await describir()).texto,
   () => narrador.reiniciar(),
 );
@@ -59,8 +58,8 @@ const visor = new Visor({
   },
   estado() {
     if (visor.ultimo) tabla.actualizar(visor.ultimo, visor.manos, true); // coincide con la imagen en pausa
+    seleccion.actualizar();
     if (visor.estado) {
-      mostrarCamaras();
       historial.actualizar(visor.estado);
     }
     mostrarResultado();
@@ -75,44 +74,7 @@ const visor = new Visor({
   espejo: aplicarEspejo,
 });
 
-// --- Selectores --------------------------------------------------------------
-
-function mostrarModos(preferido) {
-  const modos = visor.estado.camaras.find((c) => c.ruta === $("camara").value)?.modos ?? [];
-  $("resolucion").replaceChildren(
-    ...modos.map((m) => new Option(`${m.ancho} × ${m.alto} · ${m.fps} FPS`, `${m.ancho}x${m.alto}`)),
-  );
-  const valores = modos.map((m) => `${m.ancho}x${m.alto}`);
-  const valor = [preferido, "1280x720"].find((v) => valores.includes(v));
-  if (valor) $("resolucion").value = valor;
-}
-
-function mostrarCamaras() {
-  const { camaras, camara } = visor.estado;
-  const texto = JSON.stringify([camaras, camara.seleccion]);
-  if (texto === camarasMostradas) return; // no se toca el menú si el usuario lo tiene abierto
-  camarasMostradas = texto;
-  $("camara").replaceChildren(...camaras.map((c) => new Option(`${c.nombre} (${c.ruta})`, c.ruta)));
-  if (!camaras.length) return $("resolucion").replaceChildren();
-  const elegida = camara.seleccion ?? visor.preferida();
-  $("camara").value = elegida.camara;
-  mostrarModos(`${elegida.ancho}x${elegida.alto}`);
-}
-
-function alCambiarSeleccion() {
-  const [ancho, alto] = $("resolucion").value.split("x").map(Number);
-  const seleccion = { camara: $("camara").value, ancho, alto };
-  // Con la cámara en marcha se aplica de inmediato; si no, al pulsar «Iniciar».
-  if (visor.enMarcha) visor.iniciar(seleccion);
-  else visor.recordar(seleccion);
-}
-
-$("camara").addEventListener("change", () => {
-  mostrarModos($("resolucion").value);
-  alCambiarSeleccion();
-});
-$("resolucion").addEventListener("change", alCambiarSeleccion);
-$("buscar").addEventListener("click", () => visor.enviar({ orden: "buscar_camaras" }));
+const seleccion = new Seleccion(visor);
 
 // --- Resultado ---------------------------------------------------------------
 
@@ -214,8 +176,6 @@ const NIVELES = {
 
 function mostrarMediciones() {
   const { estado, enMarcha } = visor;
-  $("camara").disabled = $("resolucion").disabled = !estado?.camaras.length;
-  $("buscar").disabled = !estado;
   if (!estado) return;
 
   const { ritmo, recursos: r, proteccion } = estado;
@@ -251,8 +211,10 @@ prepararAjustes(visor);
 $("proteccion").addEventListener("submit", (evento) => {
   evento.preventDefault();
   visor.avisar("");
-  visor.enviar({ orden: "limite", grados: $("limite").valueAsNumber });
   $("limite").blur();
+  pedir("POST", "/api/preferencias/temperatura", { grados: $("limite").valueAsNumber }).catch((error) =>
+    visor.avisar(error.message),
+  );
 });
 
 // --- Capas sobre la imagen ---------------------------------------------------

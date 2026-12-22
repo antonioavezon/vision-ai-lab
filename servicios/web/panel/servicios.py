@@ -6,6 +6,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
+from urllib.parse import urlencode
 
 from django.conf import settings
 
@@ -42,21 +43,28 @@ def consultar_resultado() -> dict | None:
 
 
 @lru_cache(maxsize=32)
-def _sintetizar(texto: str, voz: str) -> bytes:
+def _sintetizar(texto: str, archivo: str, locutor: int, velocidad: float) -> bytes:
     """Las frases se repiten mucho: se recuerdan las últimas (unos 200 KB cada una)."""
     peticion = urllib.request.Request(
         f"{settings.URL_VOZ}/synthesize",
-        data=json.dumps({"text": texto, "voice": voz}).encode(),
+        data=json.dumps(
+            {
+                "text": texto,
+                "voice": archivo,
+                "speaker_id": locutor,
+                "length_scale": round(1 / velocidad, 3),  # Piper mide duración, no velocidad
+            }
+        ).encode(),
         headers={"Content-Type": "application/json"},
     )
     with urllib.request.urlopen(peticion, timeout=ESPERA_CALCULO_S) as respuesta:
         return respuesta.read()
 
 
-def sintetizar(texto: str, voz: str) -> bytes | None:
+def sintetizar(texto: str, archivo: str, locutor: int, velocidad: float) -> bytes | None:
     """Audio WAV, o None si «voz» no responde. Los fallos no se recuerdan."""
     try:
-        return _sintetizar(texto, voz)
+        return _sintetizar(texto, archivo, locutor, velocidad)
     except OSError:
         return None
 
@@ -69,10 +77,10 @@ class ErrorVision(Exception):
         self.codigo = codigo
 
 
-def _enviar(metodo: str, ruta: str, datos: object) -> dict:
+def _enviar(metodo: str, ruta: str, datos: object = None) -> dict:
     peticion = urllib.request.Request(
         f"{settings.URL_VISION}{ruta}",
-        data=json.dumps(datos).encode(),
+        data=None if datos is None else json.dumps(datos).encode(),
         headers={"Content-Type": "application/json"},
         method=metodo,
     )
@@ -99,3 +107,15 @@ def clasificar(manos: list[dict], umbrales: dict) -> list[list[str]]:
 
 def aplicar_umbrales(umbrales: dict) -> None:
     _enviar("PUT", "/umbrales", umbrales)
+
+
+def leer_imagen(camara: str) -> dict:
+    return _enviar("GET", f"/imagen?{urlencode({'camara': camara})}")
+
+
+def ajustar_imagen(camara: str, valores: dict) -> dict:
+    return _enviar("PUT", "/imagen", {"camara": camara, "valores": valores})
+
+
+def cambiar_limite(grados: int) -> None:
+    _enviar("PUT", "/limite", {"grados": grados})

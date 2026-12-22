@@ -59,3 +59,6 @@ Objetivo de rendimiento: 30 FPS a 720p. Los resultados están en [`07`](07_RESUL
 | M26 | Preguntar con tus propias palabras y anotar las que no entienda | Responde bien o admite que no sabe; nunca responde otra cosa | Pendiente |
 | M27 | Activar la lectura automática y mostrar varias posturas | Habla una vez por postura, sin repetir ni cortar frases a destiempo | Pendiente |
 | M28 | Escuchar desde el móvil | Suena en el móvil, no en el computador | Pendiente |
+| M29 | Probar las seis voces en «Configurar» y elegir una | Se distinguen bien y la elegida se usa en las demás secciones | Pendiente |
+| M30 | Pegar un texto de varios párrafos | Lo lee completo, sin pausas extrañas | Pendiente |
+| M31 | Cambiar brillo y exposición con la cámara encendida | La imagen cambia al momento y se conserva al reiniciar | Pendiente |

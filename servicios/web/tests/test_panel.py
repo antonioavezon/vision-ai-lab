@@ -8,6 +8,7 @@ from django.test import Client, override_settings
 
 from panel.autor import AUTOR
 
+pytestmark = pytest.mark.django_db
 cliente = Client(headers={"host": "127.0.0.1"})
 
 
@@ -63,7 +64,7 @@ def test_entrenamiento_tiene_las_ocho_etapas_y_solo_muestra_la_primera():
 
 
 @pytest.mark.parametrize(
-    "ruta", ["/", "/entrenamiento/", "/entrenamiento/calibracion/", "/consulta/"]
+    "ruta", ["/", "/entrenamiento/", "/entrenamiento/calibracion/", "/consulta/", "/configurar/"]
 )
 def test_ningun_identificador_se_repite(ruta):
     """Las páginas comparten bloques; un identificador repetido rompería la interfaz."""

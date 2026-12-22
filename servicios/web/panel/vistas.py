@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
@@ -5,7 +7,8 @@ from django.views.decorators.http import require_GET, require_http_methods
 from .acceso import clave_correcta, recordar
 from .autor import AUTOR
 from .etapas import ETAPAS
-from .servicios import comprobar_servicios
+from .interprete import interpretar
+from .servicios import comprobar_servicios, consultar_resultado
 
 
 @require_GET
@@ -16,6 +19,27 @@ def camara(request):
 @require_GET
 def recorrido(request):
     return render(request, "panel/recorrido.html", {"etapas": ETAPAS})
+
+
+@require_GET
+def entrenamiento(request):
+    return render(request, "panel/entrenamiento.html", {"etapas": ETAPAS})
+
+
+@require_GET
+def interpretacion(request):
+    """Describe en español el último resultado."""
+    respuesta = consultar_resultado()
+    if respuesta is None:
+        return JsonResponse({"error": "El servicio de visión no responde."}, status=503)
+    frases = interpretar(respuesta)
+    return JsonResponse(
+        {
+            "texto": " ".join(f.texto for f in frases),
+            "frases": [asdict(f) for f in frases],
+            "fotograma": (respuesta["resultado"] or {}).get("id"),
+        }
+    )
 
 
 @require_GET

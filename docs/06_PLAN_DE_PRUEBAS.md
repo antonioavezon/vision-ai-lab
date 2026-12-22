@@ -50,3 +50,5 @@ Objetivo de rendimiento: 30 FPS a 720p. Los resultados están en [`07`](07_RESUL
 | M17 | Doblar un dedo a medias y alejar la mano hasta que se vea pequeña | «Parcialmente doblado» y luego «indeterminado» | Pendiente |
 | M18 | Mover la mano deprisa y cruzar ambas manos | El conteo no parpadea y cada mano conserva su lado | Pendiente |
 | M19 | Empuñar la mano con el meñique hacia la cámara, la postura que fallaba en M8 | Conserva el lado, si antes se vio bien | Pendiente |
+| M20 | Recorrer las ocho etapas con la mano ante la cámara y en pausa | Cada explicación se entiende y coincide con lo que se ve | Pendiente |
+| M21 | En la etapa 6, doblar un dedo despacio | La marca cruza los límites y el estado cambia en ese momento | Pendiente |

@@ -1,3 +1,4 @@
+import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -52,6 +53,20 @@ def test_recorrido_en_espanol_con_las_ocho_etapas():
     assert respuesta.status_code == 200
     assert '<html lang="es">' in html
     assert html.count("<h3>") == 8
+
+
+def test_entrenamiento_tiene_las_ocho_etapas_y_solo_muestra_la_primera():
+    html = cliente.get("/entrenamiento/").content.decode()
+    assert html.count('<section class="etapa"') == 8
+    assert html.count('aria-labelledby="t-etapa-') == 8
+    assert html.count('class="etapa" id="etapa-1" aria-labelledby="t-etapa-1">') == 1
+
+
+@pytest.mark.parametrize("ruta", ["/", "/entrenamiento/"])
+def test_ningun_identificador_se_repite(ruta):
+    """Las páginas comparten bloques; un identificador repetido rompería la interfaz."""
+    ids = re.findall(r'\bid="([^"]+)"', cliente.get(ruta).content.decode())
+    assert len(ids) == len(set(ids))
 
 
 def test_acerca_de_presenta_al_autor():

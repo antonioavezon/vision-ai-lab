@@ -1,0 +1,10 @@
+<div class="deslizador">
+  <label for="ventana">Ventana de votación: <output id="ventana-valor" for="ventana"></output></label>
+  <input type="range" id="ventana" min="0" max="1000" step="50">
+  <p class="nota">Se muestra el estado más repetido durante ese tiempo. Más larga parpadea menos, pero reacciona más tarde: cerca de la mitad de la ventana.</p>
+</div>
+<div class="deslizador">
+  <label for="memoria">Memoria del lado: <output id="memoria-valor" for="memoria"></output></label>
+  <input type="range" id="memoria" min="0" max="5000" step="250">
+  <p class="nota">Cuánto debe insistir el modelo para que una mano en seguimiento pase de izquierda a derecha, o al revés.</p>
+</div>

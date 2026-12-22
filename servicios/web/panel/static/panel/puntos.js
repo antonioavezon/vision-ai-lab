@@ -1,16 +1,9 @@
 // Tabla con los 21 puntos de una mano. Permite elegir la mano y un punto para resaltarlo.
 import { COLOR_DEDO, enPantalla } from "./capas.js";
+import { $, numero } from "./comun.js";
 
 const PERIODO_MS = 200; // más rápido no se alcanza a leer
 const DISTANCIA_MAXIMA = 0.04; // para elegir con el ratón, respecto del ancho
-
-/** «negative» evita mostrar «-0,000» cuando el valor redondeado es cero. */
-export const decimal = (n, decimales) =>
-  n.toLocaleString("es", {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-    signDisplay: "negative",
-  });
 
 export const nombreDe = (p) => (p.dedo ? `${p.dedo}, ${p.articulacion}` : p.articulacion);
 
@@ -23,10 +16,19 @@ export class TablaPuntos {
   #idMano = null; // para conservar la mano elegida si aparece o desaparece otra
   #punto = null;
 
-  /** «elementos»: { cuerpo, mano, unidad, ayuda, vacio, contenido } */
-  /** «paneles» comparten la mano y el punto elegidos. */
-  constructor(elementos, paneles, alElegir) {
-    this.e = elementos;
+  /**
+   * «paneles» muestran la mano y el punto elegidos aquí. Los elementos con «data-con-mano»
+   * solo se ven cuando hay una mano, y los de «data-sin-mano», cuando no.
+   */
+  constructor(paneles, alElegir) {
+    this.e = {
+      cuerpo: $("puntos-cuerpo"),
+      mano: $("puntos-mano"),
+      unidad: $("puntos-unidad"),
+      ayuda: $("puntos-ayuda"),
+      conMano: document.querySelectorAll("[data-con-mano]"),
+      sinMano: document.querySelectorAll("[data-sin-mano]"),
+    };
     this.paneles = paneles;
     this.alElegir = alElegir;
     this.e.mano.addEventListener("change", () => {
@@ -81,6 +83,11 @@ export class TablaPuntos {
     this.elegir(mejor.id);
   }
 
+  /** Mano que se está mostrando, o undefined si no hay ninguna. */
+  get mano() {
+    return this.#manos[this.#indiceMano];
+  }
+
   get elegido() {
     const mano = this.#manos[this.#indiceMano];
     return mano && this.#punto !== null ? { mano, punto: this.#punto } : null;
@@ -101,8 +108,8 @@ export class TablaPuntos {
 
   #pintar() {
     const mano = this.#manos[this.#indiceMano];
-    this.e.contenido.hidden = !mano;
-    this.e.vacio.hidden = Boolean(mano);
+    for (const e of this.e.conMano) e.hidden = !mano;
+    for (const e of this.e.sinMano) e.hidden = Boolean(mano);
     if (!mano) return;
 
     const nombres = this.#manos.map((m) => `Mano ${m.lado}`);
@@ -117,8 +124,8 @@ export class TablaPuntos {
     this.#filas.forEach(({ fila, boton, valores }, id) => {
       const [x, y, z] = enCentimetros ? mano.puntos_metros[id] : mano.puntos_imagen[id];
       const textos = enCentimetros
-        ? [x, y, z].map((v) => decimal(v * 100, 1))
-        : [decimal(x * ancho, 0), decimal(y * alto, 0), decimal(z, 3)];
+        ? [x, y, z].map((v) => numero(v * 100, 1))
+        : [numero(x * ancho, 0), numero(y * alto, 0), numero(z, 3)];
       textos.forEach((t, i) => (valores[i].textContent = t));
       fila.classList.toggle("elegido", id === this.#punto);
       boton.setAttribute("aria-pressed", id === this.#punto);

@@ -1,5 +1,6 @@
-"""Consulta el estado de los demás servicios."""
+"""Habla con los demás servicios."""
 
+import json
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -26,3 +27,12 @@ def comprobar_servicios():
     servicios = [("vision", settings.URL_VISION), ("voz", settings.URL_VOZ)]
     with ThreadPoolExecutor(len(servicios)) as hilos:
         return list(hilos.map(_comprobar, servicios))
+
+
+def consultar_resultado() -> dict | None:
+    """Último resultado del reconocimiento, o None si «vision» no responde."""
+    try:
+        with urllib.request.urlopen(f"{settings.URL_VISION}/resultado", timeout=ESPERA_S) as r:
+            return json.load(r)
+    except (OSError, ValueError):
+        return None

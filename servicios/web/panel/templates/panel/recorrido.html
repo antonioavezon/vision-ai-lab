@@ -4,7 +4,7 @@
 {% block titulo %}Cómo funciona · Vision AI Lab{% endblock %}
 {% block contenido %}
 <h1>Cómo una máquina reconoce una mano</h1>
-<p class="entrada">Cada imagen pasa por ocho etapas. Las irás viendo por separado a medida que se construyan.</p>
+<p class="entrada">Cada imagen pasa por ocho etapas. Puedes ver cada una por separado, con tu propia mano.</p>
 
 <section aria-labelledby="t-estado">
   <h2 id="t-estado">Servicios</h2>
@@ -22,8 +22,8 @@
     {% for etapa in etapas %}
     <li>
       <h3>{{ etapa.nombre }}</h3>
-      <p>{{ etapa.descripcion }}</p>
-      <p class="datos"><span class="origen" data-origen="{{ etapa.origen }}">{{ etapa.origen }}</span> Fase {{ etapa.fase }}</p>
+      <p>{{ etapa.resumen }}</p>
+      <p class="datos"><span class="origen" data-origen="{{ etapa.origen }}">{{ etapa.origen }}</span> <a href="{% url 'entrenamiento' %}#{{ etapa.numero }}" aria-label="Ver la etapa {{ etapa.nombre }}">Ver la etapa</a></p>
     </li>
     {% endfor %}
   </ol>

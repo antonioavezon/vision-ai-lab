@@ -24,6 +24,7 @@ import anyio
 from fastapi import WebSocket, WebSocketDisconnect
 
 from .analisis.anatomia import HUESOS, PUNTOS
+from .analisis.clasificacion import INICIALES
 from .analisis.geometria import ARTICULACIONES
 from .contratos import (
     ClasificacionDedo,
@@ -56,6 +57,7 @@ def _describir_dedo(
         "angulos": {id: a if a is None else round(a, 1) for id, a in dedo.angulos.items()},
         "huesos_cm": [round(h, 2) for h in dedo.huesos_cm],
         "rectitud": None if dedo.rectitud is None else round(dedo.rectitud, 3),
+        "alejamiento": None if dedo.alejamiento is None else round(dedo.alejamiento, 3),
     }
 
 
@@ -86,20 +88,24 @@ def describir_anatomia() -> dict:
         "puntos": [asdict(p) for p in PUNTOS],
         "huesos": HUESOS,
         "articulaciones": ARTICULACIONES,
+        "umbrales": asdict(INICIALES),
     }
 
 
-def empaquetar(resultado: Resultado) -> bytes:
+def describir_resultado(resultado: Resultado) -> dict:
     """«manos» vale null si no hubo análisis, y [] si se analizó y no había ninguna."""
     fotograma, analisis = resultado.fotograma, resultado.analisis
-    datos = {
+    return {
         "id": fotograma.id,
         "ancho": fotograma.ancho,
         "alto": fotograma.alto,
         "manos": [describir_mano(m) for m in analisis.manos] if analisis else None,
     }
-    cabecera = json.dumps(datos).encode()
-    return len(cabecera).to_bytes(4, "little") + cabecera + fotograma.jpeg
+
+
+def empaquetar(resultado: Resultado) -> bytes:
+    cabecera = json.dumps(describir_resultado(resultado)).encode()
+    return len(cabecera).to_bytes(4, "little") + cabecera + resultado.fotograma.jpeg
 
 
 class OrdenInvalida(Exception):

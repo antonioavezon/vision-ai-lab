@@ -15,8 +15,8 @@
       {% with actual=request.resolver_match.url_name %}
       <a href="{% url 'camara' %}"{% if actual == 'camara' %} aria-current="page"{% endif %}>Cámara</a>
       <a href="{% url 'recorrido' %}"{% if actual == 'recorrido' %} aria-current="page"{% endif %}>Cómo funciona</a>
+      <a href="{% url 'entrenamiento' %}"{% if actual == 'entrenamiento' %} aria-current="page"{% endif %}>Entrenamiento</a>
       {% endwith %}
-      <span class="pendiente">Entrenamiento <small>Fase 10</small></span>
       <span class="pendiente">Consulta <small>Fase 12</small></span>
       <a href="{% url 'acerca' %}"{% if request.resolver_match.url_name == 'acerca' %} aria-current="page"{% endif %}>Acerca de</a>
     </nav>{% endblock %}

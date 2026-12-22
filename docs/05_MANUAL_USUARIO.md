@@ -1,6 +1,6 @@
 # 05 · Manual de usuario
 
-Describe lo que ya funciona (Fase 9). Se ampliará en cada fase.
+Describe lo que ya funciona (Fase 10). Se ampliará en cada fase.
 
 ## 1. Abrir la aplicación
 
@@ -116,12 +116,32 @@ duran al menos 0,4 segundos y se borra al cerrar la página.
 
 «No disponible» significa que esa medida no existe en este momento o en este equipo; nunca se inventa un valor.
 
-## 3. «Cómo funciona» y «Acerca de»
+## 3. Entrenamiento
+
+Recorre las ocho etapas del reconocimiento con tu propia mano, en el orden que quieras. Cada una indica qué entra, qué ocurre, qué sale
+y si interviene la IA o es cálculo. En pausa, puedes recorrerlas todas sobre la misma imagen.
+
+| Etapa | Qué puedes ver |
+|---|---|
+| 1. Captura | La imagen original y su tamaño |
+| 2. Preprocesamiento | Los tres canales de color por separado y qué pasaría si se confundiera su orden |
+| 3. Detección | La región de cada mano |
+| 4. Puntos anatómicos | La mano recortada como la recibe el modelo y sus 21 puntos |
+| 5. Geometría | Los ángulos y su cálculo paso a paso |
+| 6. Clasificación | La medida de cada dedo frente a los límites que deciden su estado |
+| 7. Seguimiento temporal | El resultado con y sin estabilizar, y sus ajustes |
+| 8. Interpretación | La descripción en español y el origen de cada frase |
+
+**«Entrenamiento» significa experimentar y comprender.** El modelo ya viene entrenado y nada de lo que hagas aquí lo modifica.
+
+La cámara y la resolución se eligen en la página «Cámara»; aquí se usa la misma selección.
+
+## 4. «Cómo funciona» y «Acerca de»
 
 La primera muestra las etapas del proyecto y si cada servicio responde. La segunda presenta al autor, cuyos datos están en
 `servicios/web/panel/autor.py`.
 
-## 4. Protección por temperatura
+## 5. Protección por temperatura
 
 Con el límite inicial de 95 °C:
 
@@ -137,14 +157,14 @@ dura hasta reiniciar; para fijarlo, usa `TEMPERATURA_MAXIMA` en `.env`.
 
 **Para verlo en acción:** escribe un límite inferior a la temperatura actual, pulsa «Aplicar» y espera tres segundos.
 
-## 5. Privacidad
+## 6. Privacidad
 
 - Ninguna imagen se guarda. Solo sale del equipo si activas el acceso por red, y únicamente hacia quien entre con la clave.
 - Todos los que entren ven y manejan la misma cámara.
 - La cámara se apaga unos 5 segundos después de cerrar la página o cambiar de sección. Al recargar, continúa.
 - Ninguna otra página web puede conectarse a la cámara.
 
-## 6. Mensajes
+## 7. Mensajes
 
 | Mensaje | Qué hacer |
 |---|---|

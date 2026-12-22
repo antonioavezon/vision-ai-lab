@@ -15,8 +15,9 @@ local del autor; desde `fase-8` se publican con cada etapa.
 | 7 · Ángulos y distancias | Aprobada (etiqueta `fase-7`); validación manual pendiente |
 | Acceso por red y móvil | Terminado; falta probar con un móvil real |
 | 8 · Clasificación y conteo | Aprobada (etiqueta `fase-8`); validación manual pendiente |
-| 9 · Seguimiento y estabilización | Terminada, **pendiente de aprobación y validación manual** |
-| 10 a 14 | No iniciadas |
+| 9 · Seguimiento y estabilización | Aprobada (etiqueta `fase-9`); validación manual pendiente |
+| 10 · Dashboard de entrenamiento | Terminada, **pendiente de aprobación y validación manual** |
+| 11 a 14 | No iniciadas |
 
 ## Fase 0 · 22-12-2026
 
@@ -183,3 +184,15 @@ que cambia de postura. Resultados en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md),
 **Error de medición corregido:** la primera prueba de retraso daba siempre casi cero, porque la mano saltaba de sitio y se tomaba por otra.
 
 **Pendiente:** validación manual M9 a M19 y Docker.
+
+## Fase 10 · 22-12-2026
+
+**Hecho:** sección «Entrenamiento» con las etapas 1 a 8, motor de interpretación en español y código común entre páginas.
+
+**Pruebas (`scripts/probar.sh --camara`):** 224 superadas: 150 de visión, 3 con la cámara real, 59 de web, 2 de voz, 8 de los scripts
+y 2 de integración.
+
+**Segunda comprobación:** recorrido de las ocho etapas en un navegador, en tres tamaños de pantalla y sin desplazamiento horizontal;
+repaso completo de la página «Cámara», que se reorganizó por dentro; y tres etapas con la cámara real.
+
+**Pendiente:** validación manual M9 a M21 y Docker.

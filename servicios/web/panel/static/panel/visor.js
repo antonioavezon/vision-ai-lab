@@ -1,0 +1,191 @@
+// Visor de la cámara: conexión, imagen en vivo, mensajes y botones principales.
+// Lo usan todas las páginas que muestran la cámara, a través de estas plantillas:
+// partes/visor.html y partes/controles.html
+import { Canal } from "./canal.js";
+import { borrar } from "./capas.js";
+import { $, recordarCasilla } from "./comun.js";
+
+const EN_MARCHA = ["activa", "pausada", "iniciando", "reconectando"];
+const CLAVE_SELECCION = "seleccion";
+
+export class Visor {
+  estado = null; // último estado recibido del servicio
+  anatomia = null; // nombres de los puntos, huesos y límites
+  ultimo = null; // datos de la imagen que se está viendo
+  bytes = 0; // tamaño del JPEG de esa imagen
+  lienzo = $("imagen");
+  capas = $("capas");
+  #pincel = this.lienzo.getContext("2d");
+  #mostrados = []; // instantes de las últimas imágenes dibujadas
+
+  /**
+   * «al» contiene funciones opcionales:
+   *   fotograma(): hay una imagen nueva · estado(): cambió el estado
+   *   anatomia(anatomia) · borrar(): ya no hay imagen · espejo(): se activó o desactivó
+   */
+  constructor(al) {
+    this.al = al;
+    this.canal = new Canal(`ws://${location.host}/ws`, {
+      conectar: () => this.avisar(""),
+      aviso: (texto) => this.avisar(texto),
+      fotograma: (mensaje) => this.#dibujar(mensaje),
+      anatomia: (anatomia) => {
+        this.anatomia = anatomia;
+        al.anatomia?.(anatomia);
+      },
+      estado: (nuevo) => {
+        this.estado = nuevo;
+        if (["detenida", "error"].includes(nuevo.camara.estado)) this.#borrar();
+        this.#actualizar();
+      },
+      desconectar: () => {
+        this.estado = null;
+        this.#borrar();
+        this.#actualizar();
+      },
+    });
+    this.#prepararBotones();
+  }
+
+  get enMarcha() {
+    return EN_MARCHA.includes(this.estado?.camara.estado);
+  }
+
+  /** Por orden de aparición: el identificador se conserva mientras se sigue la mano. */
+  get manos() {
+    return [...(this.ultimo?.manos ?? [])].sort((a, b) => a.id - b.id);
+  }
+
+  get espejo() {
+    return $("espejo").checked;
+  }
+
+  get fps() {
+    const ahora = performance.now();
+    const m = (this.#mostrados = this.#mostrados.filter((t) => ahora - t < 2000));
+    return m.length < 2 ? 0 : ((m.length - 1) * 1000) / (m.at(-1) - m[0]);
+  }
+
+  enviar(mensaje) {
+    this.canal.enviar(mensaje);
+  }
+
+  avisar(texto) {
+    $("aviso").textContent = texto;
+    $("aviso").hidden = !texto;
+  }
+
+  /** Sin argumentos usa la última cámara y resolución elegidas en este navegador. */
+  iniciar(seleccion = this.preferida()) {
+    this.recordar(seleccion);
+    this.enviar({ orden: "iniciar", ...seleccion });
+  }
+
+  recordar(seleccion) {
+    localStorage.setItem(CLAVE_SELECCION, JSON.stringify(seleccion));
+  }
+
+  /** Convierte un toque en coordenadas de la imagen, descontando los bordes laterales. */
+  posicion(evento) {
+    const { capas } = this;
+    const caja = capas.getBoundingClientRect();
+    const escala = Math.max(capas.width / caja.width, capas.height / caja.height);
+    return [
+      (evento.clientX - caja.left - caja.width / 2) * escala + capas.width / 2,
+      (evento.clientY - caja.top - caja.height / 2) * escala + capas.height / 2,
+    ];
+  }
+
+  /** Última selección de este navegador, si sigue existiendo; si no, 720p. */
+  preferida() {
+    const { camaras } = this.estado;
+    const existe = (s) =>
+      camaras.some((c) => c.ruta === s?.camara && c.modos.some((m) => m.ancho === s.ancho && m.alto === s.alto));
+    let guardada = null;
+    try {
+      guardada = JSON.parse(localStorage.getItem(CLAVE_SELECCION));
+    } catch {
+      // Un valor dañado equivale a no tener ninguno.
+    }
+    if (existe(guardada)) return guardada;
+    const [{ ruta, modos }] = camaras;
+    const { ancho, alto } = modos.find((m) => m.ancho === 1280 && m.alto === 720) ?? modos[0];
+    return { camara: ruta, ancho, alto };
+  }
+
+  async #dibujar({ datos, jpeg }) {
+    let imagen;
+    try {
+      imagen = await createImageBitmap(new Blob([jpeg], { type: "image/jpeg" }));
+    } catch {
+      return this.enviar({ mostrado: datos.id }); // JPEG dañado: se omite y se pide otro
+    }
+    // Mientras se descomprimía, el usuario pudo detener la cámara.
+    if (this.estado?.camara.estado !== "detenida") {
+      if (this.lienzo.width !== datos.ancho || this.lienzo.height !== datos.alto) {
+        this.lienzo.width = datos.ancho;
+        this.lienzo.height = datos.alto;
+      }
+      this.#pincel.drawImage(imagen, 0, 0);
+      this.ultimo = datos;
+      this.bytes = jpeg.length;
+      this.al.fotograma?.();
+      this.#mostrados.push(performance.now());
+    }
+    imagen.close();
+    this.enviar({ mostrado: datos.id });
+  }
+
+  #borrar() {
+    borrar(this.lienzo);
+    borrar(this.capas);
+    this.ultimo = null;
+    this.#mostrados = [];
+    this.al.borrar?.();
+  }
+
+  #mensaje() {
+    const { estado } = this;
+    if (!estado) return "Sin conexión con el servicio de visión. Reintentando…";
+    if (!estado.camaras.length) return "No se encontró ninguna cámara compatible.";
+    const { estado: camara, mensaje } = estado.camara;
+    if (camara === "activa" && estado.proteccion.nivel === "pausa") {
+      return "En pausa para proteger el equipo: la CPU está demasiado caliente.";
+    }
+    return {
+      detenida: "Cámara apagada",
+      iniciando: "Encendiendo la cámara…",
+      activa: "",
+      pausada: "En pausa",
+      reconectando: `${mensaje} Reintentando…`,
+      error: mensaje,
+    }[camara];
+  }
+
+  #actualizar() {
+    const mensaje = this.#mensaje();
+    $("visor-mensaje").textContent = mensaje;
+    $("visor-mensaje").hidden = !mensaje;
+    const camara = this.estado?.camara.estado;
+    $("iniciar").disabled = !this.estado?.camaras.length || this.enMarcha;
+    $("pausar").disabled = !["activa", "pausada"].includes(camara);
+    $("pausar").textContent = camara === "pausada" ? "Reanudar" : "Pausar";
+    $("detener").disabled = !this.enMarcha;
+    this.al.estado?.();
+  }
+
+  #prepararBotones() {
+    const alPulsar = (id, accion) =>
+      $(id).addEventListener("click", () => {
+        this.avisar("");
+        accion();
+      });
+    alPulsar("iniciar", () => this.iniciar());
+    alPulsar("detener", () => this.enviar({ orden: "detener" }));
+    alPulsar("pausar", () =>
+      this.enviar({ orden: this.estado.camara.estado === "pausada" ? "reanudar" : "pausar" }),
+    );
+    recordarCasilla($("espejo"), "espejo", true, () => this.al.espejo?.());
+  }
+}
+

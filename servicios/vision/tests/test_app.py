@@ -180,3 +180,14 @@ def test_cambiar_la_estabilizacion_en_marcha(cliente):
         esperar(lambda: cliente.app.state.servicio.ajustes == Ajustes(500, 0))
         while recibir(ws, "estado")["estabilizacion"]["ventana_ms"] != 500:
             pass
+
+
+def test_el_ultimo_resultado_se_puede_consultar_sin_la_imagen(cliente):
+    assert cliente.get("/resultado").json()["resultado"] is None
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        ws.send_json(INICIAR)
+        datos, _ = recibir(ws, "fotograma")
+        r = cliente.get("/resultado").json()
+        assert r["camara"] == "activa"
+        assert r["resultado"]["manos"] == []
+        assert r["resultado"]["id"] >= datos["id"]

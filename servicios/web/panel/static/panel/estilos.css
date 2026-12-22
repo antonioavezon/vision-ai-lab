@@ -16,15 +16,16 @@
   --mal: light-dark(#b3261e, #ff9a90);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--fondo); color: var(--texto); font: 1rem/1.55 system-ui, sans-serif; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
 
 .cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding: .8rem 1.5rem; background: var(--panel); border-bottom: 1px solid var(--linea); }
 .marca { font-weight: 700; text-decoration: none; }
-nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
-nav a { text-decoration: none; padding: .25rem 0; }
-nav [aria-current] { border-bottom: 2px solid var(--acento); }
+.cabecera nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.cabecera nav a { text-decoration: none; padding: .25rem 0; }
+.cabecera nav [aria-current] { border-bottom: 2px solid var(--acento); }
 .pendiente { color: var(--suave); padding: .25rem 0; }
 
 main { max-width: 68rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
@@ -122,7 +123,7 @@ input[type="checkbox"] { accent-color: var(--acento); width: 1.1rem; height: 1.1
 .dedos b::first-letter { text-transform: uppercase; }
 .dedos [data-estado="extendido"] { color: var(--bien); border-color: var(--bien); border-left-color: var(--dedo); font-weight: 600; }
 .dedos [data-estado="indeterminado"] { border-style: dashed; border-left-style: solid; }
-.estados :is(th, td) { text-align: left; vertical-align: top; padding-block: .35rem; }
+.datos-mano.estados :is(th, td) { text-align: left; vertical-align: top; padding-block: .35rem; }
 .estados tbody th { font-weight: 500; }
 .estados td { overflow-wrap: anywhere; }
 .estados [data-estado="extendido"] { color: var(--bien); font-weight: 600; }
@@ -157,11 +158,11 @@ summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
 .datos-mano tbody > tr > :first-child { border-left: 5px solid var(--dedo); }
 .datos-mano button { border: 0; padding: .15rem 0; background: none; }
 .datos-mano :is(button, tbody th)::first-letter { text-transform: uppercase; }
-.puntos :is(th, td):nth-child(2), .puntos button { text-align: left; }
+.datos-mano.puntos :is(th, td):nth-child(2), .puntos button { text-align: left; }
 .puntos .elegido { background: color-mix(in srgb, var(--acento) 18%, transparent); }
 .puntos .elegido button { font-weight: 600; }
-.angulos tbody th, .angulos thead tr:first-child th:first-child { text-align: left; font-weight: 500; }
-.angulos thead [colspan] { text-align: center; }
+.datos-mano.angulos tbody th, .datos-mano.angulos thead tr:first-child th:first-child { text-align: left; font-weight: 500; }
+.datos-mano.angulos thead [colspan] { text-align: center; }
 .angulos button { width: 100%; text-align: right; border-radius: 5px; padding: .15rem .4rem; text-decoration: underline dotted; text-underline-offset: .2em; }
 .angulos button[aria-pressed="true"] { background: var(--acento); color: light-dark(#fff, #08201d); text-decoration: none; }
 .calculo { margin: .9rem 0; padding: .8rem 1rem; border: 1px solid var(--linea); border-radius: 7px; }
@@ -185,9 +186,45 @@ summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
   .panel { padding: .9rem .8rem; }
   .angulos button { padding-inline: .1rem; }
 }
+/* Entrenamiento */
+.entrenamiento { grid-template: "visor resultado" auto "controles resultado" 1fr / minmax(0, 3fr) minmax(22rem, 2.4fr); }
+.etapas-nav { list-style: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .3rem; margin: 0 0 1rem; padding: 0; }
+.etapas-nav a { display: grid; place-items: center; min-height: 2.5rem; border: 1px solid var(--linea); border-radius: 7px; text-decoration: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.etapas-nav a:hover { border-color: var(--acento); }
+.etapas-nav [aria-current] { background: var(--acento); border-color: var(--acento); color: light-dark(#fff, #08201d); }
+.zona-controles > .nota { margin-top: .7rem; }
+.etapa h2 { font-size: 1.25rem; margin: 0 0 .6rem; }
+.etapa h2:focus { outline: none; }
+.etapa h2 .origen { font-size: .85rem; font-weight: 500; margin-left: .3rem; vertical-align: middle; }
+.etapa h3 { margin: 1.2rem 0 .4rem; }
+.flujo { margin: 0; }
+.flujo div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .6rem; padding: .3rem 0; }
+.flujo dt { color: var(--suave); }
+.flujo dd { margin: 0; }
+.miniaturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .8rem; margin: 1rem 0; align-items: start; }
+.miniaturas.una { grid-template-columns: minmax(0, 14rem); }
+.miniaturas figure { margin: 0; min-width: 0; }
+.miniaturas canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0b0f0f; border-radius: 5px; object-fit: contain; }
+.miniaturas .cuadrada { aspect-ratio: 1; }
+.miniaturas figcaption { font-size: .85rem; color: var(--suave); margin-top: .25rem; }
+.lista { margin: 0 0 .6rem; padding-left: 1.2rem; }
+.medidor { margin-bottom: .8rem; }
+.medidor p { margin: 0; }
+.medidor b { display: inline-block; }
+.medidor b::first-letter { text-transform: uppercase; }
+.medidor .limites { font-size: .85rem; color: var(--suave); }
+/* Tres zonas: doblado, intermedio y extendido. */
+.pista { position: relative; height: .8rem; margin: .3rem 0; border-radius: 4px; background: linear-gradient(to right, var(--linea) var(--bajo), transparent var(--bajo) var(--alto), color-mix(in srgb, var(--bien) 45%, transparent) var(--alto)); border: 1px solid var(--linea); }
+.pista i { position: absolute; top: -.3rem; bottom: -.3rem; width: .45rem; margin-left: -.22rem; border-radius: 3px; background: var(--dedo); border: 1px solid var(--texto); }
+.etapas-pie { display: flex; justify-content: space-between; margin: 1.2rem 0 .8rem; }
+.etapas-pie a { padding: .45rem .9rem; border: 1px solid var(--linea); border-radius: 7px; text-decoration: none; }
+.etapas-pie a:last-child { margin-left: auto; }
+.etapas-pie a:hover { border-color: var(--acento); }
+
 /* Pantallas estrechas: una sola columna, con la cámara siempre arriba. */
 @media (max-width: 60rem) {
   .paneles { grid-template: "visor" "controles" "resultado" "seguimiento" "examen" / minmax(0, 1fr); gap: .75rem; }
+  .paneles.entrenamiento { grid-template: "visor" "controles" "resultado" / minmax(0, 1fr); }
 }
 /* En vertical, la imagen se queda fija arriba y el resto se desplaza por debajo. */
 @media (max-width: 60rem) and (orientation: portrait) {

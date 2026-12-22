@@ -1,22 +1,27 @@
 // Tabla de ángulos por dedo y explicación, paso a paso, de cómo se calcula uno.
 import { COLOR_DEDO } from "./capas.js";
-import { decimal, nombreDe } from "./puntos.js";
+import { $, NO_DISPONIBLE, numero } from "./comun.js";
+import { nombreDe } from "./puntos.js";
 
-const NO_DISPONIBLE = "No disponible";
-const grados = (g) => (g === null ? NO_DISPONIBLE : `${decimal(g, 0)}°`);
+const grados = (g) => (g === null ? NO_DISPONIBLE : `${numero(g, 0)}°`);
 
 const restar = (a, b) => a.map((v, i) => v - b[i]);
 const escalar = (u, v) => u.reduce((suma, x, i) => suma + x * v[i], 0);
 const largo = (v) => Math.sqrt(escalar(v, v));
-const escribir = (v) => `(${v.map((x) => decimal(x, 1)).join("; ")})`;
+const escribir = (v) => `(${v.map((x) => numero(x, 1)).join("; ")})`;
 
 export class PanelGeometria {
   #anatomia = null;
   #filas = new Map();
 
-  /** «elementos»: { cuerpo, palma, titulo, pasos, lectura } */
-  constructor(elementos, alElegir) {
-    this.e = elementos;
+  constructor(alElegir) {
+    this.e = {
+      cuerpo: $("geometria-cuerpo"),
+      palma: $("geometria-palma"),
+      titulo: $("calculo-titulo"),
+      pasos: $("calculo-pasos"),
+      lectura: $("calculo-lectura"),
+    };
     this.alElegir = alElegir;
   }
 
@@ -50,15 +55,15 @@ export class PanelGeometria {
   }
 
   pintar(mano, puntoElegido) {
-    this.e.palma.textContent = `${decimal(mano.palma_cm, 1)} cm`;
+    this.e.palma.textContent = `${numero(mano.palma_cm, 1)} cm`;
     for (const [dedo, { botones, largoDedo, rectitud }] of this.#filas) {
       const medidas = mano.dedos[dedo];
       for (const [id, boton] of botones) {
         boton.textContent = grados(medidas.angulos[id]);
         boton.setAttribute("aria-pressed", id === puntoElegido);
       }
-      largoDedo.textContent = decimal(medidas.huesos_cm.reduce((a, b) => a + b, 0), 1);
-      rectitud.textContent = medidas.rectitud === null ? NO_DISPONIBLE : decimal(medidas.rectitud, 2);
+      largoDedo.textContent = numero(medidas.huesos_cm.reduce((a, b) => a + b, 0), 1);
+      rectitud.textContent = medidas.rectitud === null ? NO_DISPONIBLE : numero(medidas.rectitud, 2);
     }
     this.#explicar(mano, puntoElegido);
   }
@@ -83,9 +88,9 @@ export class PanelGeometria {
     const pasos = [
       `Vector u, del punto ${punto.id} al ${vecinos[0]}: ${escribir(u)} cm`,
       `Vector v, del punto ${punto.id} al ${vecinos[1]}: ${escribir(v)} cm`,
-      `Longitudes: |u| = ${decimal(largoU, 2)} cm y |v| = ${decimal(largoV, 2)} cm`,
-      `Producto escalar: u · v = ${decimal(producto, 2)}`,
-      `cos θ = u · v / (|u| × |v|) = ${resultado === null ? NO_DISPONIBLE : decimal(producto / (largoU * largoV), 3)}`,
+      `Longitudes: |u| = ${numero(largoU, 2)} cm y |v| = ${numero(largoV, 2)} cm`,
+      `Producto escalar: u · v = ${numero(producto, 2)}`,
+      `cos θ = u · v / (|u| × |v|) = ${resultado === null ? NO_DISPONIBLE : numero(producto / (largoU * largoV), 3)}`,
       `θ = ${grados(resultado)}`,
     ];
     if (this.e.pasos.children.length !== pasos.length) {

@@ -32,6 +32,6 @@ Las pruebas que requieren a una persona ante la cámara se marcan **pendiente de
 
 ## Decisiones pendientes del usuario
 
-- Aprobar el seguimiento y la estabilización (Fase 9).
+- Aprobar el dashboard de entrenamiento (Fase 10).
 - Elegir la licencia del proyecto: ya es público, y sin licencia nadie más puede reutilizarlo legalmente.
 - Iniciar Docker para completar la validación de los contenedores.

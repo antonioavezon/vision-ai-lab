@@ -7,19 +7,10 @@
 <h1 class="oculto">Cámara</h1>
 <div class="paneles">
 
-  <div class="visor">
-    <canvas id="imagen" width="1280" height="720" role="img" aria-label="Imagen en vivo de la cámara"></canvas>
-    <canvas id="capas" width="1280" height="720" aria-hidden="true"></canvas>
-    <p id="visor-mensaje" class="visor-mensaje" role="status">Conectando…</p>
-  </div>
+  {% include "panel/partes/visor.html" %}
 
   <section class="panel zona-controles" aria-label="Controles">
-    <div class="controles">
-      <button id="iniciar" class="principal" disabled>Iniciar</button>
-      <button id="pausar" disabled>Pausar</button>
-      <button id="detener" disabled>Detener</button>
-      <label class="casilla"><input type="checkbox" id="espejo"> Imagen espejo</label>
-    </div>
+    {% include "panel/partes/controles.html" %}
 
     <details id="opciones" class="opciones" open>
     <summary>Opciones de imagen</summary>
@@ -48,23 +39,11 @@
 
   <section class="panel zona-seguimiento" aria-labelledby="t-seguimiento">
     <h2 id="t-seguimiento">Cambios en el tiempo</h2>
-    <p class="leyenda"><span class="muestra sin"></span> Sin estabilizar <span class="muestra con"></span> Estabilizado</p>
-    <canvas id="linea" class="linea" role="img" aria-label="Estado de cada dedo durante los últimos diez segundos. Los cambios se detallan en el historial."></canvas>
-    <p id="linea-leyenda" class="nota"></p>
-    <p>Cambios en los últimos 10 segundos: <b id="cambios-sin">0</b> sin estabilizar y <b id="cambios-con">0</b> estabilizados.</p>
+    {% include "panel/partes/linea.html" %}
 
     <details>
       <summary>Ajustar la estabilización</summary>
-      <div class="deslizador">
-        <label for="ventana">Ventana de votación: <output id="ventana-valor" for="ventana"></output></label>
-        <input type="range" id="ventana" min="0" max="1000" step="50">
-        <p class="nota">Se muestra el estado más repetido durante ese tiempo. Más larga parpadea menos, pero reacciona más tarde: cerca de la mitad de la ventana.</p>
-      </div>
-      <div class="deslizador">
-        <label for="memoria">Memoria del lado: <output id="memoria-valor" for="memoria"></output></label>
-        <input type="range" id="memoria" min="0" max="5000" step="250">
-        <p class="nota">Cuánto debe insistir el modelo para que una mano en seguimiento pase de izquierda a derecha, o al revés.</p>
-      </div>
+      {% include "panel/partes/ajustes_tiempo.html" %}
     </details>
 
     <details>
@@ -76,8 +55,8 @@
 
   <section class="panel zona-examen">
     <h2>Examinar la mano</h2>
-    <p id="puntos-vacio" class="nota">Muestra una mano a la cámara para ver sus medidas.</p>
-    <div id="puntos-contenido" hidden>
+    <p data-sin-mano class="nota">Muestra una mano a la cámara para ver sus medidas.</p>
+    <div id="puntos-contenido" data-con-mano hidden>
       <p class="nota">Pulsa «Pausar» para congelar la imagen y examinarla. Elige un punto en las tablas o sobre la imagen para resaltarlo.</p>
       <div class="ajustes">
         <label>Mano <select id="puntos-mano"></select></label>
@@ -85,46 +64,17 @@
 
       <details open>
         <summary>Por qué se clasificó así</summary>
-        <table class="datos-mano estados">
-          <thead><tr><th>Dedo</th><th>Estado</th><th>Motivo</th></tr></thead>
-          <tbody id="estados-cuerpo"></tbody>
-        </table>
-        <p class="nota"><b>Alejamiento</b>: distancia de la punta a la muñeca, dividida por la de la articulación media. En el pulgar, que se dobla cruzando la palma, se mide hasta el nudillo del meñique. No se usa la altura en la pantalla: un dedo puede estar extendido y apuntar hacia abajo.</p>
+        {% include "panel/partes/estados.html" %}
       </details>
 
       <details>
         <summary>Ángulos y distancias</summary>
-        <table class="datos-mano angulos">
-          <thead>
-            <tr><th rowspan="2">Dedo</th><th colspan="3">Ángulo en cada articulación</th><th rowspan="2">Largo (cm)</th><th rowspan="2">Rectitud</th></tr>
-            <tr><th>1.ª</th><th>2.ª</th><th>3.ª</th></tr>
-          </thead>
-          <tbody id="geometria-cuerpo"></tbody>
-        </table>
-        <p class="nota">Las articulaciones van de la palma a la punta. <b>Rectitud</b>: distancia directa entre los extremos del dedo dividida por la que se recorre siguiendo sus huesos; 1 es un dedo recto. Palma, de la muñeca al nudillo del dedo medio: <b id="geometria-palma"></b>.</p>
-        <div class="calculo">
-          <h3 id="calculo-titulo"></h3>
-          <ol id="calculo-pasos"></ol>
-          <p id="calculo-lectura" class="nota"></p>
-        </div>
-        <p class="nota">Las medidas en centímetros son una estimación del modelo a partir de una sola cámara, no una medición exacta.</p>
+        {% include "panel/partes/geometria.html" %}
       </details>
 
       <details>
         <summary>Coordenadas de los 21 puntos</summary>
-        <div class="ajustes">
-          <label>Coordenadas
-            <select id="puntos-unidad">
-              <option value="px">En la imagen, en píxeles</option>
-              <option value="cm">En el espacio, en centímetros</option>
-            </select>
-          </label>
-        </div>
-        <table class="datos-mano puntos">
-          <thead><tr><th>N.º</th><th>Punto</th><th>x</th><th>y</th><th>z</th></tr></thead>
-          <tbody id="puntos-cuerpo"></tbody>
-        </table>
-        <p id="puntos-ayuda" class="nota"></p>
+        {% include "panel/partes/puntos.html" %}
       </details>
     </div>
   </section>

@@ -1,6 +1,6 @@
 # 04 · Arquitectura
 
-Actualizado en la Fase 9.
+Actualizado en la Fase 10.
 
 ## 1. Componentes
 
@@ -64,7 +64,7 @@ mismo resultado. Por eso podrá probarse sin cámara ni modelo.
 | 11 | Gestión de consultas | web | 12 |
 | 12 | Síntesis de voz | voz | 13 |
 | 13 | Monitorización de recursos | vision | 4 |
-| 14 | Registro de eventos | web | 10 |
+| 14 | Registro de eventos | web | 12 |
 | 15 | Configuración y calibración | web | 11 |
 | 16 | Evaluación de resultados | web | 11 |
 
@@ -90,6 +90,18 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `canal.py` | Conversar con un navegador; describe el protocolo |
 | `servicio.py` | Unir las piezas y apagar la cámara si nadie mira |
 | `app.py` | Rutas, seguridad y elección de tecnologías concretas |
+
+### Cómo funciona `web` por dentro
+
+| Archivo | Responsabilidad |
+|---|---|
+| `panel/interprete.py` | Redactar en español a partir de los datos, con reglas y sin IA. Servirá también a las consultas y a la voz |
+| `panel/etapas.py` | Textos de las ocho etapas |
+| `panel/acceso.py`, `panel/puente.py` | Clave de acceso y retransmisión del WebSocket |
+| `panel/servicios.py` | Hablar con `vision` y `voz` |
+| `static/panel/visor.js` | Imagen en vivo, conexión y botones, comunes a todas las páginas |
+| `static/panel/camara.js`, `entrenamiento.js` | Lo propio de cada página |
+| `templates/panel/partes/` | Bloques que comparten las páginas |
 
 **Nunca se acumula retraso.** Un hilo lee la cámara y otro analiza. Entre ambos hay un buzón donde solo cabe el último fotograma: si
 el análisis va lento, se salta imágenes. El navegador confirma cada imagen dibujada y solo entonces
@@ -139,6 +151,8 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 | `GET /health` | los tres | `{"status": "healthy"}`: el proceso responde |
 | `GET /estado` | vision | Cámara, FPS, recursos, protección y modelo |
 | `WS /ws` | vision, a través de `web` | Video, estado y órdenes; protocolo en `canal.py` |
+| `GET /resultado` | vision | Último resultado, sin la imagen |
+| `GET /api/interpretacion` | web | Descripción en español, con el origen de cada frase |
 | `GET /api/estado` | web | Qué servicios responden y cuánto tardan |
 | `POST /synthesize` | voz | Audio WAV (servidor incluido en Piper) |
 

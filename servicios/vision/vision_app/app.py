@@ -12,7 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .analisis.analizador import Analizador
 from .analisis.mediapipe_manos import ManosMediaPipe
 from .analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
-from .canal import Canal
+from .canal import Canal, describir_resultado
 from .captura.camaras import listar_camaras
 from .captura.webcam import Webcam
 from .monitor.proteccion import Proteccion
@@ -72,6 +72,17 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
     async def estado():
         """Describe la situación del servicio en este momento."""
         return app.state.servicio.describir()
+
+    @app.get("/resultado")
+    async def resultado():
+        """Último resultado, sin la imagen. Lo usa «web» para redactar y responder."""
+        motor = app.state.servicio.motor
+        ultimo = motor.ultimo
+        return {
+            "camara": motor.estado,
+            "modelo": motor.modelo,
+            "resultado": describir_resultado(ultimo) if ultimo else None,
+        }
 
     @app.websocket("/ws")
     async def canal(ws: WebSocket):

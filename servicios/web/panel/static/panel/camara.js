@@ -1,84 +1,57 @@
-// Pantalla de la cámara: muestra los fotogramas, los controles y las mediciones.
-import { Canal } from "./canal.js";
-import { borrar, COLOR_DEDO, dibujarCapas } from "./capas.js";
+// Pantalla principal: cámara, resultado, mediciones y examen de la mano.
+import { actualizarAjustes, prepararAjustes } from "./ajustes.js";
+import { COLOR_DEDO, dibujarCapas } from "./capas.js";
+import { $, medida, mostrarLista, NO_DISPONIBLE, numero, porcentaje, recordarCasilla } from "./comun.js";
 import { PanelEstados } from "./estados.js";
 import { agrupar, contar, orientaciones } from "./frases.js";
+import { PanelGeometria } from "./geometria.js";
 import { Historial } from "./historial.js";
 import { LineaDeTiempo } from "./linea.js";
-import { PanelGeometria } from "./geometria.js";
 import { TablaPuntos } from "./puntos.js";
+import { Visor } from "./visor.js";
 
-const $ = (id) => document.getElementById(id);
-const lienzo = $("imagen");
-const pincel = lienzo.getContext("2d");
-const NO_DISPONIBLE = "No disponible";
-
-let estado = null; // último estado recibido del servicio
-let camarasMostradas = "";
-let anatomia = null; // nombres de los puntos y huesos que los unen
-let ultimo = null; // datos del fotograma que se está viendo
-let bytesPorImagen = 0;
-let mostrados = []; // instantes de los fotogramas dibujados
-
-const numero = (n, decimales = 0) =>
-  n.toLocaleString("es", { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
-const medida = (n, unidad, decimales) =>
-  n === null || n === undefined ? NO_DISPONIBLE : `${numero(n, decimales)} ${unidad}`;
 const memoria = (usada, total) =>
   usada === null ? NO_DISPONIBLE : `${numero(usada / 1024, 1)} de ${numero(total / 1024, 1)} GiB`;
 
-// --- Imagen ------------------------------------------------------------------
+let camarasMostradas = "";
 
-async function dibujar({ datos, jpeg }) {
-  let imagen;
-  try {
-    imagen = await createImageBitmap(new Blob([jpeg], { type: "image/jpeg" }));
-  } catch {
-    return canal.enviar({ mostrado: datos.id }); // JPEG dañado: se omite y se pide otro
-  }
-  // Mientras se descomprimía, el usuario pudo detener la cámara.
-  if (estado?.camara.estado !== "detenida") {
-    if (lienzo.width !== datos.ancho || lienzo.height !== datos.alto) {
-      lienzo.width = datos.ancho;
-      lienzo.height = datos.alto;
-    }
-    pincel.drawImage(imagen, 0, 0);
-    bytesPorImagen = jpeg.length;
-    ultimo = datos;
-    linea.anotar(datos.manos ?? []);
-    historial.observar(manosOrdenadas());
-    tabla.actualizar(datos, manosOrdenadas());
-    actualizarCapas();
+// --- Paneles -----------------------------------------------------------------
+
+const linea = new LineaDeTiempo($("linea"), $("linea-leyenda"));
+const historial = new Historial($("historial"));
+const geometria = new PanelGeometria((id) => tabla.elegir(id));
+const tabla = new TablaPuntos([new PanelEstados($("estados-cuerpo")), geometria, linea], () => dibujarSobreImagen());
+
+const visor = new Visor({
+  anatomia(anatomia) {
+    tabla.definirAnatomia(anatomia);
+    geometria.definirAnatomia(anatomia);
+  },
+  fotograma() {
+    linea.anotar(visor.manos);
+    historial.observar(visor.manos);
+    tabla.actualizar(visor.ultimo, visor.manos);
+    dibujarSobreImagen();
     mostrarResultado();
-    mostrados.push(performance.now());
-  }
-  imagen.close();
-  canal.enviar({ mostrado: datos.id });
-}
-
-function fpsMostrados() {
-  const ahora = performance.now();
-  mostrados = mostrados.filter((t) => ahora - t < 2000);
-  if (mostrados.length < 2) return 0;
-  return ((mostrados.length - 1) * 1000) / (mostrados.at(-1) - mostrados[0]);
-}
-
-function borrarImagen() {
-  borrar(lienzo);
-  borrar($("capas"));
-  ultimo = null;
-  tabla.actualizar(null, [], true);
-  linea.borrar();
-  historial.reiniciar();
-  mostrados = [];
-}
+  },
+  estado() {
+    if (visor.ultimo) tabla.actualizar(visor.ultimo, visor.manos, true); // coincide con la imagen en pausa
+    if (visor.estado) mostrarCamaras();
+    mostrarResultado();
+    mostrarMediciones();
+  },
+  borrar() {
+    tabla.actualizar(null, [], true);
+    linea.borrar();
+    historial.reiniciar();
+  },
+  espejo: aplicarEspejo,
+});
 
 // --- Selectores --------------------------------------------------------------
 
-const camaraElegida = () => estado?.camaras.find((c) => c.ruta === $("camara").value);
-
 function mostrarModos(preferido) {
-  const modos = camaraElegida()?.modos ?? [];
+  const modos = visor.estado.camaras.find((c) => c.ruta === $("camara").value)?.modos ?? [];
   $("resolucion").replaceChildren(
     ...modos.map((m) => new Option(`${m.ancho} × ${m.alto} · ${m.fps} FPS`, `${m.ancho}x${m.alto}`)),
   );
@@ -88,56 +61,40 @@ function mostrarModos(preferido) {
 }
 
 function mostrarCamaras() {
-  const texto = JSON.stringify(estado.camaras);
+  const { camaras, camara } = visor.estado;
+  const texto = JSON.stringify([camaras, camara.seleccion]);
   if (texto === camarasMostradas) return; // no se toca el menú si el usuario lo tiene abierto
   camarasMostradas = texto;
-  const anterior = $("camara").value;
-  $("camara").replaceChildren(...estado.camaras.map((c) => new Option(`${c.nombre} (${c.ruta})`, c.ruta)));
-  const enUso = estado.camara.seleccion;
-  const ruta = enUso?.camara ?? anterior;
-  if (estado.camaras.some((c) => c.ruta === ruta)) $("camara").value = ruta;
-  mostrarModos(enUso ? `${enUso.ancho}x${enUso.alto}` : $("resolucion").value);
+  $("camara").replaceChildren(...camaras.map((c) => new Option(`${c.nombre} (${c.ruta})`, c.ruta)));
+  if (!camaras.length) return $("resolucion").replaceChildren();
+  const elegida = camara.seleccion ?? visor.preferida();
+  $("camara").value = elegida.camara;
+  mostrarModos(`${elegida.ancho}x${elegida.alto}`);
 }
 
-function iniciar() {
-  const [ancho, alto] = $("resolucion").value.split("x").map(Number);
-  canal.enviar({ orden: "iniciar", camara: $("camara").value, ancho, alto });
-}
-
-// Si la cámara está en marcha, el cambio se aplica de inmediato.
 function alCambiarSeleccion() {
-  if (["activa", "pausada", "iniciando", "reconectando"].includes(estado?.camara.estado)) iniciar();
+  const [ancho, alto] = $("resolucion").value.split("x").map(Number);
+  const seleccion = { camara: $("camara").value, ancho, alto };
+  // Con la cámara en marcha se aplica de inmediato; si no, al pulsar «Iniciar».
+  if (visor.enMarcha) visor.iniciar(seleccion);
+  else visor.recordar(seleccion);
 }
 
-// --- Textos ------------------------------------------------------------------
+$("camara").addEventListener("change", () => {
+  mostrarModos($("resolucion").value);
+  alCambiarSeleccion();
+});
+$("resolucion").addEventListener("change", alCambiarSeleccion);
+$("buscar").addEventListener("click", () => visor.enviar({ orden: "buscar_camaras" }));
 
-function mensajeDelVisor() {
-  if (!estado) return "Sin conexión con el servicio de visión. Reintentando…";
-  if (!estado.camaras.length) return "No se encontró ninguna cámara compatible.";
-  const { estado: camara, mensaje } = estado.camara;
-  if (camara === "activa" && estado.proteccion.nivel === "pausa") {
-    return "En pausa para proteger el equipo: la CPU está demasiado caliente.";
-  }
-  return {
-    detenida: "Cámara apagada",
-    iniciando: "Encendiendo la cámara…",
-    activa: "",
-    pausada: "En pausa",
-    reconectando: `${mensaje} Reintentando…`,
-    error: mensaje,
-  }[camara];
-}
-
-/** Por orden de aparición: el identificador se conserva mientras se sigue la mano. */
-const manosOrdenadas = () =>
-  [...(ultimo?.manos ?? [])].sort((a, b) => a.id - b.id);
-const porcentaje = (n) => `${numero(n * 100)} %`;
+// --- Resultado ---------------------------------------------------------------
 
 /** Frase con el resultado. Distingue «no hay manos» de «no se ha analizado». */
 function resultado() {
+  const { ultimo } = visor;
   if (!ultimo) return "Sin resultado: la cámara no está entregando imágenes.";
   if (!ultimo.manos) {
-    return estado?.modelo === "error"
+    return visor.estado?.modelo === "error"
       ? "El modelo no está disponible, así que la imagen no se analiza."
       : "Cargando el modelo…";
   }
@@ -189,11 +146,11 @@ function crearFicha(mano) {
 
 /** Explica cada etapa con los datos reales de la última imagen. */
 function pasos() {
-  if (!ultimo) return [];
-  const { ancho, alto, manos } = ultimo;
+  if (!visor.ultimo) return [];
+  const { ancho, alto, manos } = visor.ultimo;
   const sinComprimir = ancho * alto * 3;
   const lista = [
-    ["Cámara", `Entrega un JPEG de ${numero(bytesPorImagen / 1024)} KiB, ${numero(sinComprimir / bytesPorImagen)} veces menor que la imagen sin comprimir.`],
+    ["Cámara", `Entrega un JPEG de ${numero(visor.bytes / 1024)} KiB, ${numero(sinComprimir / visor.bytes)} veces menor que la imagen sin comprimir.`],
   ];
   if (!manos) return lista;
   lista.push(
@@ -215,22 +172,11 @@ function pasos() {
 
 function mostrarResultado() {
   $("resultado").textContent = resultado();
-  $("manos").replaceChildren(...manosOrdenadas().map(crearFicha));
-  const lista = pasos();
-  // Se actualiza solo el texto que cambia, para poder leerlo y seleccionarlo.
-  while ($("pasos").children.length > lista.length) $("pasos").lastChild.remove();
-  lista.forEach(([origen, texto], i) => {
-    let li = $("pasos").children[i];
-    if (!li) {
-      li = document.createElement("li");
-      li.append(document.createElement("span"), document.createTextNode(""));
-      li.firstChild.className = "origen";
-      $("pasos").append(li);
-    }
-    li.firstChild.textContent = li.firstChild.dataset.origen = origen;
-    if (li.lastChild.data !== texto) li.lastChild.data = texto;
-  });
+  $("manos").replaceChildren(...visor.manos.map(crearFicha));
+  mostrarLista($("pasos"), pasos());
 }
+
+// --- Mediciones --------------------------------------------------------------
 
 const NIVELES = {
   normal: "Temperatura normal.",
@@ -239,204 +185,76 @@ const NIVELES = {
   pausa: "Procesamiento en pausa hasta que la CPU se enfríe.",
 };
 
-// --- Actualización ------------------------------------------------------------
-
-function mostrar() {
-  const mensaje = mensajeDelVisor();
-  $("visor-mensaje").textContent = mensaje;
-  $("visor-mensaje").hidden = !mensaje;
-
-  const camara = estado?.camara.estado;
-  const enMarcha = ["activa", "pausada", "iniciando", "reconectando"].includes(camara);
-  const hayCamaras = Boolean(estado?.camaras.length);
-  $("iniciar").disabled = !hayCamaras || enMarcha;
-  $("pausar").disabled = !["activa", "pausada"].includes(camara);
-  $("pausar").textContent = camara === "pausada" ? "Reanudar" : "Pausar";
-  $("detener").disabled = !enMarcha;
-  $("camara").disabled = $("resolucion").disabled = !hayCamaras;
+function mostrarMediciones() {
+  const { estado, enMarcha } = visor;
+  $("camara").disabled = $("resolucion").disabled = !estado?.camaras.length;
   $("buscar").disabled = !estado;
-  if (!estado) return mostrarResultado();
+  if (!estado) return;
 
   const { ritmo, recursos: r, proteccion } = estado;
   const s = enMarcha ? estado.camara.seleccion : null;
-  const activa = camara === "activa";
-  mostrarResultado();
-  $("m-formato").textContent = s ? `${s.ancho} × ${s.alto}, JPEG` : NO_DISPONIBLE;
-  $("m-capturados").textContent = enMarcha ? medida(ritmo.capturados_fps, "FPS", 1) : NO_DISPONIBLE;
-  $("m-procesados").textContent = enMarcha ? medida(ritmo.procesados_fps, "FPS", 1) : NO_DISPONIBLE;
-  $("m-mostrados").textContent = enMarcha ? medida(fpsMostrados(), "FPS", 1) : NO_DISPONIBLE;
-  $("m-preproceso").textContent = activa ? medida(ritmo.preproceso_ms, "ms", 1) : NO_DISPONIBLE;
-  $("m-inferencia").textContent = activa ? medida(ritmo.inferencia_ms, "ms", 1) : NO_DISPONIBLE;
-  $("m-calculo").textContent = activa ? medida(ritmo.calculo_ms, "ms", 1) : NO_DISPONIBLE;
-  $("m-retardo").textContent = activa ? medida(ritmo.retardo_ms, "ms", 0) : NO_DISPONIBLE;
+  const activa = estado.camara.estado === "activa";
+  const si = (condicion, ...valor) => (condicion ? medida(...valor) : NO_DISPONIBLE);
+  const textos = {
+    formato: s ? `${s.ancho} × ${s.alto}, JPEG` : NO_DISPONIBLE,
+    capturados: si(enMarcha, ritmo.capturados_fps, "FPS", 1),
+    procesados: si(enMarcha, ritmo.procesados_fps, "FPS", 1),
+    mostrados: si(enMarcha, visor.fps, "FPS", 1),
+    preproceso: si(activa, ritmo.preproceso_ms, "ms", 1),
+    inferencia: si(activa, ritmo.inferencia_ms, "ms", 1),
+    calculo: si(activa, ritmo.calculo_ms, "ms", 1),
+    retardo: si(activa, ritmo.retardo_ms, "ms", 0),
+    cpu: medida(r.cpu_pct, "%"),
+    "cpu-c": medida(r.cpu_c, "°C"),
+    ram: memoria(r.ram_usada_mib, r.ram_total_mib),
+    gpu: medida(r.gpu_pct, "%"),
+    "gpu-c": medida(r.gpu_c, "°C"),
+    vram: memoria(r.vram_usada_mib, r.vram_total_mib),
+  };
+  for (const [id, texto] of Object.entries(textos)) $(`m-${id}`).textContent = texto;
 
-  $("m-cpu").textContent = medida(r.cpu_pct, "%");
-  $("m-cpu-c").textContent = medida(r.cpu_c, "°C");
-  $("m-ram").textContent = memoria(r.ram_usada_mib, r.ram_total_mib);
-  $("m-gpu").textContent = medida(r.gpu_pct, "%");
-  $("m-gpu-c").textContent = medida(r.gpu_c, "°C");
-  $("m-vram").textContent = memoria(r.vram_usada_mib, r.vram_total_mib);
-
+  actualizarAjustes(estado);
   if (document.activeElement !== $("limite")) $("limite").value = proteccion.limite_c;
-  const e = estado.estabilizacion;
-  $("cambios-sin").textContent = numero(e.cambios_sin);
-  $("cambios-con").textContent = numero(e.cambios_con);
-  for (const [id, valor] of [["ventana", e.ventana_ms], ["memoria", e.memoria_lado_ms]]) {
-    if (document.activeElement !== $(id)) $(id).value = valor;
-    mostrarAjuste(id);
-  }
   $("proteccion-nivel").textContent =
     r.cpu_c === null ? "Sin sensor de temperatura: la protección no puede actuar." : NIVELES[proteccion.nivel];
   $("proteccion-nivel").dataset.nivel = proteccion.nivel;
 }
 
-function mostrarAjuste(id) {
-  const ms = $(id).valueAsNumber;
-  $(`${id}-valor`).textContent = ms ? `${numero(ms)} ms` : "desactivada";
-}
-
-function avisar(texto) {
-  $("aviso").textContent = texto;
-  $("aviso").hidden = !texto;
-}
-
-const canal = new Canal(`ws://${location.host}/ws`, {
-  conectar: () => avisar(""),
-  fotograma: dibujar,
-  aviso: avisar,
-  anatomia(recibida) {
-    anatomia = recibida;
-    tabla.definirAnatomia(recibida);
-    geometria.definirAnatomia(recibida);
-  },
-  estado(nuevo) {
-    estado = nuevo;
-    if (["detenida", "error"].includes(nuevo.camara.estado)) borrarImagen();
-    if (ultimo) tabla.actualizar(ultimo, manosOrdenadas(), true); // la tabla coincide con la imagen en pausa
-    mostrarCamaras();
-    mostrar();
-  },
-  desconectar() {
-    estado = null;
-    borrarImagen();
-    mostrar();
-  },
+prepararAjustes(visor);
+$("proteccion").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  visor.avisar("");
+  visor.enviar({ orden: "limite", grados: $("limite").valueAsNumber });
+  $("limite").blur();
 });
 
-// --- Capas -------------------------------------------------------------------
-
-const geometria = new PanelGeometria(
-  {
-    cuerpo: $("geometria-cuerpo"),
-    palma: $("geometria-palma"),
-    titulo: $("calculo-titulo"),
-    pasos: $("calculo-pasos"),
-    lectura: $("calculo-lectura"),
-  },
-  (id) => tabla.elegir(id),
-);
-
-const linea = new LineaDeTiempo($("linea"), $("linea-leyenda"));
-const historial = new Historial($("historial"));
-const estados = new PanelEstados($("estados-cuerpo"));
-
-const tabla = new TablaPuntos(
-  {
-    cuerpo: $("puntos-cuerpo"),
-    mano: $("puntos-mano"),
-    unidad: $("puntos-unidad"),
-    ayuda: $("puntos-ayuda"),
-    vacio: $("puntos-vacio"),
-    contenido: $("puntos-contenido"),
-  },
-  [estados, geometria, linea],
-  () => actualizarCapas(),
-);
-
-$("capas").addEventListener("click", (evento) => {
-  const lienzoCapas = $("capas");
-  const caja = lienzoCapas.getBoundingClientRect();
-  // La imagen puede no llenar el lienzo: se descuentan los bordes laterales.
-  const escala = Math.max(lienzoCapas.width / caja.width, lienzoCapas.height / caja.height);
-  const x = (evento.clientX - caja.left - caja.width / 2) * escala + lienzoCapas.width / 2;
-  const y = (evento.clientY - caja.top - caja.height / 2) * escala + lienzoCapas.height / 2;
-  tabla.elegirCerca(x, y, lienzoCapas, espejo.checked);
-});
+// --- Capas sobre la imagen ---------------------------------------------------
 
 const CAPAS_INICIALES = ["recuadro", "lado", "huesos", "puntos"];
 const casillas = [...document.querySelectorAll("[data-capa]")];
 
-function actualizarCapas() {
-  if (!ultimo || !anatomia) return;
+function dibujarSobreImagen() {
+  if (!visor.ultimo || !visor.anatomia) return;
   const capas = Object.fromEntries(casillas.map((c) => [c.dataset.capa, c.checked]));
-  dibujarCapas($("capas"), ultimo, anatomia, {
-    capas,
-    espejo: espejo.checked,
-    elegido: tabla.elegido,
-  });
+  dibujarCapas(visor.capas, visor.ultimo, visor.anatomia, { capas, espejo: visor.espejo, elegido: tabla.elegido });
 }
 
 for (const casilla of casillas) {
-  const clave = `capa-${casilla.dataset.capa}`;
-  const guardada = localStorage.getItem(clave);
-  casilla.checked = guardada ? guardada === "si" : CAPAS_INICIALES.includes(casilla.dataset.capa);
-  casilla.addEventListener("change", () => {
-    localStorage.setItem(clave, casilla.checked ? "si" : "no");
-    actualizarCapas(); // también con la imagen en pausa
-  });
+  const { capa } = casilla.dataset;
+  recordarCasilla(casilla, `capa-${capa}`, CAPAS_INICIALES.includes(capa), dibujarSobreImagen);
 }
 
-// En pantallas estrechas las opciones empiezan plegadas, para ver antes el resultado.
-$("opciones").open = matchMedia("(min-width: 60rem)").matches;
-
-// --- Controles ---------------------------------------------------------------
-
-function ordenar(boton, crear) {
-  $(boton).addEventListener("click", () => {
-    avisar("");
-    crear();
-  });
-}
-ordenar("iniciar", iniciar);
-ordenar("detener", () => canal.enviar({ orden: "detener" }));
-ordenar("pausar", () =>
-  canal.enviar({ orden: estado.camara.estado === "pausada" ? "reanudar" : "pausar" }),
-);
-ordenar("buscar", () => canal.enviar({ orden: "buscar_camaras" }));
-
-$("camara").addEventListener("change", () => {
-  mostrarModos($("resolucion").value);
-  alCambiarSeleccion();
+$("capas").addEventListener("click", (evento) => {
+  tabla.elegirCerca(...visor.posicion(evento), visor.capas, visor.espejo);
 });
-$("resolucion").addEventListener("change", alCambiarSeleccion);
-
-$("proteccion").addEventListener("submit", (evento) => {
-  evento.preventDefault();
-  avisar("");
-  canal.enviar({ orden: "limite", grados: $("limite").valueAsNumber });
-  $("limite").blur();
-});
-
-for (const id of ["ventana", "memoria"]) {
-  $(id).addEventListener("input", () => mostrarAjuste(id));
-  $(id).addEventListener("change", () => {
-    canal.enviar({
-      orden: "estabilizacion",
-      ventana_ms: $("ventana").valueAsNumber,
-      memoria_lado_ms: $("memoria").valueAsNumber,
-    });
-    $(id).blur();
-  });
-}
 
 // El espejo solo cambia cómo se ve. El servicio siempre trabaja con la imagen original,
 // porque espejarla haría que el modelo confundiera la mano izquierda con la derecha.
-const espejo = $("espejo");
-espejo.checked = localStorage.getItem("espejo") !== "no";
-const aplicarEspejo = () => {
-  lienzo.classList.toggle("espejado", espejo.checked);
-  localStorage.setItem("espejo", espejo.checked ? "si" : "no");
-  actualizarCapas();
-};
-espejo.addEventListener("change", aplicarEspejo);
+function aplicarEspejo() {
+  visor.lienzo.classList.toggle("espejado", visor.espejo);
+  dibujarSobreImagen();
+}
 aplicarEspejo();
+
+// En pantallas estrechas las opciones empiezan plegadas, para ver antes el resultado.
+$("opciones").open = matchMedia("(min-width: 60rem)").matches;

@@ -1,4 +1,5 @@
-// Controles de voz de cada página (partes/voz.html).
+// Controles de voz de cada página (partes/voz.html). En «Consulta» no hay modos: con la
+// voz encendida se leen todas las respuestas.
 import { $, numero } from "./comun.js";
 import { Voz } from "./voz.js";
 
@@ -10,6 +11,7 @@ export class PanelVoz {
       aviso: (texto) => ($("voz-aviso").textContent = texto),
     });
     const recordar = (id, clave) => {
+      if (!$(id)) return;
       const guardado = localStorage.getItem(clave);
       if (guardado) $(id).value = guardado;
       if (!$(id).value) $(id).value = "manual"; // valor de una versión anterior
@@ -25,12 +27,12 @@ export class PanelVoz {
       this.#mostrar();
       alCambiar();
     });
-    $("voz-modo").addEventListener("change", () => {
+    $("voz-modo")?.addEventListener("change", () => {
       this.voz.despertar(); // elegirlo es un gesto: el navegador ya permite el audio
       this.#mostrar();
       alCambiar();
     });
-    $("voz-espera").addEventListener("input", () => this.#mostrar());
+    $("voz-espera")?.addEventListener("input", () => this.#mostrar());
     $("voz-callar").addEventListener("click", () => this.voz.callar());
     $("voz-escuchar").addEventListener("click", async () => {
       this.voz.despertar();
@@ -42,7 +44,7 @@ export class PanelVoz {
 
   /** no, manual o auto */
   get modo() {
-    return this.voz.encendida ? $("voz-modo").value : "no";
+    return this.voz.encendida ? ($("voz-modo")?.value ?? "auto") : "no";
   }
 
   get espera() {
@@ -53,13 +55,19 @@ export class PanelVoz {
     return this.voz.decir(texto, { vigente });
   }
 
+  despertar() {
+    if (this.voz.encendida) this.voz.despertar();
+  }
+
   callar() {
     this.voz.callar();
   }
 
   #mostrar() {
     const { modo } = this;
-    $("voz-modo-bloque").hidden = $("voz-escuchar").hidden = modo === "no";
+    $("voz-escuchar").hidden = modo === "no";
+    if (!$("voz-modo")) return;
+    $("voz-modo-bloque").hidden = modo === "no";
     $("voz-espera-bloque").hidden = modo !== "auto";
     $("voz-espera-valor").textContent = `${numero(this.espera / 1000, 1)} s`;
   }

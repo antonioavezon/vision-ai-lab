@@ -292,7 +292,7 @@ textarea { font: inherit; width: 100%; resize: vertical; color: var(--texto); ba
 @media (prefers-reduced-motion: reduce) { .interruptor input::after { transition: none; } }
 
 /* Consulta */
-.preguntar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; }
+.preguntar { scroll-margin-top: 1rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; }
 .preguntar label { color: var(--suave); font-size: .9rem; }
 .preguntar select { grid-column: 2 / -1; width: 100%; text-overflow: ellipsis; }
 .preguntar input { width: 100%; min-width: 0; }
@@ -326,4 +326,5 @@ input:not([type]) { font: inherit; color: var(--texto); background: var(--panel)
 @media (max-width: 60rem) and (orientation: portrait) {
   .visor { position: sticky; top: 0; z-index: 1; box-shadow: 0 0 0 .75rem var(--fondo); }
   .visor canvas { max-height: 45vh; }
+  .preguntar { scroll-margin-top: calc(56vw + 1.5rem); }
 }

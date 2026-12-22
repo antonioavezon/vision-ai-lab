@@ -69,7 +69,7 @@ function mostrarRespuesta(pregunta, r) {
     li.append(detalle);
   }
   ultimaRespuesta = r.texto;
-  if (voz.modo === "auto") voz.decir(r.texto);
+  if (voz.modo !== "no") voz.decir(r.texto);
   $("sin-respuestas").hidden = true;
   $("respuestas").prepend(li);
   li.scrollIntoView({ block: "nearest", behavior: "smooth" }); // en el móvil puede quedar más abajo
@@ -77,6 +77,7 @@ function mostrarRespuesta(pregunta, r) {
 }
 
 async function preguntar(pregunta) {
+  voz.despertar(); // dentro del toque: después, el navegador podría impedir el sonido
   visor.avisar("");
   const evento = $("momento").value ? Number($("momento").value) : null;
   try {
@@ -94,5 +95,10 @@ $("preguntar").addEventListener("submit", (e) => {
   preguntar(texto);
 });
 for (const boton of document.querySelectorAll("[data-pregunta]")) {
-  boton.addEventListener("click", () => preguntar(boton.dataset.pregunta));
+  boton.addEventListener("click", () => {
+    $("pregunta").value = boton.dataset.pregunta;
+    // Se enfoca el botón y no el campo, que en el móvil abriría el teclado.
+    $("enviar").focus({ preventScroll: true });
+    $("preguntar").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
 }

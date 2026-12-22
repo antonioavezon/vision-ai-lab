@@ -93,8 +93,10 @@ Aparece en «Cámara», en «Consulta» y en la etapa 8 de «Entrenamiento».
 
 | Modo | Qué hace |
 |---|---|
-| Al pulsar «Escuchar» | Lee la descripción completa, o la última respuesta en «Consulta» |
-| Automáticamente | En «Cámara», dice una frase corta cuando el resultado se mantiene el tiempo que elijas. En «Consulta», lee cada respuesta |
+| Al pulsar «Escuchar» | Lee la descripción completa |
+| Automáticamente | En «Cámara», dice una frase corta cuando el resultado se mantiene el tiempo que elijas |
+
+En «Consulta» no hay modos: con la voz encendida se lee cada respuesta, y «Escuchar» repite la última.
 
 El interruptor **Voz encendida** la apaga del todo; el texto sigue visible. La voz, el volumen y la velocidad se eligen en «Configurar».
 **Silenciar** detiene la lectura en curso. El sonido sale del equipo donde tienes abierta la
@@ -181,7 +183,8 @@ y exportarlos en CSV o JSON.
 
 ## 4. Consulta
 
-Escribe una pregunta o pulsa una de las sugeridas. En **Sobre** eliges el momento:
+Escribe una pregunta, o pulsa una de las sugeridas para copiarla en el campo, y luego **Preguntar**. Con la voz encendida, la respuesta también
+se lee. En **Sobre** eliges el momento:
 
 | Momento | Cuándo usarlo |
 |---|---|

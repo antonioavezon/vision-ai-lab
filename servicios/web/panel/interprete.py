@@ -145,3 +145,27 @@ def resumir(manos: list[dict]) -> str:
             texto += f", {NUMEROS[dudosos] if dudosos > 1 else 'uno'} sin determinar"
         partes.append(f"Mano {mano['lado']}: {texto}.")
     return " ".join(partes)
+
+
+def narrar(manos: list[dict]) -> str:
+    """Frase corta para la lectura automática, donde una descripción completa cansaría."""
+
+    def cantidad(mano: dict) -> str:
+        n = _contar(mano)
+        if n == 0:
+            return "ningún dedo extendido"
+        return "un dedo extendido" if n == 1 else f"{NUMEROS[n]} dedos extendidos"
+
+    manos = sorted(manos, key=lambda m: m["id"])
+    if not manos:
+        return "No veo ninguna mano."
+    if len(manos) == 1:
+        (mano,) = manos
+        dudosos = sum(d["estado"] == "indeterminado" for d in mano["dedos"].values())
+        if dudosos == 5:
+            return f"He detectado una mano {mano['lado']}, pero no distingo sus dedos."
+        preposicion = "sin" if _contar(mano) == 0 else "con"
+        duda = ". Algún dedo no se distingue bien" if dudosos else ""
+        return f"He detectado una mano {mano['lado']} {preposicion} {cantidad(mano)}{duda}."
+    detalle = enumerar([f"en {nombrar(manos, i)}, {cantidad(m)}" for i, m in enumerate(manos)])
+    return f"He detectado dos manos: {detalle}."

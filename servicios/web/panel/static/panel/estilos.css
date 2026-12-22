@@ -254,6 +254,13 @@ summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
 .letrero.bien { background: rgb(10 90 50 / .75); }
 .letrero.mal { background: rgb(140 30 25 / .8); }
 
+.voz { margin-bottom: 1rem; }
+.voz .ajustes { margin-top: .4rem; }
+.voz .deslizador { margin: .8rem 0 0; }
+#voz-aviso:empty { display: none; }
+#voz-aviso { margin-top: .5rem; }
+#voz-texto { min-height: 4.6em; }
+
 /* Consulta */
 .preguntar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; }
 .preguntar label { color: var(--suave); font-size: .9rem; }

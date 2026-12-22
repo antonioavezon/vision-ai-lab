@@ -1,13 +1,14 @@
 // Entrenamiento: las etapas del reconocimiento, una por una y con datos en vivo.
 import { actualizarAjustes, prepararAjustes } from "./ajustes.js";
 import { borrar, dibujarCapas } from "./capas.js";
-import { $, medida, mostrarLista, NO_DISPONIBLE, numero, porcentaje } from "./comun.js";
+import { $, medida, mostrarLista, NO_DISPONIBLE, numero, pedirInterpretacion, porcentaje } from "./comun.js";
 import { PanelEstados } from "./estados.js";
 import { PanelGeometria } from "./geometria.js";
 import { LineaDeTiempo } from "./linea.js";
 import { PanelMedidores } from "./medidores.js";
 import { TablaPuntos } from "./puntos.js";
 import { Visor } from "./visor.js";
+import { Voz } from "./voz.js";
 
 const TOTAL = 8;
 const PERIODO_MS = 200; // las miniaturas y textos no necesitan 30 cambios por segundo
@@ -185,14 +186,14 @@ function puntos() {
     "Es la única confianza que entrega: no hay una por punto ni por dedo.";
 }
 
+new Voz(() => $("e8-texto").textContent);
+
 let interpretando = false;
 async function interpretacion() {
   if (interpretando) return; // una petición a la vez
   interpretando = true;
   try {
-    const respuesta = await fetch("/api/interpretacion", { signal: AbortSignal.timeout(4000) });
-    if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
-    const { texto, frases } = await respuesta.json();
+    const { texto, frases } = await pedirInterpretacion();
     if ($("e8-texto").textContent !== texto) $("e8-texto").textContent = texto;
     mostrarLista($("e8-frases"), frases.map((f) => [f.origen, f.texto]));
   } catch {

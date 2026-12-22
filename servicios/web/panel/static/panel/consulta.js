@@ -3,6 +3,7 @@ import { dibujarCapas } from "./capas.js";
 import { $, pedir } from "./comun.js";
 import { Historial } from "./historial.js";
 import { Visor } from "./visor.js";
+import { Voz } from "./voz.js";
 
 const CAPAS = { recuadro: true, lado: true, huesos: true, puntos: true };
 const MAXIMO = 30;
@@ -45,6 +46,9 @@ function mostrarMomentos(eventos) {
   if (menu.selectedIndex < 0) menu.value = ""; // el elegido era tan antiguo que se descartó
 }
 
+let ultimaRespuesta = "";
+const voz = new Voz(() => ultimaRespuesta);
+
 // --- Preguntas ---------------------------------------------------------------
 
 const crear = (etiqueta, clase, texto) =>
@@ -64,6 +68,8 @@ function mostrarRespuesta(pregunta, r) {
     detalle.append(crear("summary", "", "Datos usados"), crear("p", "nota", r.datos));
     li.append(detalle);
   }
+  ultimaRespuesta = r.texto;
+  if (voz.modo === "auto") voz.decir(r.texto);
   $("sin-respuestas").hidden = true;
   $("respuestas").prepend(li);
   li.scrollIntoView({ block: "nearest", behavior: "smooth" }); // en el móvil puede quedar más abajo

@@ -1,14 +1,16 @@
 // Pantalla principal: cámara, resultado, mediciones y examen de la mano.
 import { actualizarAjustes, prepararAjustes } from "./ajustes.js";
 import { COLOR_DEDO, dibujarCapas } from "./capas.js";
-import { $, medida, mostrarLista, NO_DISPONIBLE, numero, porcentaje, recordarCasilla } from "./comun.js";
+import { $, medida, mostrarLista, NO_DISPONIBLE, numero, pedirInterpretacion, porcentaje, recordarCasilla } from "./comun.js";
 import { PanelEstados } from "./estados.js";
 import { agrupar, contar, orientaciones } from "./frases.js";
 import { PanelGeometria } from "./geometria.js";
 import { crearElemento, Historial } from "./historial.js";
 import { LineaDeTiempo } from "./linea.js";
 import { TablaPuntos } from "./puntos.js";
+import { Narrador } from "./narrador.js";
 import { Visor } from "./visor.js";
+import { Voz } from "./voz.js";
 
 const memoria = (usada, total) =>
   usada === null ? NO_DISPONIBLE : `${numero(usada / 1024, 1)} de ${numero(total / 1024, 1)} GiB`;
@@ -18,9 +20,30 @@ let camarasMostradas = "";
 // --- Paneles -----------------------------------------------------------------
 
 const linea = new LineaDeTiempo($("linea"), $("linea-leyenda"));
-const historial = new Historial((eventos) => $("historial").replaceChildren(...eventos.map(crearElemento)));
+const historial = new Historial((eventos) => {
+  $("historial").replaceChildren(...eventos.map(crearElemento));
+  describir(); // cada cambio estable renueva el texto preparado para la voz
+});
 const geometria = new PanelGeometria((id) => tabla.elegir(id));
 const tabla = new TablaPuntos([new PanelEstados($("estados-cuerpo")), geometria, linea], () => dibujarSobreImagen());
+
+// Al pulsar se lee la descripción completa; en automático, una frase corta.
+const voz = new Voz(
+  async () => (await describir()).texto,
+  () => narrador.reiniciar(),
+);
+const narrador = new Narrador(voz, async () => (await describir()).narracion);
+
+async function describir() {
+  try {
+    const descripcion = await pedirInterpretacion();
+    $("voz-texto").textContent = descripcion.texto;
+    return descripcion;
+  } catch (error) {
+    $("voz-aviso").textContent = error.message;
+    return {};
+  }
+}
 
 const visor = new Visor({
   anatomia(anatomia) {
@@ -32,6 +55,7 @@ const visor = new Visor({
     tabla.actualizar(visor.ultimo, visor.manos);
     dibujarSobreImagen();
     mostrarResultado();
+    narrador.observar(visor.manos);
   },
   estado() {
     if (visor.ultimo) tabla.actualizar(visor.ultimo, visor.manos, true); // coincide con la imagen en pausa
@@ -45,6 +69,8 @@ const visor = new Visor({
   borrar() {
     tabla.actualizar(null, [], true);
     linea.borrar();
+    voz.callar();
+    narrador.reiniciar();
   },
   espejo: aplicarEspejo,
 });

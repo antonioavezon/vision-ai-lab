@@ -52,8 +52,10 @@ Objetivo de rendimiento: 30 FPS a 720p. Los resultados están en [`07`](07_RESUL
 | M19 | Empuñar la mano con el meñique hacia la cámara, la postura que fallaba en M8 | Conserva el lado, si antes se vio bien | Pendiente |
 | M20 | Recorrer las ocho etapas con la mano ante la cámara y en pausa | Cada explicación se entiende y coincide con lo que se ve | Pendiente |
 | M21 | En la etapa 6, doblar un dedo despacio | La marca cruza los límites y el estado cambia en ese momento | Pendiente |
-| M22 | Sesión guiada con ambas manos, para calibrar | Se completan las 14 posturas; anotar la exactitud | Pendiente |
+| M22 | Sesión guiada con ambas manos, para calibrar | Se completan las 14 posturas; anotar la exactitud | Parcial: mano izquierda, 4 de 7. Ver [`07`](07_RESULTADOS_PRUEBAS.md), sección 9 |
 | M23 | Otra sesión con ambas manos, para evaluar, sin cambiar los límites después de verla | Anotar la exactitud y su margen | Pendiente |
 | M24 | Sesiones con «poca luz», «por el dorso» y «lejos» | El desglose muestra qué condición empeora el resultado | Pendiente |
 | M25 | Hacer las ocho preguntas sugeridas con distintas posturas | Las respuestas coinciden con lo que muestras | Pendiente |
 | M26 | Preguntar con tus propias palabras y anotar las que no entienda | Responde bien o admite que no sabe; nunca responde otra cosa | Pendiente |
+| M27 | Activar la lectura automática y mostrar varias posturas | Habla una vez por postura, sin repetir ni cortar frases a destiempo | Pendiente |
+| M28 | Escuchar desde el móvil | Suena en el móvil, no en el computador | Pendiente |

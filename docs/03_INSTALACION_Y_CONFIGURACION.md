@@ -53,7 +53,7 @@ Es un número que identifica el contenido de un archivo: si cambia un solo byte,
 | `detener.sh [servicio…]` | Detiene solo los servicios de este proyecto |
 | `liberar_recursos.sh` | Detiene todo, borra temporales y comprueba puertos y cámara |
 | `contenedores.sh iniciar\|detener\|estado` | Lo mismo, con Docker |
-| `probar.sh [--camara]` | Revisión de estilo y pruebas; con `--camara`, también las de la cámara real |
+| `probar.sh [--camara]` | Revisión de estilo y pruebas; con `--camara`, también las de la cámara real. Si está Node, incluye las del navegador |
 
 Los que admiten `[servicio…]` actúan sobre los tres si no se indica ninguno. Todos devuelven 0 si terminan bien.
 

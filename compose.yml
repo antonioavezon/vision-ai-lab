@@ -28,6 +28,7 @@ services:
       URL_VISION: http://vision:8011
       URL_VOZ: http://voz:8012
       DATOS: /datos
+      VOZ_MODELO: ${VOZ_MODELO:-es_MX-ald-medium}
     volumes: ["${DATOS:-./datos}:/datos:z"]
     ports: ["${DIRECCION_PUBLICA:-127.0.0.1}:${PUERTO_WEB:-8010}:8010"]
     networks: [interna, local]
@@ -64,7 +65,7 @@ services:
       VOZ_MODELO: ${VOZ_MODELO:-es_MX-ald-medium}
     volumes: ["./modelos:/modelos:ro,z"]
     networks: [interna] # no se publica: solo la usa web
-    mem_limit: 512m
+    mem_limit: 1g # con las dos voces cargadas usa unos 520 MB
     healthcheck:
       <<: *salud
       test: [CMD, .venv/bin/python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8012/health')"]

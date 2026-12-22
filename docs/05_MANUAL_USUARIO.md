@@ -1,6 +1,6 @@
 # 05 · Manual de usuario
 
-Describe lo que ya funciona (Fase 12). Se ampliará en cada fase.
+Describe lo que ya funciona (Fase 13). Se ampliará en cada fase.
 
 ## 1. Abrir la aplicación
 
@@ -86,6 +86,21 @@ La **confianza** es la que da el modelo sobre si la mano es izquierda o derecha.
 
 **Limitaciones conocidas.** Las manos pequeñas o muy tapadas pueden no detectarse: en una foto de prueba con los brazos cruzados no
 encuentra ninguna. Acercar la mano y mostrarla completa ayuda.
+
+### En voz alta
+
+Aparece en «Cámara», en «Consulta» y en la etapa 8 de «Entrenamiento».
+
+| Modo | Qué hace |
+|---|---|
+| Desactivado | No suena nada; el texto sigue visible |
+| Al pulsar «Escuchar» | Lee la descripción completa, o la última respuesta en «Consulta» |
+| Automáticamente | En «Cámara», dice una frase corta cuando el resultado se mantiene el tiempo que elijas. En «Consulta», lee cada respuesta |
+
+Puedes elegir la voz de México o la de España. **Silenciar** detiene la lectura en curso. El sonido sale del equipo donde tienes abierta la
+página, también si es el móvil. La elección se recuerda en cada navegador.
+
+Los navegadores no permiten sonido hasta que tocas la página. Si el modo automático no suena al volver a entrar, toca cualquier parte.
 
 ### Cambios en el tiempo
 
@@ -215,5 +230,6 @@ dura hasta reiniciar; para fijarlo, usa `TEMPERATURA_MAXIMA` en `.env`.
 | «No se pudo abrir la cámara…» | Cierra la videollamada o el programa que la use y pulsa «Iniciar» |
 | «La cámara dejó de entregar imágenes. Reintentando…» | Revisa la conexión; se recupera sola |
 | «El modelo no está disponible…» | Ejecuta `scripts/verificar_entorno.sh` y reinicia |
+| «La voz no está disponible…» | El resto funciona. Ejecuta `scripts/ejecutar.sh voz` |
 | «Sin conexión con el servicio de visión» | Ejecuta `scripts/ejecutar.sh` |
 | «No se encontró ninguna cámara compatible» | Conéctala y pulsa «Buscar cámaras» |

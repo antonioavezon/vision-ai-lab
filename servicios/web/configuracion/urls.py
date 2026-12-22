@@ -12,6 +12,7 @@ urlpatterns = [
     path("entrar/", vistas.entrar, name="entrar"),
     path("api/interpretacion", vistas.interpretacion, name="interpretacion"),
     path("api/consulta", vistas.preguntar),
+    path("api/voz", vistas.voz),
     path("api/historial", vistas.historial),
     path("api/estado", vistas.estado, name="estado"),
     path("api/ejemplos", calibracion.ejemplos),

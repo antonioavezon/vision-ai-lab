@@ -4,8 +4,8 @@ Aplicación web **local** para aprender, paso a paso, cómo una inteligencia art
 
 **Autor:** Antonio Avezon, ingeniero especializado en desarrollo informático, tecnologías asistidas con inteligencia artificial.
 
-> **Estado: Fase 12 de 14.** Detecta y sigue hasta dos manos en vivo, indica qué dedos están extendidos o doblados, explica cada
-> etapa, mide cuánto acierta con tus manos y responde preguntas en español.
+> **Estado: Fase 13 de 14.** Detecta y sigue hasta dos manos en vivo, indica qué dedos están extendidos o doblados, explica cada
+> etapa, mide cuánto acierta con tus manos, responde preguntas en español y habla.
 > El detalle está en [PROGRESS.md](PROGRESS.md).
 
 ## Propósito
@@ -25,7 +25,7 @@ La aplicación son tres servicios que se comunican entre sí:
 |---|---|---|---:|
 | `web` | Interfaz que abres en el navegador; única puerta de entrada | Django | 8010 |
 | `vision` | Lee la cámara y reconoce las manos | FastAPI, OpenCV, MediaPipe | 8011 |
-| `voz` | Convierte texto en audio (se integrará en la Fase 13) | Piper | 8012 |
+| `voz` | Lee los resultados en voz alta | Piper | 8012 |
 
 ```text
 servicios/   código de cada servicio

@@ -18,8 +18,9 @@ local del autor; desde `fase-8` se publican con cada etapa.
 | 9 · Seguimiento y estabilización | Aprobada (etiqueta `fase-9`); validación manual pendiente |
 | 10 · Dashboard de entrenamiento | Aprobada (etiqueta `fase-10`); validación manual pendiente |
 | 11 · Calibración y evaluación | Aprobada (etiqueta `fase-11`) |
-| 12 · Dashboard de consulta | Terminada, **pendiente de aprobación y validación manual** |
-| 13 a 14 | No iniciadas |
+| 12 · Dashboard de consulta | Aprobada (etiqueta `fase-12`); validación manual pendiente |
+| 13 · Voz con Piper | Terminada, **pendiente de aprobación y validación manual** |
+| 14 · Optimización y pruebas finales | No iniciada |
 
 ## Fase 0 · 22-12-2026
 
@@ -227,3 +228,15 @@ y 3 de integración.
 resultado anterior y la cámara apagada.
 
 **Pendiente:** validación manual M9 a M26 y Docker.
+
+## Fase 13 · 22-12-2026
+
+**Hecho:** lectura en voz alta en tres modos, dos voces, frase corta para la lectura automática y análisis de la primera sesión de
+calibración real.
+
+**Pruebas (`scripts/probar.sh --camara`):** 359 superadas: 163 de visión, 3 con la cámara real, 172 de web, 8 de navegador, 2 de voz, 8 de
+los scripts y 3 de integración.
+
+**Segunda comprobación:** audio real en un navegador, registrando qué suena, cuándo y si se superpone.
+
+**Pendiente:** escuchar las voces (M1), validación manual M9 a M28 y Docker.

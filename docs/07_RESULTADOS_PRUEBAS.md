@@ -195,8 +195,44 @@ cruzarse y al perderse durante 0,3 segundos. Mientras una mano no se ve, no se m
 
 ## 9. Calibración y evaluación (Fase 11)
 
-**Todavía no hay resultados con manos del usuario.** Esta sección se completará con las pruebas M22 a M24.
+### Primera sesión real (22-12-2026)
+
+Siete posturas de calibración, una persona, mano izquierda:
+
+| | Límites iniciales | «Pulgar ajustado» |
+|---|---:|---:|
+| Posturas correctas | 4 de 7 | 6 de 7 |
+| Dedos largos correctos | 28 de 28 | 28 de 28 |
+| Lado correcto | 7 de 7 | 7 de 7 |
+
+Los tres fallos fueron del pulgar: cruzaba la palma casi recto y el límite de rectitud era demasiado permisivo. Se propusieron otros límites
+y se comprobaron también con las 359 manos de la sección 7:
+
+| Pulgar, 359 manos | Exactos | Dudas | Al revés |
+|---|---:|---:|---:|
+| Iniciales: alejamiento 1,05-1,10; rectitud 0,92-0,95 | 256 (71 %) | 93 | 10 |
+| Ajustados: alejamiento 1,05-1,25; rectitud 0,96-0,97 | 288 (80 %) | 62 | 9 |
+
+**Cautela.** Los límites se eligieron mirando estos mismos datos, así que la mejora puede estar inflada. Falta confirmarla con ejemplos de
+evaluación (M23). Hasta entonces, los valores iniciales de la aplicación no cambian.
+
+### Comprobación de la herramienta
 
 El funcionamiento se comprobó con fotografías conocidas en lugar de la cámara: la postura correcta se registra como acierto, otra distinta
 como fallo del dedo que corresponde, y la ausencia de mano como «no detectada». Las métricas se verificaron con casos calculados a mano y
 con valores de referencia del intervalo de Wilson.
+
+## 10. Voz (Fase 13)
+
+Comprobado en un navegador con Piper real, registrando cada audio iniciado:
+
+| Situación | Resultado |
+|---|---|
+| Postura mantenida 8 segundos en automático | Una sola lectura |
+| Interrupción de 0,6 segundos y vuelta a la misma postura | No repite |
+| Dos posturas nuevas seguidas | Una lectura cada una, sin superponerse |
+| Sin manos | Silencio |
+| Pulsar «Escuchar» durante una lectura | Corta la anterior y empieza de nuevo |
+
+Preparar una frase corta tarda entre 0,1 y 0,4 segundos; si se repite, es inmediato. **La calidad de las voces la debe juzgar una persona**
+(M1).

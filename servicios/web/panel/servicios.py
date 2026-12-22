@@ -5,6 +5,7 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 
 from django.conf import settings
 
@@ -37,6 +38,26 @@ def consultar_resultado() -> dict | None:
         with urllib.request.urlopen(f"{settings.URL_VISION}/resultado", timeout=ESPERA_S) as r:
             return json.load(r)
     except (OSError, ValueError):
+        return None
+
+
+@lru_cache(maxsize=32)
+def _sintetizar(texto: str, voz: str) -> bytes:
+    """Las frases se repiten mucho: se recuerdan las últimas (unos 200 KB cada una)."""
+    peticion = urllib.request.Request(
+        f"{settings.URL_VOZ}/synthesize",
+        data=json.dumps({"text": texto, "voice": voz}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(peticion, timeout=ESPERA_CALCULO_S) as respuesta:
+        return respuesta.read()
+
+
+def sintetizar(texto: str, voz: str) -> bytes | None:
+    """Audio WAV, o None si «voz» no responde. Los fallos no se recuerdan."""
+    try:
+        return _sintetizar(texto, voz)
+    except OSError:
         return None
 
 

@@ -1,6 +1,6 @@
 # 04 · Arquitectura
 
-Actualizado en la Fase 12.
+Actualizado en la Fase 13.
 
 ## 1. Componentes
 
@@ -126,6 +126,16 @@ flowchart LR
 `Respuesta`. `MotorReglas` es el único que existe. Uno con Ollama recibiría el mismo `Momento`, que es inmutable, y la página seguiría
 mostrando los datos originales junto a la respuesta: podría redactar de otra forma, pero no cambiar lo que vio la cámara.
 
+**Cuándo habla la lectura automática.** Lo decide `static/panel/narrador.js`, sin conocer el audio ni la página:
+
+1. El resultado debe mantenerse el tiempo elegido. Lo que solo está de paso se ignora.
+2. Cada resultado se lee una vez, y nunca se repite la misma frase dos veces seguidas.
+3. Si la mano cambia mientras se prepara el audio, se descarta.
+4. Sin manos calla, y la siguiente se anuncia aunque sea igual a la anterior.
+
+`voz.js` garantiza que solo suene una lectura a la vez: empezar otra detiene la anterior. El audio se reproduce en el navegador, así que
+suena en el equipo o móvil desde el que se mira.
+
 **Quién recuerda los límites.** `vision` no guarda nada. Cada vez que alguien abre la página, `web` le comunica la configuración activa.
 
 **Nunca se acumula retraso.** Un hilo lee la cámara y otro analiza. Entre ambos hay un buzón donde solo cabe el último fotograma: si
@@ -179,6 +189,7 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 | `POST /clasificar` | vision | Reclasifica manos guardadas con los límites que se indiquen |
 | `PUT /umbrales` | vision | Cambia los límites de la cámara en vivo |
 | `GET /resultado` | vision | Último resultado y cambios recientes, sin imágenes |
+| `POST /api/voz` | web | Audio WAV de un texto, con una de las voces instaladas |
 | `POST /api/consulta` | web | Respuesta, su origen, el momento y los datos usados |
 | `GET /api/historial` | web | Cambios recientes, en español |
 | `GET /api/interpretacion` | web | Descripción en español, con el origen de cada frase |
@@ -224,7 +235,7 @@ Ambas usan el mismo `uv.lock` y el mismo `arrancar.sh` por servicio, para que no
 | Imagen | Tamaño | Memoria en reposo |
 |---|---:|---:|
 | `vision` | 982 MB | 41 MB (sin cargar el modelo) |
-| `voz` | 373 MB | 130 MB |
+| `voz` | 373 MB | 130 MB; unos 520 MB tras usar las dos voces |
 | `web` | 206 MB | 66 MB |
 
 ### Validación de los contenedores

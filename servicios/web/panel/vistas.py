@@ -1,7 +1,8 @@
 import json
 from dataclasses import asdict
 
-from django.http import JsonResponse
+from django.conf import settings
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -10,10 +11,11 @@ from .acceso import clave_correcta, recordar
 from .autor import AUTOR
 from .consultas import MOTOR, SinDatos, elegir_momento, formato_hora
 from .etapas import ETAPAS
-from .interprete import interpretar, resumir
-from .servicios import comprobar_servicios, consultar_resultado
+from .interprete import interpretar, narrar, resumir
+from .servicios import comprobar_servicios, consultar_resultado, sintetizar
 
 LARGO_MAXIMO = 200
+LARGO_MAXIMO_VOZ = 800
 PREGUNTAS_DE_EJEMPLO = (
     "¿Qué estás viendo?",
     "¿Cuántas manos detectas?",
@@ -27,6 +29,7 @@ PREGUNTAS_DE_EJEMPLO = (
 
 
 @require_GET
+@ensure_csrf_cookie
 def camara(request):
     return render(request, "panel/camara.html")
 
@@ -37,8 +40,38 @@ def recorrido(request):
 
 
 @require_GET
+@ensure_csrf_cookie
 def entrenamiento(request):
     return render(request, "panel/entrenamiento.html", {"etapas": ETAPAS})
+
+
+def voces(request) -> dict:
+    """Disponible en todas las plantillas: el bloque de voz aparece en varias páginas."""
+    return {"voces": settings.VOCES, "voz_inicial": settings.VOZ_INICIAL}
+
+
+def _manos(respuesta: dict) -> list[dict] | None:
+    return (respuesta["resultado"] or {}).get("manos")
+
+
+@require_POST
+def voz(request):
+    """Convierte un texto en audio WAV. Solo acepta las voces instaladas."""
+    try:
+        datos = json.loads(request.body)
+        texto, nombre = datos["texto"], datos.get("voz") or settings.VOZ_INICIAL
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return JsonResponse({"error": "La petición no es válida."}, status=400)
+    if not isinstance(texto, str) or not 0 < len(texto.strip()) <= LARGO_MAXIMO_VOZ:
+        return JsonResponse({"error": "El texto está vacío o es demasiado largo."}, status=400)
+    if nombre not in settings.VOCES:
+        # Piper usaría otra voz sin avisar.
+        return JsonResponse({"error": "Esa voz no está instalada."}, status=400)
+    audio = sintetizar(texto.strip(), nombre)
+    if audio is None:
+        error = "La voz no está disponible. El texto sigue funcionando."
+        return JsonResponse({"error": error}, status=503)
+    return HttpResponse(audio, content_type="audio/wav")
 
 
 @require_GET
@@ -51,6 +84,7 @@ def interpretacion(request):
     return JsonResponse(
         {
             "texto": " ".join(f.texto for f in frases),
+            "narracion": narrar(manos) if (manos := _manos(respuesta)) is not None else None,
             "frases": [asdict(f) for f in frases],
             "fotograma": (respuesta["resultado"] or {}).get("id"),
         }

@@ -30,6 +30,8 @@
     </ul>
 
     <h3>Respuestas</h3>
+    {% include "panel/partes/voz.html" %}
+    <p class="nota">«Escuchar» lee la última respuesta. En automático se leen todas.</p>
     <p id="sin-respuestas" class="nota">Aquí aparecerán las respuestas, con la más reciente arriba.</p>
     <ol id="respuestas" class="respuestas" aria-live="polite"></ol>
     <p class="nota">Las respuestas se redactan con reglas a partir de los datos del reconocimiento, sin un modelo de lenguaje. Si algo no está en los datos, se indica.</p>

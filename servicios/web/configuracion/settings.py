@@ -35,7 +35,12 @@ TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "APP_DIRS": True,
-        "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "panel.vistas.voces",
+            ]
+        },
     },
 ]
 
@@ -72,4 +77,7 @@ SECURE_CSP = {
 URL_VISION = os.environ.get(
     "URL_VISION", f"http://127.0.0.1:{os.environ.get('PUERTO_VISION', '8011')}"
 )
+# Voces instaladas (modelos/manifiesto.tsv). La primera que se ofrece es la de VOZ_MODELO.
+VOCES = {"es_MX-ald-medium": "México", "es_ES-davefx-medium": "España"}
+VOZ_INICIAL = os.environ.get("VOZ_MODELO", "es_MX-ald-medium")
 URL_VOZ = os.environ.get("URL_VOZ", f"http://127.0.0.1:{os.environ.get('PUERTO_VOZ', '8012')}")

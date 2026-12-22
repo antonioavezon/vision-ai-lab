@@ -2,12 +2,14 @@
 
 import json
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from django.conf import settings
 
 ESPERA_S = 1.5
+ESPERA_CALCULO_S = 20  # reclasificar cientos de ejemplos lleva unos segundos
 
 
 def _comprobar(servicio):
@@ -36,3 +38,43 @@ def consultar_resultado() -> dict | None:
             return json.load(r)
     except (OSError, ValueError):
         return None
+
+
+class ErrorVision(Exception):
+    """«vision» no responde o rechaza la petición. El mensaje se muestra al usuario."""
+
+    def __init__(self, mensaje: str, codigo: int = 503):
+        super().__init__(mensaje)
+        self.codigo = codigo
+
+
+def _enviar(metodo: str, ruta: str, datos: object) -> dict:
+    peticion = urllib.request.Request(
+        f"{settings.URL_VISION}{ruta}",
+        data=json.dumps(datos).encode(),
+        headers={"Content-Type": "application/json"},
+        method=metodo,
+    )
+    try:
+        with urllib.request.urlopen(peticion, timeout=ESPERA_CALCULO_S) as respuesta:
+            return json.load(respuesta)
+    except urllib.error.HTTPError as error:
+        try:
+            detalle = json.load(error).get("detail")
+        except ValueError:
+            detalle = None
+        # FastAPI devuelve un texto si el error es nuestro, y una lista si falla el formato.
+        mensaje = detalle if isinstance(detalle, str) else "Los datos no son válidos."
+        raise ErrorVision(mensaje, 400) from error
+    except (OSError, ValueError) as error:
+        raise ErrorVision("El servicio de visión no responde.") from error
+
+
+def clasificar(manos: list[dict], umbrales: dict) -> list[list[str]]:
+    """Estados de los cinco dedos de cada mano, según unos límites."""
+    datos = {"umbrales": umbrales, "manos": manos}
+    return _enviar("POST", "/clasificar", datos)["estados"]
+
+
+def aplicar_umbrales(umbrales: dict) -> None:
+    _enviar("PUT", "/umbrales", umbrales)

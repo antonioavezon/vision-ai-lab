@@ -1,6 +1,6 @@
 # 04 · Arquitectura
 
-Actualizado en la Fase 10.
+Actualizado en la Fase 11.
 
 ## 1. Componentes
 
@@ -97,11 +97,19 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 |---|---|
 | `panel/interprete.py` | Redactar en español a partir de los datos, con reglas y sin IA. Servirá también a las consultas y a la voz |
 | `panel/etapas.py` | Textos de las ocho etapas |
+| `panel/models.py` | Ejemplos y configuraciones, en SQLite |
+| `panel/evaluacion.py` | Métricas: funciones puras, sin base de datos ni red |
+| `panel/calibracion.py` | Validar, guardar, comparar y exportar |
 | `panel/acceso.py`, `panel/puente.py` | Clave de acceso y retransmisión del WebSocket |
 | `panel/servicios.py` | Hablar con `vision` y `voz` |
 | `static/panel/visor.js` | Imagen en vivo, conexión y botones, comunes a todas las páginas |
 | `static/panel/camara.js`, `entrenamiento.js` | Lo propio de cada página |
 | `templates/panel/partes/` | Bloques que comparten las páginas |
+
+**Las reglas están en un solo lugar.** `web` guarda los puntos de cada ejemplo, no su clasificación. Para evaluarlos se los envía a
+`vision`, que aplica las mismas reglas que a la cámara. Así, un ejemplo antiguo se puede volver a evaluar si las reglas mejoran.
+
+**Quién recuerda los límites.** `vision` no guarda nada. Cada vez que alguien abre la página, `web` le comunica la configuración activa.
 
 **Nunca se acumula retraso.** Un hilo lee la cámara y otro analiza. Entre ambos hay un buzón donde solo cabe el último fotograma: si
 el análisis va lento, se salta imágenes. El navegador confirma cada imagen dibujada y solo entonces
@@ -151,6 +159,8 @@ contratos dependan de OpenCV, MediaPipe o FastAPI.
 | `GET /health` | los tres | `{"status": "healthy"}`: el proceso responde |
 | `GET /estado` | vision | Cámara, FPS, recursos, protección y modelo |
 | `WS /ws` | vision, a través de `web` | Video, estado y órdenes; protocolo en `canal.py` |
+| `POST /clasificar` | vision | Reclasifica manos guardadas con los límites que se indiquen |
+| `PUT /umbrales` | vision | Cambia los límites de la cámara en vivo |
 | `GET /resultado` | vision | Último resultado, sin la imagen |
 | `GET /api/interpretacion` | web | Descripción en español, con el origen de cada frase |
 | `GET /api/estado` | web | Qué servicios responden y cuánto tardan |

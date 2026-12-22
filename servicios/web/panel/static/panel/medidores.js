@@ -38,8 +38,12 @@ function crearMedidor(dedo, medida, { bajo, alto }) {
 
 export class PanelMedidores {
   #medidores = [];
+  #vigentes = "";
 
-  definirAnatomia({ umbrales: u }) {
+  /** Se llama con cada estado; solo reconstruye los medidores si los límites cambiaron. */
+  definirLimites(u) {
+    if (JSON.stringify(u) === this.#vigentes) return;
+    this.#vigentes = JSON.stringify(u);
     this.#medidores = Object.keys(COLOR_DEDO).flatMap((dedo) =>
       dedo === "pulgar"
         ? [

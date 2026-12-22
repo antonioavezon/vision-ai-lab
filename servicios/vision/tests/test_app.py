@@ -1,12 +1,16 @@
+import dataclasses
 import json
 
 import pytest
 from conftest import esperar
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
+from test_clasificacion import CERRADO, RECTO, construir
 
 from vision_app import app as modulo
 from vision_app import canal
+from vision_app.analisis.analizador import Criterio
+from vision_app.analisis.clasificacion import Umbrales
 from vision_app.analisis.seguimiento import Ajustes, Fluctuacion
 from vision_app.captura.camaras import Camara, Modo
 from vision_app.monitor.proteccion import Proteccion
@@ -30,6 +34,7 @@ def cliente(camara, procesador):
             p,
             Ajustes(),
             Fluctuacion(),
+            Criterio(),
             medir=lambda: Recursos(cpu_c=50.0),
             listar_camaras=lambda: CAMARAS,
             gracia_s=0.05,
@@ -191,3 +196,48 @@ def test_el_ultimo_resultado_se_puede_consultar_sin_la_imagen(cliente):
         assert r["camara"] == "activa"
         assert r["resultado"]["manos"] == []
         assert r["resultado"]["id"] >= datos["id"]
+
+
+INICIALES = dataclasses.asdict(Umbrales())
+
+
+def test_cambiar_los_umbrales_se_refleja_en_el_estado(cliente):
+    nuevos = INICIALES | {"alejamiento": {"bajo": 0.9, "alto": 1.3}}
+    assert cliente.put("/umbrales", json=nuevos).status_code == 200
+    assert cliente.get("/estado").json()["umbrales"] == nuevos
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"alejamiento": {"bajo": 1.3, "alto": 1.0}},
+        {"alejamiento": {"bajo": 1.0}},
+        {"alejamiento": 5},
+        {"rectitud_minima": 2},
+        {"rectitud_minima": "0.9"},
+        {"palma_minima_px": -1},
+    ],
+)
+def test_umbrales_invalidos_no_cambian_nada(cliente, cambio):
+    assert cliente.put("/umbrales", json=INICIALES | cambio).status_code == 422
+    assert cliente.get("/estado").json()["umbrales"] == INICIALES
+
+
+def test_reclasificar_una_mano_guardada_con_otros_limites(cliente):
+    mano = construir([RECTO, RECTO, CERRADO, CERRADO])
+    guardada = {
+        "ancho": 1280,
+        "alto": 720,
+        "puntos_imagen": [(p.x, p.y, p.z) for p in mano.puntos_imagen],
+        "puntos_metros": [(p.x, p.y, p.z) for p in mano.puntos_metros],
+    }
+
+    def clasificar(umbrales, manos):
+        return cliente.post("/clasificar", json={"umbrales": umbrales, "manos": manos})
+
+    esperado = ["extendido", "extendido", "extendido", "doblado", "doblado"]
+    assert clasificar(INICIALES, [guardada]).json()["estados"] == [esperado]
+    imposibles = INICIALES | {"alejamiento": {"bajo": 2.5, "alto": 2.9}}
+    assert clasificar(imposibles, [guardada]).json()["estados"][0][1:] == ["doblado"] * 4
+    incompleta = guardada | {"puntos_metros": guardada["puntos_metros"][:20]}
+    assert clasificar(INICIALES, [incompleta]).status_code == 422

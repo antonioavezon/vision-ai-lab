@@ -31,6 +31,10 @@ class Umbral:
     bajo: float
     alto: float
 
+    def __post_init__(self):
+        if not 0 <= self.bajo < self.alto <= 3:
+            raise ValueError("Cada límite inferior debe ser menor que el superior, entre 0 y 3.")
+
     def zona(self, valor: float) -> int:
         """-1: doblado, 1: extendido, 0: intermedio."""
         if valor >= self.alto:
@@ -45,6 +49,26 @@ class Umbrales:
     pulgar_alejamiento: Umbral = Umbral(1.05, 1.10)
     pulgar_rectitud: Umbral = Umbral(0.92, 0.95)
     palma_minima_px: float = 60  # por debajo, los errores graves pasan del 1 al 6 %
+
+    def __post_init__(self):
+        if not 0 <= self.rectitud_minima <= 1:
+            raise ValueError("La rectitud mínima debe estar entre 0 y 1.")
+        if not 0 <= self.palma_minima_px <= 500:
+            raise ValueError("El tamaño mínimo de la palma debe estar entre 0 y 500 píxeles.")
+
+    @classmethod
+    def desde(cls, datos: dict) -> "Umbrales":
+        """Lee lo que produce «asdict». Lanza ValueError si falta algo o no es válido."""
+        try:
+            return cls(
+                alejamiento=Umbral(**datos["alejamiento"]),
+                rectitud_minima=datos["rectitud_minima"],
+                pulgar_alejamiento=Umbral(**datos["pulgar_alejamiento"]),
+                pulgar_rectitud=Umbral(**datos["pulgar_rectitud"]),
+                palma_minima_px=datos["palma_minima_px"],
+            )
+        except (KeyError, TypeError) as error:
+            raise ValueError("Los límites están incompletos o no son números.") from error
 
 
 INICIALES = Umbrales()

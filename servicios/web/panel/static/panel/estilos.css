@@ -177,7 +177,7 @@ summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
   .pendiente { display: none; }
   main, .ancho { padding: .75rem .75rem 2rem; }
   .capas { gap: .1rem 1rem; }
-  button, select, input:not([type="checkbox"]), summary { min-height: 2.75rem; }
+  button, select, input:not([type="checkbox"]), summary, .boton { min-height: 2.75rem; }
   .datos-mano button { min-height: 2rem; }
   .casilla { min-height: 2.25rem; }
   .datos-mano :is(th, td) { padding-inline: .2rem; }
@@ -188,7 +188,7 @@ summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
 }
 /* Entrenamiento */
 .entrenamiento { grid-template: "visor resultado" auto "controles resultado" 1fr / minmax(0, 3fr) minmax(22rem, 2.4fr); }
-.etapas-nav { list-style: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .3rem; margin: 0 0 1rem; padding: 0; }
+.etapas-nav { list-style: none; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: .3rem; margin: 0 0 1rem; padding: 0; }
 .etapas-nav a { display: grid; place-items: center; min-height: 2.5rem; border: 1px solid var(--linea); border-radius: 7px; text-decoration: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .etapas-nav a:hover { border-color: var(--acento); }
 .etapas-nav [aria-current] { background: var(--acento); border-color: var(--acento); color: light-dark(#fff, #08201d); }
@@ -221,6 +221,43 @@ summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
 .etapas-pie a:last-child { margin-left: auto; }
 .etapas-pie a:hover { border-color: var(--acento); }
 
+/* Calibración */
+.panel .titulo-etapa { font-size: 1.25rem; margin: 0 0 .6rem; }
+.panel .resultado { margin-top: .8rem; }
+.zona-resultado > section { margin-top: 1.6rem; padding-top: .4rem; border-top: 1px solid var(--linea); }
+.zona-resultado h3 { font-size: 1.1rem; margin: .6rem 0; }
+.zona-resultado h4 { margin: 1.2rem 0 .3rem; }
+.casilla input { flex: none; }
+.formulario { margin: .8rem 0 0; padding: 0; border: 0; min-width: 0; }
+.formulario:disabled { opacity: .5; }
+.opciones-condicion { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; padding-bottom: .6rem; }
+.esperados { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .6rem; margin: .8rem 0; }
+.esperados label, .limites-formulario label { display: grid; gap: .2rem; font-size: .9rem; color: var(--suave); }
+.esperados select, .limites-formulario input { width: 100%; }
+.limites-formulario { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .6rem; align-items: end; }
+#cancelar { margin-top: .8rem; border-color: var(--mal); color: var(--mal); }
+.datos-mano:is(.por-dedo, .desglose, .comparacion) :is(th, td) { padding-block: .3rem; }
+.datos-mano:is(.por-dedo, .desglose, .comparacion) :is(th:first-child) { text-align: left; font-weight: 500; border-left: 0; }
+.configuraciones, .ejemplos { list-style: none; margin: 0; padding: 0; }
+.configuraciones li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .4rem 0; }
+.configuraciones b { margin-right: auto; overflow-wrap: anywhere; min-width: 0; }
+.configuraciones span { color: var(--bien); font-weight: 600; }
+.ejemplos { margin-top: .8rem; }
+.ejemplos li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .8rem; align-items: start; padding: .6rem 0 .6rem .8rem; border-top: 1px solid var(--linea); border-left: 4px solid var(--bien); }
+.ejemplos .mal { border-left-color: var(--mal); }
+.ejemplos p { margin: .1rem 0; }
+.ejemplos small { color: var(--suave); }
+.boton { display: inline-flex; align-items: center; padding: .45rem .8rem; border: 1px solid var(--linea); border-radius: 7px; text-decoration: none; }
+.boton:hover { border-color: var(--acento); }
+.letrero { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .4rem; padding: 1rem; background: rgb(0 0 0 / .45); color: #fff; font-size: clamp(1.1rem, 3.2vw, 2rem); font-weight: 600; text-align: center; text-shadow: 0 1px 4px #000; pointer-events: none; }
+.letrero b { font-size: 2.6em; line-height: 1; }
+.letrero.bien { background: rgb(10 90 50 / .75); }
+.letrero.mal { background: rgb(140 30 25 / .8); }
+
+/* En las páginas de entrenamiento, la imagen acompaña a la explicación al bajar. */
+@media (min-width: 60.01rem) and (min-height: 32rem) {
+  .entrenamiento .visor { position: sticky; top: .75rem; z-index: 1; }
+}
 /* Pantallas estrechas: una sola columna, con la cámara siempre arriba. */
 @media (max-width: 60rem) {
   .paneles { grid-template: "visor" "controles" "resultado" "seguimiento" "examen" / minmax(0, 1fr); gap: .75rem; }

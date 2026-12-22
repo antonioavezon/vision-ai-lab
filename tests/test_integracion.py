@@ -10,6 +10,7 @@ import shutil
 import socket
 import subprocess
 import tempfile
+import time
 import unittest
 import urllib.parse
 from pathlib import Path
@@ -70,6 +71,10 @@ class PruebaIntegracion(unittest.TestCase):
         r = self.script("ejecutar.sh")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(estado(), {"vision": True, "voz": True})
+        # Los límites iniciales están escritos en ambos servicios: deben ser iguales.
+        inicial = json.load(self.pedir("127.0.0.1", ruta="/api/configuraciones"))
+        vigentes = json.load(self.pedir("127.0.0.1", ruta="/estado", puerto=self.vision))
+        self.assertEqual(inicial["configuraciones"][0]["umbrales"], vigentes["umbrales"])
         self.assertEqual(self.codigo_ws("127.0.0.1"), 101)
 
         # Sin RED=si, nada responde en la dirección de red.
@@ -81,6 +86,39 @@ class PruebaIntegracion(unittest.TestCase):
         # La voz es opcional: si se detiene, el resto debe seguir funcionando.
         self.assertEqual(self.script("detener.sh", "voz").returncode, 0)
         self.assertEqual(estado(), {"vision": True, "voz": False})
+
+    def test_una_configuracion_guardada_sobrevive_a_un_reinicio(self):
+        """«vision» no guarda nada: «web» le recuerda los límites al conectarse alguien."""
+
+        def enviar(ruta, datos):
+            pagina = self.pedir("127.0.0.1", ruta="/entrenamiento/calibracion/")
+            cookie = pagina.getheader("Set-Cookie").split(";")[0]
+            r = self.pedir("127.0.0.1", "POST", ruta, body=json.dumps(datos), headers={
+                "Cookie": cookie, "X-CSRFToken": cookie.split("=")[1],
+                "Content-Type": "application/json",
+            })
+            cuerpo = json.load(r)
+            self.assertLess(r.status, 300, cuerpo)
+            return cuerpo
+
+        def vigentes():
+            return json.load(self.pedir("127.0.0.1", ruta="/estado", puerto=self.vision))["umbrales"]
+
+        self.assertEqual(self.script("ejecutar.sh", "vision", "web").returncode, 0)
+        nuevos = vigentes() | {"rectitud_minima": 0.5}
+        creadas = enviar("/api/configuraciones", {"nombre": "Prueba", "umbrales": nuevos})
+        enviar(f"/api/configuraciones/{creadas['configuraciones'][1]['id']}/activar", {})
+        self.assertEqual(vigentes(), nuevos)
+
+        self.script("detener.sh")
+        self.assertEqual(self.script("ejecutar.sh", "vision", "web").returncode, 0)
+        self.assertNotEqual(vigentes(), nuevos)
+        self.assertEqual(self.codigo_ws("127.0.0.1"), 101)
+        limite = time.monotonic() + 5
+        while vigentes() != nuevos and time.monotonic() < limite:
+            time.sleep(0.05)
+        self.assertEqual(vigentes(), nuevos)
+        self.assertTrue((self.copia / "datos" / "ejemplos.sqlite3").exists())
 
     def test_acceso_por_red_con_clave(self):
         ip = ip_de_red()

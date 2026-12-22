@@ -23,7 +23,7 @@ Las pruebas usan una cámara falsa y datos sintéticos. **La aplicación nunca l
 | Puño y de uno a cinco dedos extendidos | 8 | 0, 1, 2 y 5 con fotografías; 3 y 4 con manos construidas; con personas, pendiente (M15) |
 | Mano rotada | 8 | Superado girando fotografías y manos construidas; con personas, pendiente (M16) |
 | Movimientos rápidos; pérdida temporal del seguimiento | 9 | Superado con manos construidas; con personas, pendiente (M18 y M19) |
-| Iluminación insuficiente | 11 | — |
+| Iluminación insuficiente | 11 | Pendiente con personas: registrar una sesión con la condición «poca luz» |
 
 Objetivo de rendimiento: 30 FPS a 720p. Los resultados están en [`07`](07_RESULTADOS_PRUEBAS.md).
 
@@ -52,3 +52,6 @@ Objetivo de rendimiento: 30 FPS a 720p. Los resultados están en [`07`](07_RESUL
 | M19 | Empuñar la mano con el meñique hacia la cámara, la postura que fallaba en M8 | Conserva el lado, si antes se vio bien | Pendiente |
 | M20 | Recorrer las ocho etapas con la mano ante la cámara y en pausa | Cada explicación se entiende y coincide con lo que se ve | Pendiente |
 | M21 | En la etapa 6, doblar un dedo despacio | La marca cruza los límites y el estado cambia en ese momento | Pendiente |
+| M22 | Sesión guiada con ambas manos, para calibrar | Se completan las 14 posturas; anotar la exactitud | Pendiente |
+| M23 | Otra sesión con ambas manos, para evaluar, sin cambiar los límites después de verla | Anotar la exactitud y su margen | Pendiente |
+| M24 | Sesiones con «poca luz», «por el dorso» y «lejos» | El desglose muestra qué condición empeora el resultado | Pendiente |

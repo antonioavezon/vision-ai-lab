@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "ruff==0.17.8"]
+dev = ["pytest==9.2.0", "pytest-django==4.14.0", "ruff==0.17.8"]
 
 [tool.uv]
 package = false # es una aplicación, no una biblioteca instalable
@@ -19,6 +19,12 @@ package = false # es una aplicación, no una biblioteca instalable
 [tool.ruff]
 line-length = 100
 
+[tool.ruff.lint.extend-per-file-ignores]
+# Django define así las opciones de los modelos y las migraciones.
+"panel/models.py" = ["RUF012"]
+"panel/migrations/*" = ["RUF012"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+DJANGO_SETTINGS_MODULE = "configuracion.settings"

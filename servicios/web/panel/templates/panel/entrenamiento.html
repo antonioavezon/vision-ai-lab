@@ -18,11 +18,7 @@
   </div>
 
   <div class="panel zona-resultado">
-    <nav aria-label="Etapas">
-      <ol class="etapas-nav">
-        {% for etapa in etapas %}<li><a href="#{{ etapa.numero }}" title="{{ etapa.nombre }}" aria-label="Etapa {{ etapa.numero }}: {{ etapa.nombre }}">{{ etapa.numero }}</a></li>{% endfor %}
-      </ol>
-    </nav>
+    {% include "panel/partes/etapas_nav.html" %}
 
     {% for etapa in etapas %}
     <section class="etapa" id="etapa-{{ etapa.numero }}" aria-labelledby="t-etapa-{{ etapa.numero }}"{% if not forloop.first %} hidden{% endif %}>
@@ -92,7 +88,6 @@
       <a id="etapa-anterior" href="#1">Anterior</a>
       <a id="etapa-siguiente" href="#2">Siguiente</a>
     </div>
-    <p class="nota">La etapa 9, calibración y evaluación con tus propios ejemplos, llega en la fase 11.</p>
   </div>
 </div>
 {% endblock %}

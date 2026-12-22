@@ -27,6 +27,8 @@ services:
       CLAVE_ACCESO: ${CLAVE_ACCESO:-}
       URL_VISION: http://vision:8011
       URL_VOZ: http://voz:8012
+      DATOS: /datos
+    volumes: ["${DATOS:-./datos}:/datos:z"]
     ports: ["${DIRECCION_PUBLICA:-127.0.0.1}:${PUERTO_WEB:-8010}:8010"]
     networks: [interna, local]
     mem_limit: 256m

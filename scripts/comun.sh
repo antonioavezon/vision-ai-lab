@@ -12,6 +12,7 @@ fi
 export PUERTO_WEB="${PUERTO_WEB:-8010}" PUERTO_VISION="${PUERTO_VISION:-8011}" PUERTO_VOZ="${PUERTO_VOZ:-8012}"
 export TEMPERATURA_MAXIMA="${TEMPERATURA_MAXIMA:-95}"
 export RED="${RED:-no}"
+export DATOS="${DATOS:-$RAIZ/datos}" # ejemplos y clave de acceso; nunca se sube a Git
 export VOZ_MODELO="${VOZ_MODELO:-es_MX-ald-medium}"
 
 # Colores solo en una terminal: los registros y tuberías reciben texto limpio.
@@ -53,10 +54,10 @@ elegir_servicios() {
 # Clave para entrar desde otros equipos. Se crea una vez y se conserva en datos/,
 # que no se sube a Git. Para cambiarla, borra el archivo o define CLAVE_ACCESO en .env.
 preparar_clave() {
-    local archivo="$RAIZ/datos/clave_acceso"
+    local archivo="$DATOS/clave_acceso"
     if [[ -z "${CLAVE_ACCESO:-}" ]]; then
         if [[ ! -s "$archivo" ]]; then
-            mkdir -p "$RAIZ/datos"
+            mkdir -p "$DATOS"
             # Sin letras ni números que se confundan entre sí (0 y o, 1 y l).
             (umask 077 && python3 -c "import secrets; c = lambda: ''.join(secrets.choice('abcdefghjkmnpqrstuvwxyz23456789') for _ in range(4)); print(c() + '-' + c())" >"$archivo")
         fi

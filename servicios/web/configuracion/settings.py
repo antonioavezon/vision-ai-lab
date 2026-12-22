@@ -1,6 +1,7 @@
 """Configuración de Django. Solo se activa lo que el proyecto ya utiliza."""
 
 import os
+from pathlib import Path
 
 from django.core.management.utils import get_random_secret_key
 from django.utils.csp import CSP
@@ -40,6 +41,19 @@ TEMPLATES = [
 
 # Esta cabecera solo tiene efecto con HTTPS; en una IP por HTTP, el navegador la rechaza.
 SECURE_CROSS_ORIGIN_OPENER_POLICY = None
+
+# Ejemplos de calibración y evaluación. Fuera del código y de Git.
+# arrancar.sh sitúa el proceso en servicios/web; el contenedor define DATOS.
+DATOS = Path(os.environ.get("DATOS", "../../datos"))
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": DATOS / "ejemplos.sqlite3",
+        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 5},
+    }
+}
+# Un ejemplo ocupa unos 60 KB. El valor de Django (2,5 MB) sobra, pero se deja explícito.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1_000_000
 
 LANGUAGE_CODE = "es"
 TIME_ZONE = "America/Santiago"

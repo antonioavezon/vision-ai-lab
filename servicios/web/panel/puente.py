@@ -5,17 +5,35 @@ la cámara nunca queda expuesto, y la clave se comprueba en un solo lugar.
 """
 
 import asyncio
+import logging
 
+from asgiref.sync import sync_to_async
 from django.conf import settings
+from django.db import DatabaseError
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, WebSocketException
 
 from .acceso import websocket_permitido
+from .calibracion import umbrales_activos
+from .servicios import ErrorVision, aplicar_umbrales
+
+registro = logging.getLogger(__name__)
 
 # «vision» solo acepta este origen. Ninguna página web puede tenerlo.
 ORIGEN_INTERNO = "http://web.vision-ai-lab.internal"
 NO_PERMITIDO = 1008
 NO_DISPONIBLE = 1013
+
+
+async def _aplicar_configuracion() -> None:
+    """«vision» no guarda nada: al conectar se le recuerdan los límites elegidos.
+
+    La cámara solo funciona con alguien conectado, así que siempre usa los correctos.
+    """
+    try:
+        await sync_to_async(lambda: aplicar_umbrales(umbrales_activos()))()
+    except (ErrorVision, DatabaseError):
+        registro.exception("No se pudieron aplicar los límites guardados")
 
 
 async def puente(scope, receive, send) -> None:
@@ -43,6 +61,7 @@ async def puente(scope, receive, send) -> None:
 
     async with vision:
         await send({"type": "websocket.accept"})
+        await _aplicar_configuracion()
         tareas = [asyncio.create_task(hacia_el_navegador()), asyncio.create_task(hacia_vision())]
         try:
             terminadas, _ = await asyncio.wait(tareas, return_when=asyncio.FIRST_COMPLETED)

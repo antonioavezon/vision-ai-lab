@@ -1,0 +1,116 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block titulo %}Calibración y evaluación · Vision AI Lab{% endblock %}
+{% block clase %}ancho{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'panel/calibracion.js' %}"></script>{% endblock %}
+{% block contenido %}
+<h1 class="oculto">Calibración y evaluación</h1>
+<div class="paneles entrenamiento">
+  {% include "panel/partes/visor.html" %}
+
+  <div class="panel zona-controles">
+    {% include "panel/partes/controles.html" %}
+    <p id="aviso" class="aviso" role="alert" hidden></p>
+    <p id="ahora" class="resultado"></p>
+  </div>
+
+  <div class="panel zona-resultado">
+    {% include "panel/partes/etapas_nav.html" %}
+    <h2 class="titulo-etapa">9. Calibración y evaluación</h2>
+    <p>Muestra una postura, indica cuál es, y la aplicación compara. Así se mide cuánto acierta <b>con tus manos</b>.</p>
+    <p class="nota">Ajustar los límites no reentrena el modelo de IA: solo cambia cómo se interpretan sus puntos.</p>
+
+    <section aria-labelledby="t-registrar">
+      <h3 id="t-registrar">Registrar ejemplos</h3>
+      <label class="casilla"><input type="checkbox" id="autorizo"> <span>Autorizo guardar en este equipo los puntos y medidas de mi mano. Nunca se guarda la imagen.</span></label>
+
+      <fieldset id="formulario" class="formulario" disabled>
+        <legend class="oculto">Datos del ejemplo</legend>
+        <div class="ajustes">
+          <label>Usarlo para
+            <select id="conjunto">
+              <option value="calibracion">Calibrar los límites</option>
+              <option value="evaluacion">Evaluar el resultado final</option>
+            </select>
+          </label>
+        </div>
+        <details>
+          <summary>Condiciones de la prueba</summary>
+          <div class="opciones-condicion">
+            {% for c in condiciones %}<label class="casilla"><input type="checkbox" name="condicion" value="{{ c }}"> {{ c }}</label>{% endfor %}
+          </div>
+        </details>
+
+        <h4>Sesión guiada</h4>
+        <p class="nota">Te pide siete posturas por mano, con una cuenta atrás. Con ambas tarda unos dos minutos.</p>
+        <div class="ajustes">
+          <button type="button" class="principal" data-guiada="derecha izquierda">Ambas manos</button>
+          <button type="button" data-guiada="derecha">Solo la derecha</button>
+          <button type="button" data-guiada="izquierda">Solo la izquierda</button>
+        </div>
+
+        <h4>Un solo ejemplo</h4>
+        <div class="ajustes">
+          <label>Mano
+            <select id="lado"><option value="derecha">Derecha</option><option value="izquierda">Izquierda</option></select>
+          </label>
+        </div>
+        <div class="esperados">
+          {% for dedo in dedos %}<label>{{ dedo|capfirst }}
+            <select data-esperado="{{ dedo }}"><option>extendido</option><option>doblado</option><option>parcialmente doblado</option></select>
+          </label>{% endfor %}
+        </div>
+        <button type="button" id="registrar">Registrar en 3 segundos</button>
+      </fieldset>
+      <button type="button" id="cancelar" hidden>Cancelar</button>
+      <p id="registro" class="nota" role="status"></p>
+    </section>
+
+    <section aria-labelledby="t-metricas">
+      <h3 id="t-metricas">Resultados</h3>
+      <div class="ajustes">
+        <label>Ejemplos de <select id="metricas-conjunto"><option value="calibracion">calibración</option><option value="evaluacion">evaluación</option></select></label>
+      </div>
+      <p id="exactitud" class="resultado"></p>
+      <p id="intervalo" class="nota"></p>
+      <div id="metricas" hidden>
+        <dl class="medidas" id="metricas-lista"></dl>
+        <table class="datos-mano por-dedo">
+          <thead><tr><th>Dedo</th><th>Aciertos</th><th>Dudas</th><th>Al revés</th></tr></thead>
+          <tbody id="metricas-dedos"></tbody>
+        </table>
+        <p class="nota"><b>Duda</b>: respondió «parcialmente doblado» o «indeterminado», o no vio la mano. <b>Al revés</b>: afirmó lo contrario, el error más serio.</p>
+        <details><summary>Desglose por postura, mano y condición</summary><table class="datos-mano desglose"><thead><tr><th>Grupo</th><th>Aciertos</th><th>Pruebas</th></tr></thead><tbody id="metricas-grupos"></tbody></table></details>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-limites">
+      <h3 id="t-limites">Límites</h3>
+      <ul id="configuraciones" class="configuraciones"></ul>
+      <details>
+        <summary>Probar otros límites</summary>
+        <form id="limites" class="limites-formulario"></form>
+        <div class="ajustes"><button type="button" id="comparar">Comparar con los que se usan</button></div>
+        <p class="nota">La comparación usa solo los ejemplos de calibración. Los de evaluación se reservan: si ajustaras los límites mirándolos, dejarían de indicar cómo funciona con ejemplos nuevos.</p>
+        <div id="comparacion" hidden>
+          <table class="datos-mano comparacion">
+            <thead><tr><th>En calibración</th><th>En uso</th><th>Propuestos</th></tr></thead>
+            <tbody id="comparacion-cuerpo"></tbody>
+          </table>
+          <form id="guardar" class="ajustes"><label>Nombre <input id="nombre" maxlength="40" required autocomplete="off"></label><button>Guardar configuración</button></form>
+        </div>
+      </details>
+    </section>
+
+    <section aria-labelledby="t-ejemplos">
+      <h3 id="t-ejemplos">Ejemplos guardados</h3>
+      <div class="ajustes">
+        <a class="boton" href="{% url 'exportar' 'csv' %}">Exportar CSV</a>
+        <a class="boton" href="{% url 'exportar' 'json' %}">Exportar JSON</a>
+        <button type="button" id="borrar-todos" disabled>Borrar todos</button>
+      </div>
+      <ul id="ejemplos" class="ejemplos"></ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

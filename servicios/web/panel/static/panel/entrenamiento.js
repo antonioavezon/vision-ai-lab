@@ -35,7 +35,7 @@ const tabla = new TablaPuntos(
 
 const visor = new Visor({
   anatomia(anatomia) {
-    for (const panel of [tabla, geometria, medidores]) panel.definirAnatomia(anatomia);
+    for (const panel of [tabla, geometria]) panel.definirAnatomia(anatomia);
   },
   fotograma() {
     linea.anotar(visor.manos);
@@ -45,7 +45,10 @@ const visor = new Visor({
   },
   estado() {
     if (visor.ultimo) tabla.actualizar(visor.ultimo, visor.manos, true);
-    if (visor.estado) actualizarAjustes(visor.estado);
+    if (visor.estado) {
+      actualizarAjustes(visor.estado);
+      medidores.definirLimites(visor.estado.umbrales);
+    }
     actualizar(true);
   },
   borrar() {
@@ -216,13 +219,13 @@ function irA(numeroEtapa, enfocar) {
   etapa = numeroEtapa;
   for (let i = 1; i <= TOTAL; i++) $(`etapa-${i}`).hidden = i !== etapa;
   for (const a of document.querySelectorAll(".etapas-nav a")) {
-    if (a.hash === `#${etapa}`) a.setAttribute("aria-current", "step");
+    if (a.dataset.etapa === String(etapa)) a.setAttribute("aria-current", "step");
     else a.removeAttribute("aria-current");
   }
-  for (const [id, destino] of [["etapa-anterior", etapa - 1], ["etapa-siguiente", etapa + 1]]) {
-    $(id).hidden = destino < 1 || destino > TOTAL;
-    $(id).href = `#${destino}`;
-  }
+  $("etapa-anterior").hidden = etapa === 1;
+  $("etapa-anterior").href = `#${etapa - 1}`;
+  // Tras la última, sigue la calibración, que tiene su propia página.
+  $("etapa-siguiente").href = etapa < TOTAL ? `#${etapa + 1}` : "calibracion/";
   aplicarEspejo();
   actualizar(true);
   if (enfocar) $(`t-etapa-${etapa}`).focus({ preventScroll: true });

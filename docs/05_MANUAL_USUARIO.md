@@ -1,6 +1,6 @@
 # 05 · Manual de usuario
 
-Describe lo que ya funciona (Fase 10). Se ampliará en cada fase.
+Describe lo que ya funciona (Fase 11). Se ampliará en cada fase.
 
 ## 1. Abrir la aplicación
 
@@ -136,6 +136,34 @@ y si interviene la IA o es cálculo. En pausa, puedes recorrerlas todas sobre la
 
 La cámara y la resolución se eligen en la página «Cámara»; aquí se usa la misma selección.
 
+### Etapa 9: calibración y evaluación
+
+Mide cuánto acierta la aplicación **con tus manos**.
+
+1. Enciende la cámara y marca la autorización. Sin ella no se guarda nada.
+2. Elige para qué usarás los ejemplos: **calibrar** o **evaluar**.
+3. Pulsa **Ambas manos** en la sesión guiada. Sobre la imagen verás cada postura y una cuenta atrás. Quédate quieto cuando lo indique.
+4. Mira los **Resultados**. Si te equivocaste de postura, borra ese ejemplo: contaría como un fallo de la aplicación.
+
+Cuando no se ve la mano, se repite una vez. Si vuelve a ocurrir, se anota como fallo: no detectar una mano también es un error.
+
+| Resultado | Significado |
+|---|---|
+| Posturas correctas | Aciertan los cinco dedos a la vez |
+| Duda | Respondió «parcialmente doblado» o «indeterminado», o no vio la mano |
+| Al revés | Afirmó lo contrario de lo correcto |
+| Estabilidad | Cuánto se mantuvo el resultado durante el segundo registrado |
+| «Podría estar entre…» | Con pocas pruebas la exactitud es incierta. El margen se estrecha al registrar más |
+
+**Ajustar los límites.** En «Probar otros límites» cambia los valores y compáralos con los que se usan. Si mejoran, guárdalos con un
+nombre y pulsa «Usar». Esto **no reentrena el modelo**: cambia cómo se interpretan sus puntos.
+
+**Por qué dos conjuntos.** Calibra con unos ejemplos y evalúa con otros. Si ajustas los límites hasta acertar unos ejemplos, acertarlos ya
+no demuestra nada. Por eso la comparación solo usa los de calibración.
+
+**Tus datos.** Se guardan los puntos y medidas de la mano, nunca la imagen, en `datos/ejemplos.sqlite3`. Puedes borrarlos uno a uno o todos,
+y exportarlos en CSV o JSON.
+
 ## 4. «Cómo funciona» y «Acerca de»
 
 La primera muestra las etapas del proyecto y si cada servicio responde. La segunda presenta al autor, cuyos datos están en
@@ -159,7 +187,7 @@ dura hasta reiniciar; para fijarlo, usa `TEMPERATURA_MAXIMA` en `.env`.
 
 ## 6. Privacidad
 
-- Ninguna imagen se guarda. Solo sale del equipo si activas el acceso por red, y únicamente hacia quien entre con la clave.
+- Ninguna imagen se guarda, tampoco al registrar ejemplos. Solo sale del equipo si activas el acceso por red, y únicamente hacia quien entre con la clave.
 - Todos los que entren ven y manejan la misma cámara.
 - La cámara se apaga unos 5 segundos después de cerrar la página o cambiar de sección. Al recargar, continúa.
 - Ninguna otra página web puede conectarse a la cámara.

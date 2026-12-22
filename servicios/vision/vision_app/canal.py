@@ -24,7 +24,6 @@ import anyio
 from fastapi import WebSocket, WebSocketDisconnect
 
 from .analisis.anatomia import HUESOS, PUNTOS
-from .analisis.clasificacion import INICIALES
 from .analisis.geometria import ARTICULACIONES
 from .contratos import (
     ClasificacionDedo,
@@ -88,7 +87,6 @@ def describir_anatomia() -> dict:
         "puntos": [asdict(p) for p in PUNTOS],
         "huesos": HUESOS,
         "articulaciones": ARTICULACIONES,
-        "umbrales": asdict(INICIALES),
     }
 
 

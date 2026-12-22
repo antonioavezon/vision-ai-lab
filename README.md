@@ -4,8 +4,8 @@ Aplicación web **local** para aprender, paso a paso, cómo una inteligencia art
 
 **Autor:** Antonio Avezon, ingeniero especializado en desarrollo informático, tecnologías asistidas con inteligencia artificial.
 
-> **Estado: Fase 10 de 14.** Detecta y sigue hasta dos manos en vivo, indica qué dedos están extendidos o doblados, y permite
-> recorrer una por una las ocho etapas que llevan a ese resultado.
+> **Estado: Fase 11 de 14.** Detecta y sigue hasta dos manos en vivo, indica qué dedos están extendidos o doblados, explica cada
+> etapa y permite medir cuánto acierta con tus propias manos.
 > El detalle está en [PROGRESS.md](PROGRESS.md).
 
 ## Propósito
@@ -15,7 +15,7 @@ cámara, qué aporta el modelo de IA y qué es simple cálculo matemático.
 
 - **Todo ocurre en tu equipo.** Ninguna imagen se guarda ni se envía a internet. Si lo activas, puedes verla desde otro equipo de tu red.
 - **No inventa.** Si falta información, lo dice.
-- **Es un laboratorio.** Cada etapa se puede observar, medir y, más adelante, calibrar.
+- **Es un laboratorio.** Cada etapa se puede observar, medir y calibrar.
 
 ## Componentes
 
@@ -30,6 +30,7 @@ La aplicación son tres servicios que se comunican entre sí:
 ```text
 servicios/   código de cada servicio
 scripts/     instalar, ejecutar, cerrar, verificar y probar
+datos/       tus ejemplos y la clave de acceso (solo en tu equipo, no están en Git)
 modelos/     modelos de IA (se descargan, no están en Git)
 docs/        documentación de cada fase
 ```

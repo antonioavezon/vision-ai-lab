@@ -21,6 +21,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Estado de cada dedo, conteo, orientación y motivo de la decisión (Fase 8).
 - Seguimiento de cada mano, estabilización configurable, línea de tiempo e historial (Fase 9).
 - Sección «Entrenamiento» con las ocho etapas y motor de interpretación en español (Fase 10).
+- Registro de ejemplos con sesión guiada, métricas, comparación de límites y exportación a CSV y JSON (Fase 11).
 
 ### Corregido
 

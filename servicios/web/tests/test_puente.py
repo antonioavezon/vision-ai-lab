@@ -13,6 +13,7 @@ from websockets.sync.server import serve
 from configuracion.asgi import application
 from panel.puente import ORIGEN_INTERNO
 
+pytestmark = pytest.mark.django_db(transaction=True)
 IMAGEN = bytes(range(256)) * 2000  # 512 KB: más que un fotograma de la cámara
 
 

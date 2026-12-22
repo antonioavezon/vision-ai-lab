@@ -6,15 +6,19 @@ from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket
+from fastapi import FastAPI, HTTPException, WebSocket
+from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .analisis.analizador import Analizador
+from .analisis.analizador import Analizador, Criterio
+from .analisis.clasificacion import Umbrales, clasificar_mano
+from .analisis.geometria import medir_mano
 from .analisis.mediapipe_manos import ManosMediaPipe
 from .analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
 from .canal import Canal, describir_resultado
 from .captura.camaras import listar_camaras
 from .captura.webcam import Webcam
+from .contratos import Dedo, EstadoDedo, Lado, Mano, Punto
 from .monitor.proteccion import Proteccion
 from .monitor.recursos import Medidor
 from .motor import Motor
@@ -32,16 +36,49 @@ def crear_servicio() -> Servicio:
 
     ajustes = Ajustes()
     fluctuacion = Fluctuacion()
+    criterio = Criterio()
 
     def crear_procesador() -> Analizador:
         fluctuacion.reiniciar()
         return Analizador(
             lambda: ManosMediaPipe(MODELOS / "hand_landmarker.task"),
             Rastreador(ajustes, fluctuacion),
+            criterio,
         )
 
     motor = Motor(Webcam, crear_procesador, proteccion)
-    return Servicio(motor, proteccion, ajustes, fluctuacion, Medidor().medir, listar_camaras)
+    return Servicio(
+        motor, proteccion, ajustes, fluctuacion, criterio, Medidor().medir, listar_camaras
+    )
+
+
+def leer_umbrales(datos: dict) -> Umbrales:
+    try:
+        return Umbrales.desde(datos)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+class ManoGuardada(BaseModel):
+    """Puntos de una mano registrada como ejemplo. Nunca incluye la imagen."""
+
+    ancho: int
+    alto: int
+    puntos_imagen: list[tuple[float, float, float]] = Field(min_length=21, max_length=21)
+    puntos_metros: list[tuple[float, float, float]] = Field(min_length=21, max_length=21)
+
+    def clasificar(self, umbrales: Umbrales) -> list[EstadoDedo]:
+        en_imagen, en_metros = (
+            tuple(Punto(*p) for p in puntos) for puntos in (self.puntos_imagen, self.puntos_metros)
+        )
+        mano = Mano(Lado.DERECHA, 1.0, en_imagen, en_metros)  # el lado no influye en los dedos
+        dedos = clasificar_mano(mano, medir_mano(mano), self.ancho, self.alto, umbrales)
+        return [dedos[d].estado for d in Dedo]
+
+
+class PeticionClasificar(BaseModel):
+    umbrales: dict
+    manos: list[ManoGuardada]
 
 
 def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
@@ -83,6 +120,20 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
             "modelo": motor.modelo,
             "resultado": describir_resultado(ultimo) if ultimo else None,
         }
+
+    @app.put("/umbrales")
+    async def cambiar_umbrales(datos: dict):
+        app.state.servicio.criterio.umbrales = leer_umbrales(datos)
+        return datos
+
+    @app.post("/clasificar")
+    def clasificar(peticion: PeticionClasificar):
+        """Vuelve a clasificar manos guardadas, con los límites que se indiquen.
+
+        Así los ejemplos se evalúan con las mismas reglas que la cámara en vivo.
+        """
+        umbrales = leer_umbrales(peticion.umbrales)
+        return {"estados": [m.clasificar(umbrales) for m in peticion.manos]}
 
     @app.websocket("/ws")
     async def canal(ws: WebSocket):

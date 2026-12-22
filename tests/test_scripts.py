@@ -16,7 +16,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 # La configuración personal del .env no debe influir en las pruebas.
-AJENAS = ("RED", "CLAVE_ACCESO", "VOZ_MODELO", "TEMPERATURA_MAXIMA", "PUERTO_WEB", "PUERTO_VISION")
+AJENAS = ("DATOS", "RED", "CLAVE_ACCESO", "VOZ_MODELO", "TEMPERATURA_MAXIMA", "PUERTO_WEB", "PUERTO_VISION")
 ENTORNO_LIMPIO = {k: v for k, v in os.environ.items() if k not in AJENAS}
 
 

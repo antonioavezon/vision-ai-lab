@@ -1,0 +1,7 @@
+<nav aria-label="Etapas">
+  <ol class="etapas-nav">
+    {% url 'entrenamiento' as recorrido %}
+    {% for etapa in etapas %}<li><a href="{{ recorrido }}#{{ etapa.numero }}" data-etapa="{{ etapa.numero }}" title="{{ etapa.nombre }}" aria-label="Etapa {{ etapa.numero }}: {{ etapa.nombre }}">{{ etapa.numero }}</a></li>{% endfor %}
+    <li><a href="{% url 'calibracion' %}" title="Calibración y evaluación" aria-label="Etapa 9: Calibración y evaluación"{% if request.resolver_match.url_name == 'calibracion' %} aria-current="step"{% endif %}>9</a></li>
+  </ol>
+</nav>

@@ -192,3 +192,11 @@ difícil, no hay nada anterior en qué apoyarse.
 
 Comprobado con manos construidas: conservan su identidad si cambia el orden en que las entrega el modelo, al moverse a unos 2 m/s, al
 cruzarse y al perderse durante 0,3 segundos. Mientras una mano no se ve, no se muestra nada: nunca se inventa su posición.
+
+## 9. Calibración y evaluación (Fase 11)
+
+**Todavía no hay resultados con manos del usuario.** Esta sección se completará con las pruebas M22 a M24.
+
+El funcionamiento se comprobó con fotografías conocidas en lugar de la cámara: la postura correcta se registra como acierto, otra distinta
+como fallo del dedo que corresponde, y la ausencia de mano como «no detectada». Las métricas se verificaron con casos calculados a mano y
+con valores de referencia del intervalo de Wilson.

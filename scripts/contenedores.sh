@@ -14,6 +14,7 @@ case "${1:-}" in
             [[ -z "$(pids_de "$s")" ]] || { fallo "$s ya está en marcha sin contenedor; ejecuta scripts/detener.sh"; exit 1; }
         done
         if [[ "$RED" == si ]]; then preparar_clave; export DIRECCION_PUBLICA=0.0.0.0; fi
+        mkdir -p "$DATOS" # si la creara Docker, pertenecería al administrador
         docker compose build
         docker compose up --detach --wait # espera a que las pruebas de salud pasen
         ok "Interfaz: http://127.0.0.1:$PUERTO_WEB"

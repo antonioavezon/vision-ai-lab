@@ -7,6 +7,8 @@
 - Pedir autorización antes de usar `sudo`, tocar servicios del sistema o guardar imágenes de la cámara.
 - No detener procesos ajenos al proyecto ni modificar modelos de otras carpetas.
 - No llamar «reentrenamiento» a un ajuste de umbrales.
+- No usar los ejemplos de evaluación para ajustar límites.
+- Las pruebas nunca deben escribir en `datos/`: contiene los ejemplos del usuario.
 - Mantener separados IA, cálculo determinístico e interpretación.
 
 ## Convenciones

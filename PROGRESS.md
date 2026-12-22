@@ -16,8 +16,9 @@ local del autor; desde `fase-8` se publican con cada etapa.
 | Acceso por red y móvil | Terminado; falta probar con un móvil real |
 | 8 · Clasificación y conteo | Aprobada (etiqueta `fase-8`); validación manual pendiente |
 | 9 · Seguimiento y estabilización | Aprobada (etiqueta `fase-9`); validación manual pendiente |
-| 10 · Dashboard de entrenamiento | Terminada, **pendiente de aprobación y validación manual** |
-| 11 a 14 | No iniciadas |
+| 10 · Dashboard de entrenamiento | Aprobada (etiqueta `fase-10`); validación manual pendiente |
+| 11 · Calibración y evaluación | Terminada, **pendiente de aprobación y de ejemplos reales** |
+| 12 a 14 | No iniciadas |
 
 ## Fase 0 · 22-12-2026
 
@@ -196,3 +197,20 @@ y 2 de integración.
 repaso completo de la página «Cámara», que se reorganizó por dentro; y tres etapas con la cámara real.
 
 **Pendiente:** validación manual M9 a M21 y Docker.
+
+## Fase 11 · 22-12-2026
+
+**Hecho:** registro de ejemplos con autorización, sesión guiada, métricas con margen de incertidumbre, comparación de límites,
+configuraciones con nombre y exportación.
+
+**Pruebas (`scripts/probar.sh --camara`):** 273 superadas: 158 de visión, 3 con la cámara real, 99 de web, 2 de voz, 8 de los scripts
+y 3 de integración.
+
+**Segunda comprobación:** una sesión guiada completa en un navegador, con posturas correctas, equivocadas y sin mano.
+
+**Errores encontrados y corregidos:**
+
+- Una ruta relativa habría permitido que las pruebas de integración escribieran en los ejemplos del usuario.
+- En escritorio, la cuenta atrás quedaba fuera de la pantalla al bajar hasta el formulario.
+
+**Pendiente:** ejemplos reales (M22 a M24), el resto de la validación manual y Docker.

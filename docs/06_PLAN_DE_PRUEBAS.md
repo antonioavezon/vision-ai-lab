@@ -1,0 +1,47 @@
+# 06 · Plan de pruebas
+
+## 1. Tipos de prueba
+
+| Tipo | Cómo | Cuándo |
+|---|---|---|
+| Unitarias e integración | `scripts/probar.sh` | Antes de cada commit |
+| Con la cámara real | `scripts/probar.sh --camara` (la enciende unos segundos, no guarda imágenes) | Al cambiar la captura |
+| En navegador | Manejo automático de la aplicación real | Al cerrar cada fase |
+| Manual | Una persona ante la cámara | Al cerrar cada fase; sección 3 |
+
+Las pruebas usan una cámara falsa y datos sintéticos. **La aplicación nunca los usa.**
+
+## 2. Escenarios del encargo
+
+| Escenario | Fase | Estado |
+|---|---:|---|
+| Detención y reinicio del procesamiento | 4 | Superado: automático y navegador |
+| Desconexión de la webcam | 4 | Superado con cámara falsa. La real es integrada y no se puede desconectar: **pendiente** con una USB |
+| Sin manos; rostro sin manos; mano junto al rostro | 5 | Superado con fotografías; con personas, pendiente (M6 y M7) |
+| Mano izquierda, derecha y ambas | 5 | Superado con fotografías; con una persona, superado con una excepción (M8) |
+| Mano parcialmente visible | 6 | Pendiente con personas (M10) |
+| Puño y de uno a cinco dedos extendidos | 8 | — |
+| Mano rotada | 8 | — |
+| Movimientos rápidos; pérdida temporal del seguimiento | 9 | — |
+| Iluminación insuficiente | 11 | — |
+
+Objetivo de rendimiento: 30 FPS a 720p. Los resultados están en [`07`](07_RESULTADOS_PRUEBAS.md).
+
+## 3. Validación manual
+
+| N.º | Prueba | Resultado esperado | Estado |
+|---:|---|---|---|
+| M1 | Escuchar ambas voces (`docs/03`, sección 6) | Se entienden y suenan naturales | Pendiente |
+| M2 | Iniciar y moverse ante la cámara | Imagen fluida y sin retraso visible | Pendiente |
+| M3 | Levantar la mano derecha con «Imagen espejo» activa | Aparece a la derecha, como en un espejo | Pendiente |
+| M4 | Pulsar «Detener» | La luz de la cámara se apaga | Pendiente |
+| M5 | Cerrar la pestaña con la cámara en marcha | La luz se apaga en unos 5 segundos | Pendiente |
+| M6 | Mostrar solo el rostro durante 30 segundos | «No se detecta ninguna mano» todo el tiempo | Pendiente |
+| M7 | Acercar una mano al rostro | El recuadro sigue la mano, no la cara | Pendiente |
+| M8 | Mostrar la mano derecha, la izquierda y ambas, por la palma y por el dorso | Lado correcto, con y sin espejo | **Superada con una excepción** (22-12-2026): ver [`07`](07_RESULTADOS_PRUEBAS.md), sección 1 |
+| M9 | Abrir la mano, cerrarla y girarla con «Huesos», «Puntos» y «Nombres de los dedos» | Cada color sigue a su dedo | Pendiente |
+| M10 | Sacar parte de la mano de la imagen y tapar algunos dedos | Los puntos visibles siguen en su sitio; anotar qué ocurre con los ocultos | Pendiente |
+| M11 | Pausar y elegir puntos en la tabla y sobre la imagen | Se resalta el punto elegido | Pendiente |
+| M12 | Doblar y estirar lentamente un dedo con «Ángulos» activo | El ángulo baja al doblar y sube al estirar | Pendiente |
+| M13 | Mantener la mano abierta y girarla, inclinarla y alejarla | Los ángulos cambian poco; anotar en qué postura cambian más | Pendiente |
+| M14 | Entrar desde un móvil real por `ip:puerto` | Pide la clave, muestra la cámara arriba y solo se desplaza en vertical | Pendiente |

@@ -1,0 +1,168 @@
+import json
+
+import pytest
+from conftest import esperar
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from vision_app import app as modulo
+from vision_app import canal
+from vision_app.captura.camaras import Camara, Modo
+from vision_app.monitor.proteccion import Proteccion
+from vision_app.monitor.recursos import Recursos
+from vision_app.motor import EstadoCamara, Motor
+from vision_app.servicio import Servicio
+
+# Dirección completa: si no, el cliente se presenta como «testserver» y se rechaza por eso.
+CANAL = "ws://127.0.0.1/ws"
+ORIGEN = {"Origin": "http://web.vision-ai-lab.internal"}
+INICIAR = {"orden": "iniciar", "camara": "/dev/video0", "ancho": 1280, "alto": 720}
+CAMARAS = (Camara("/dev/video0", "Prueba", (Modo(1280, 720, 30),)),)
+
+
+@pytest.fixture
+def cliente(camara, procesador):
+    def crear():
+        p = Proteccion()
+        return Servicio(
+            Motor(camara, procesador, p),
+            p,
+            medir=lambda: Recursos(cpu_c=50.0),
+            listar_camaras=lambda: CAMARAS,
+            gracia_s=0.05,
+        )
+
+    with TestClient(modulo.crear_app(crear), base_url="http://127.0.0.1") as c:
+        yield c
+
+
+def motor_de(cliente):
+    return cliente.app.state.servicio.motor
+
+
+def recibir(ws, tipo):
+    """Devuelve el siguiente mensaje del tipo pedido: «fotograma», «estado» o «aviso»."""
+    while True:
+        m = ws.receive()
+        if m.get("bytes"):
+            if tipo == "fotograma":
+                largo = int.from_bytes(m["bytes"][:4], "little")
+                return json.loads(m["bytes"][4 : 4 + largo]), m["bytes"][4 + largo :]
+        elif (datos := json.loads(m["text"]))["tipo"] == tipo:
+            return datos
+
+
+def test_salud_y_estado(cliente):
+    assert cliente.get("/health").json() == {"status": "healthy"}
+    assert cliente.get("/estado").json()["modelo"] == "sin cargar"
+
+
+def test_distingue_sin_manos_de_sin_analisis(cliente, procesador):
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        ws.send_json(INICIAR)
+        datos, _ = recibir(ws, "fotograma")
+        assert datos["manos"] == []
+        procesador.falla_al_analizar = True
+        while datos["manos"] is not None:
+            ws.send_json({"mostrado": datos["id"]})
+            datos, _ = recibir(ws, "fotograma")
+        assert recibir(ws, "estado")["modelo"] == "error"
+
+
+def test_rechaza_un_dominio_ajeno(cliente):
+    assert cliente.get("/health", headers={"Host": "malicioso.example"}).status_code == 400
+
+
+def test_la_anatomia_llega_una_vez_antes_que_los_fotogramas(cliente):
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        primero = ws.receive_json()
+        assert primero["tipo"] == "anatomia"
+        assert len(primero["puntos"]) == 21
+        assert ws.receive_json()["tipo"] == "estado"
+
+
+@pytest.mark.parametrize(
+    "origen",
+    [
+        {},
+        {"Origin": "https://malicioso.example"},
+        {"Origin": "http://127.0.0.1:8010"},
+        {"Origin": "http://web.vision-ai-lab.internal.malicioso.example"},
+        {"Origin": "null"},
+    ],
+)
+def test_ninguna_otra_pagina_puede_ver_la_camara(cliente, origen):
+    with pytest.raises(WebSocketDisconnect), cliente.websocket_connect(CANAL, headers=origen):
+        pass
+
+
+def test_iniciar_entrega_fotogramas_y_mide_el_retardo(cliente):
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        assert recibir(ws, "estado")["camara"]["estado"] == "detenida"
+        ws.send_json(INICIAR)
+        datos, jpeg = recibir(ws, "fotograma")
+        assert (datos["ancho"], datos["alto"], jpeg) == (1280, 720, b"\xff\xd8jpeg")
+        ws.send_json({"mostrado": datos["id"]})
+        siguiente, _ = recibir(ws, "fotograma")
+        assert siguiente["id"] > datos["id"]
+        assert motor_de(cliente).retardo.mediana_ms() is not None
+
+
+def test_un_navegador_lento_no_acumula_fotogramas(cliente):
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        ws.send_json(INICIAR)
+        primero, _ = recibir(ws, "fotograma")
+        motor = motor_de(cliente)
+        esperar(lambda: motor.ultimo.fotograma.id >= primero["id"] + 20)
+        ws.send_json({"mostrado": primero["id"]})
+        segundo, _ = recibir(ws, "fotograma")
+        assert segundo["id"] >= primero["id"] + 20  # se saltó los atrasados
+
+
+@pytest.mark.parametrize(
+    "mensaje",
+    [
+        "no es json",
+        "[]",
+        '{"orden": "otra"}',
+        '{"orden": "limite", "grados": 300}',
+        '{"orden": "limite", "grados": "95"}',
+        json.dumps(INICIAR | {"camara": "/etc/passwd"}),
+        json.dumps(INICIAR | {"ancho": 5000}),
+    ],
+)
+def test_ordenes_invalidas_avisan_sin_cortar_la_conexion(cliente, mensaje):
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        ws.send_text(mensaje)
+        assert recibir(ws, "aviso")["texto"]
+        assert motor_de(cliente).estado is EstadoCamara.DETENIDA
+        ws.send_json({"orden": "limite", "grados": 80})
+        esperar(lambda: cliente.app.state.servicio.proteccion.limite_c == 80)
+
+
+def test_al_cerrar_la_pagina_se_apaga_la_camara(cliente, camara):
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        ws.send_json(INICIAR)
+        recibir(ws, "fotograma")
+        assert camara.abiertas == 1
+    esperar(lambda: camara.abiertas == 0)
+    assert motor_de(cliente).estado is EstadoCamara.DETENIDA
+
+
+def test_una_pagina_congelada_no_mantiene_la_camara_encendida(cliente, camara, monkeypatch):
+    monkeypatch.setattr(canal, "ESPERA_CONFIRMACION_S", 0.05)
+    monkeypatch.setattr(canal, "MAXIMO_SIN_CONFIRMAR_S", 0.2)
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        ws.send_json(INICIAR)
+        recibir(ws, "fotograma")  # nunca lo confirma
+        esperar(lambda: camara.abiertas == 0)
+
+
+def test_la_camara_sigue_si_queda_otra_pestana(cliente, camara):
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as una:
+        with cliente.websocket_connect(CANAL, headers=ORIGEN) as otra:
+            otra.send_json(INICIAR)
+            recibir(otra, "fotograma")
+        recibir(una, "estado")
+        recibir(una, "estado")  # más de un segundo: muy superior a la espera de apagado
+        assert camara.abiertas == 1

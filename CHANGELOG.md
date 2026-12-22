@@ -1,0 +1,28 @@
+# Registro de cambios
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
+
+## [Sin publicar]
+
+### Añadido
+
+- Diagnóstico del entorno, plan por fases y documentación inicial (Fase 0).
+- Evaluación tecnológica y script para medir el modelo (Fase 1).
+- Entornos por servicio, modelos verificados, scripts de gestión y primeras pruebas (Fase 2).
+- Servicios `vision` y `web`, página de inicio, contratos entre módulos y contenedores (Fase 3).
+- Webcam en vivo, controles, mediciones del equipo y protección térmica (Fase 4).
+- Detección de hasta dos manos con su lado, recuadro y explicación de cada paso (Fase 5).
+- Los 21 puntos de cada mano, esqueleto por dedo, tabla de coordenadas y selección de puntos (Fase 6).
+- README con instalación, ejecución y cierre paso a paso.
+- Ángulos, longitudes y rectitud de cada dedo, con el cálculo explicado paso a paso (Fase 7).
+- Página «Acerca de».
+- Acceso desde otros equipos de la red por un solo puerto, con clave.
+- Diseño para móvil con la cámara fija arriba.
+
+### Corregido
+
+- Tecnología de aceleración GPU y versiones de Python de MediaPipe en el diagnóstico.
+
+### Cambiado
+
+- Se retira Django Channels: `vision` transmite directamente al navegador.

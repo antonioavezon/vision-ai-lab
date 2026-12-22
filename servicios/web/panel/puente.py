@@ -1,0 +1,57 @@
+"""Une el WebSocket del navegador con el del servicio de visión.
+
+Gracias a este puente basta con abrir un puerto hacia la red: el servicio que controla
+la cámara nunca queda expuesto, y la clave se comprueba en un solo lugar.
+"""
+
+import asyncio
+
+from django.conf import settings
+from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed, WebSocketException
+
+from .acceso import websocket_permitido
+
+# «vision» solo acepta este origen. Ninguna página web puede tenerlo.
+ORIGEN_INTERNO = "http://web.vision-ai-lab.internal"
+NO_PERMITIDO = 1008
+NO_DISPONIBLE = 1013
+
+
+async def puente(scope, receive, send) -> None:
+    await receive()  # websocket.connect
+    if scope["path"] != "/ws" or not websocket_permitido(scope):
+        await send({"type": "websocket.close", "code": NO_PERMITIDO})
+        return
+    url = settings.URL_VISION.replace("http", "ws", 1) + "/ws"
+    try:
+        # Sin compresión: las imágenes ya son JPEG y comprimirlas otra vez solo gasta CPU.
+        vision = await connect(url, origin=ORIGEN_INTERNO, max_size=None, compression=None)
+    except (OSError, WebSocketException):  # OSError incluye el tiempo de espera agotado
+        await send({"type": "websocket.close", "code": NO_DISPONIBLE})
+        return
+
+    async def hacia_el_navegador() -> None:
+        async for mensaje in vision:
+            tipo = "bytes" if isinstance(mensaje, bytes) else "text"
+            await send({"type": "websocket.send", tipo: mensaje})
+        await send({"type": "websocket.close", "code": NO_DISPONIBLE})
+
+    async def hacia_vision() -> None:
+        while (mensaje := await receive())["type"] != "websocket.disconnect":
+            await vision.send(mensaje.get("text") or "")
+
+    async with vision:
+        await send({"type": "websocket.accept"})
+        tareas = [asyncio.create_task(hacia_el_navegador()), asyncio.create_task(hacia_vision())]
+        try:
+            terminadas, _ = await asyncio.wait(tareas, return_when=asyncio.FIRST_COMPLETED)
+            for tarea in terminadas:
+                error = tarea.exception()
+                # Que uno de los dos lados se desconecte es lo normal.
+                if error and not isinstance(error, ConnectionClosed | OSError):
+                    raise error
+        finally:
+            for tarea in tareas:
+                tarea.cancel()
+            await asyncio.gather(*tareas, return_exceptions=True)

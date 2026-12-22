@@ -1,0 +1,31 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block scripts %}<script src="{% static 'panel/estado.js' %}" defer></script>{% endblock %}
+{% block titulo %}Cómo funciona · Vision AI Lab{% endblock %}
+{% block contenido %}
+<h1>Cómo una máquina reconoce una mano</h1>
+<p class="entrada">Cada imagen pasa por ocho etapas. Las irás viendo por separado a medida que se construyan.</p>
+
+<section aria-labelledby="t-estado">
+  <h2 id="t-estado">Servicios</h2>
+  <ul class="servicios" id="servicios" data-url="{% url 'estado' %}">
+    <li data-servicio="web"><b>Interfaz</b><span>Páginas y consultas</span><output>Comprobando…</output></li>
+    <li data-servicio="vision"><b>Visión</b><span>Cámara y reconocimiento</span><output>Comprobando…</output></li>
+    <li data-servicio="voz"><b>Voz</b><span>Lectura en voz alta (opcional)</span><output>Comprobando…</output></li>
+  </ul>
+  <noscript><p>Activa JavaScript para ver el estado de los servicios.</p></noscript>
+</section>
+
+<section aria-labelledby="t-etapas">
+  <h2 id="t-etapas">El recorrido de una imagen</h2>
+  <ol class="etapas">
+    {% for etapa in etapas %}
+    <li>
+      <h3>{{ etapa.nombre }}</h3>
+      <p>{{ etapa.descripcion }}</p>
+      <p class="datos"><span class="origen" data-origen="{{ etapa.origen }}">{{ etapa.origen }}</span> Fase {{ etapa.fase }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endblock %}

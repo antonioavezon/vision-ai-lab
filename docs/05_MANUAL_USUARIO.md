@@ -1,0 +1,126 @@
+# 05 · Manual de usuario
+
+Describe lo que ya funciona (Fase 7). Se ampliará en cada fase.
+
+## 1. Abrir la aplicación
+
+```bash
+scripts/ejecutar.sh
+```
+
+Abre <http://127.0.0.1:8010>. Para cerrarla por completo: `scripts/detener.sh`.
+
+Para usarla desde el móvil u otro equipo, sigue los pasos del [README](../README.md).
+
+## 2. Pantalla «Cámara»
+
+En el móvil, la imagen queda fija arriba y el resto se desplaza por debajo. Las capas y la elección de cámara están en **Opciones de
+imagen**.
+
+### Panel izquierdo: la imagen
+
+| Control | Qué hace |
+|---|---|
+| **Iniciar** | Enciende la cámara |
+| **Pausar / Reanudar** | Congela la imagen para examinarla; **la cámara sigue encendida** |
+| **Detener** | Apaga la cámara, la libera para otros programas y borra la imagen |
+| **Cámara / Resolución** | Se pueden cambiar con la cámara en marcha |
+| **Buscar cámaras** | Actualiza la lista tras conectar otra |
+| **Imagen espejo** | Solo cambia cómo la ves; el análisis usará siempre la original |
+
+Las casillas **Mostrar sobre la imagen** activan cada capa por separado, también con la imagen en pausa:
+
+- **Recuadro:** rodea cada mano. Naranja para la izquierda y celeste para la derecha.
+- **Izquierda o derecha:** el nombre de la mano.
+- **Huesos** y **Puntos:** el esqueleto, con un color por dedo y la palma en blanco.
+- **Números:** el identificador de cada punto, del 0 al 20.
+- **Nombres de los dedos** y **Coordenadas de las puntas.**
+- **Ángulos** y **Largo de los huesos:** si la mano se ve pequeña, se omiten los textos que no caben junto a su hueso; acércala.
+
+Solo aparecen las cámaras y resoluciones que entregan imágenes en formato MJPG.
+
+### Examinar la mano
+
+Bajo la imagen hay dos tablas desplegables. Elige un punto en ellas, o pulsando sobre la imagen, para resaltarlo; púlsalo otra vez
+para quitarlo. Con dos manos, el selector **Mano** indica cuál se muestra.
+
+**Ángulos y distancias**
+
+| Medida | Significado |
+|---|---|
+| Ángulo | 180° es una articulación recta; cuanto menor, más doblada. La 1.ª es la más cercana a la palma |
+| Largo | Suma de los huesos del dedo |
+| Rectitud | Distancia directa entre los extremos dividida por la que sigue el dedo. 1 es recto |
+
+Al elegir una articulación, el cuadro **Cálculo en…** muestra los pasos con los números de tu mano.
+
+**Coordenadas de los 21 puntos**
+
+| Coordenadas | Qué significan |
+|---|---|
+| En la imagen, en píxeles | x e y desde la esquina superior izquierda de la imagen **sin espejar**. z es la profundidad respecto de la muñeca: negativa si está más cerca de la cámara |
+| En el espacio, en centímetros | Posición estimada en tres dimensiones, desde el centro de la mano |
+
+**Los puntos ocultos también tienen coordenadas**, porque el modelo las estima. Pueden ser menos precisas, y el modelo no avisa de
+cuáles son.
+
+### Panel derecho: resultado y explicación
+
+- **Resultado:** cuántas manos se detectan (hasta dos) y cuáles son.
+- **Cómo se obtuvo:** cada paso, con su origen: cámara, cálculo o IA.
+
+La **confianza** es la que da el modelo sobre si la mano es izquierda o derecha. No indica cuán seguro está de que haya una mano.
+
+**Limitaciones conocidas.** Las manos pequeñas o muy tapadas pueden no detectarse: en una foto de prueba con los brazos cruzados no
+encuentra ninguna. Acercar la mano y mostrarla completa ayuda.
+
+### Mediciones
+
+| Medida | Significado |
+|---|---|
+| Capturados por segundo | Imágenes que entrega la cámara |
+| Procesados por segundo | Imágenes que el servicio deja pasar. Baja si se pausa o si la CPU se calienta |
+| Preparar la imagen | Tiempo en descomprimirla |
+| Inferencia del modelo | Tiempo que tarda la IA en buscar manos y sus puntos |
+| Mostrados por segundo | Imágenes que dibuja el navegador |
+| Retardo hasta la pantalla | Desde que el programa recibe la imagen hasta que el navegador la dibuja. No incluye lo que tarda la propia cámara |
+
+«No disponible» significa que esa medida no existe en este momento o en este equipo; nunca se inventa un valor.
+
+## 3. «Cómo funciona» y «Acerca de»
+
+La primera muestra las etapas del proyecto y si cada servicio responde. La segunda presenta al autor, cuyos datos están en
+`servicios/web/panel/autor.py`.
+
+## 4. Protección por temperatura
+
+Con el límite inicial de 95 °C:
+
+| Temperatura de CPU | Efecto |
+|---:|---|
+| 85 °C | Aviso |
+| 90 °C | Se procesa una de cada dos imágenes |
+| 95 °C | El procesamiento se pausa |
+| Menos de 85 °C | Se reanuda solo |
+
+Actúa cuando la temperatura se mantiene tres segundos. Si cambias el límite, los demás valores se mueven con él. El cambio
+dura hasta reiniciar; para fijarlo, usa `TEMPERATURA_MAXIMA` en `.env`.
+
+**Para verlo en acción:** escribe un límite inferior a la temperatura actual, pulsa «Aplicar» y espera tres segundos.
+
+## 5. Privacidad
+
+- Ninguna imagen se guarda. Solo sale del equipo si activas el acceso por red, y únicamente hacia quien entre con la clave.
+- Todos los que entren ven y manejan la misma cámara.
+- La cámara se apaga unos 5 segundos después de cerrar la página o cambiar de sección. Al recargar, continúa.
+- Ninguna otra página web puede conectarse a la cámara.
+
+## 6. Mensajes
+
+| Mensaje | Qué hacer |
+|---|---|
+| «No se pudo abrir la cámara…» | Cierra la videollamada o el programa que la use y pulsa «Iniciar» |
+| «La cámara dejó de entregar imágenes. Reintentando…» | Revisa la conexión; se recupera sola |
+| «El modelo no está disponible…» | Ejecuta `scripts/verificar_entorno.sh` y reinicia |
+| «Sin conexión con el servicio de visión» | Ejecuta `scripts/ejecutar.sh` |
+| «No se encontró ninguna cámara compatible» | Conéctala y pulsa «Buscar cámaras» |

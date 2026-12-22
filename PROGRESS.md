@@ -1,0 +1,155 @@
+# Progreso
+
+El repositorio público comienza con las fases 0 a 7 en un solo commit. Las etiquetas `fase-0` a `fase-7` pertenecen al historial
+local del autor.
+
+| Fase | Estado |
+|---:|---|
+| 0 · Diagnóstico | Aprobada (etiqueta `fase-0`) |
+| 1 · Evaluación tecnológica | Aprobada (etiqueta `fase-1`) |
+| 2 · Preparación del entorno | Aprobada (etiqueta `fase-2`) |
+| 3 · Estructura base | Aprobada (etiqueta `fase-3`); **prueba con Docker pendiente** |
+| 4 · Captura y visualización | Aprobada (etiqueta `fase-4`); **validación manual pendiente** |
+| 5 · Detección de manos | Aprobada (etiqueta `fase-5`), con una limitación conocida |
+| 6 · Puntos anatómicos | Aprobada (etiqueta `fase-6`); validación manual pendiente |
+| 7 · Ángulos y distancias | Aprobada (etiqueta `fase-7`); validación manual pendiente |
+| Acceso por red y móvil | Terminado; falta probar con un móvil real |
+| 8 a 14 | No iniciadas |
+
+## Fase 0 · 22-12-2026
+
+**Hecho:** inspección no destructiva, medición real de la cámara y consulta de versiones publicadas.
+
+**Segunda comprobación:**
+
+| Dato | Primera fuente | Segunda fuente |
+|---|---|---|
+| Temperatura de CPU | `sensors` (96 °C) | `/sys/class/thermal` (97 °C) |
+| 30 FPS a 720p | Modos declarados por la cámara | Captura de 120 fotogramas |
+| Modelo de manos | Tamaño igual al oficial (7 819 105 bytes) | MD5 igual al oficial |
+| GPU | `lspci` | `nvidia-smi` |
+
+**Sin comprobar:** ver la sección 11 del [diagnóstico](docs/01_DIAGNOSTICO_ENTORNO.md).
+
+## Fase 1 · 22-12-2026
+
+**Hecho:** consulta de documentación oficial y mediciones en un entorno desechable. Resultados en
+[`docs/02`](docs/02_EVALUACION_TECNOLOGICA.md).
+
+**Segunda comprobación:**
+
+| Dato | Primera | Segunda |
+|---|---|---|
+| CPU con 4 hilos | 6,25 ms | 5,73 ms, y 5,77 ms sin red |
+| GPU | 9,60 y 9,42 ms | 9,53 ms |
+| Izquierda y derecha | Documentación oficial | Imagen original y espejada |
+| Un solo dueño de la cámara | Conocimiento previo | Segundo proceso rechazado |
+
+**Errores corregidos:** la Fase 0 atribuía a OpenGL ES la aceleración GPU de MediaPipe; es WebGPU sobre Vulkan.
+
+**Pendiente de validación manual:** calidad de las voces y rendimiento con manos reales ante la cámara.
+
+## Fase 2 · 22-12-2026
+
+**Hecho:** tres entornos con versiones fijadas, seis modelos y archivos de prueba verificados, y siete scripts.
+
+**Pruebas (`scripts/probar.sh`):** 15 superadas: 4 de visión, 1 de web, 2 de voz y 8 de los scripts.
+
+**Segunda comprobación, aparte de las pruebas:**
+
+| Comprobación | Resultado |
+|---|---|
+| Verificar antes de instalar | Falla, como debe |
+| Descarga oficial completa en una carpeta vacía, con espacios en la ruta | Los 6 archivos verificados |
+| Servicio de voz real: iniciar, sintetizar, detener | WAV recibido; puerto y procesos liberados |
+| Modelo alterado en un byte | Detectado y restaurado |
+| Django cambiado a otra versión | Detectado y corregido |
+| Debilitar a propósito la marca de los procesos | La prueba correspondiente falla, como debe |
+
+**Pendiente de validación manual:** escuchar la voz (sección 6 de [`docs/03`](docs/03_INSTALACION_Y_CONFIGURACION.md)).
+
+## Fase 3 · 22-12-2026
+
+**Hecho:** servicios `vision` y `web`, página de inicio, contratos, contenedores y [`docs/04`](docs/04_ARQUITECTURA.md).
+
+**Pruebas (`scripts/probar.sh`):** 26 superadas: 9 de visión, 6 de web, 2 de voz, 8 de los scripts y 1 de integración.
+
+**Segunda comprobación:**
+
+| Comprobación | Resultado |
+|---|---|
+| Página en un navegador real: escritorio, móvil, claro y oscuro | Correcta, sin desbordes |
+| Detener `voz` y después `web` con la página abierta | Lo refleja correctamente |
+| Tres contenedores con Podman | Sanos; el modelo reconoce ambas manos |
+| Cámara dentro de un contenedor (Podman) | 29,9 FPS a 720p |
+
+**Error encontrado y corregido:** `vision` no arrancaba en el contenedor, porque calculaba una ruta que allí no existe.
+
+**Pendiente:** repetir la validación con Docker, incluido el bloqueo de salida a internet de `web` y `vision`.
+
+## Fase 4 · 22-12-2026
+
+**Hecho:** cámara en vivo por WebSocket, controles, selectores, espejo, mediciones, protección térmica y manual de usuario.
+
+**Pruebas (`scripts/probar.sh --camara`):** 68 superadas: 47 de visión, 3 con la cámara real, 7 de web, 2 de voz, 8 de los
+scripts y 1 de integración.
+
+**Segunda comprobación, con la aplicación y la webcam reales en un navegador (sin guardar imágenes):**
+
+| Comprobación | Resultado |
+|---|---|
+| 1280×720 | 30,0 FPS capturados, procesados y mostrados; 27 ms de retardo |
+| Pausar, reanudar, cambiar a 640×480 y detener | Correcto; al detener, la cámara queda libre |
+| Límite térmico por debajo de la temperatura real | Se pausa y luego se reanuda |
+| Cámara usada por otro programa | Mensaje claro; funciona al reintentar |
+| Página de otro origen | Rechazada |
+
+**Errores encontrados y corregidos:**
+
+- La cámara seguía encendida al salir de la página, porque el navegador la conservaba congelada con la conexión abierta.
+- Las pruebas de origen pasaban por un motivo equivocado. Ahora fallan si se quita la protección.
+
+**Pendiente:** validación manual M1 a M5 ([`docs/06`](docs/06_PLAN_DE_PRUEBAS.md)), desconexión con una cámara USB y Docker.
+
+## Fase 5 · 22-12-2026
+
+**Hecho:** detección de hasta dos manos con MediaPipe, lado, recuadro, capas activables y explicación de cada paso.
+
+**Pruebas (`scripts/probar.sh --camara`):** 88 superadas: 67 de visión, 3 con la cámara real, 7 de web, 2 de voz, 8 de los scripts
+y 1 de integración.
+
+**Segunda comprobación:** aplicación en un navegador con la cámara real (rendimiento y memoria) y con una fotografía conocida
+(posición de recuadros y etiquetas, con y sin espejo). El análisis también funciona en un contenedor sin red. Resultados en
+[`docs/07`](docs/07_RESULTADOS_PRUEBAS.md).
+
+**Error encontrado y corregido:** al cerrarse una conexión en mal momento, una cancelación podía aparecer como error. Fallaba en 2
+de 24 repeticiones; tras el cambio, en ninguna de 40.
+
+**Validación manual:** el usuario probó la detección con sus manos e informó un solo error, descrito en `docs/07`. No informó
+incidencias en las demás pruebas, que siguen sin confirmación expresa. Docker continúa pendiente.
+
+## Fase 6 · 22-12-2026
+
+**Hecho:** 21 puntos con nombre y coordenadas en píxeles y centímetros, esqueleto por dedo, siete capas activables y selección de
+puntos. Además, un README con los pasos de uso.
+
+**Pruebas (`scripts/probar.sh --camara`):** 96 superadas: 75 de visión, 3 con la cámara real, 7 de web, 2 de voz, 8 de los scripts
+y 1 de integración.
+
+**Segunda comprobación:** puntos dibujados y revisados a la vista en tres manos; interfaz probada en un navegador con fotografías
+conocidas; rendimiento con una mano real. Los pasos del README se siguieron en una copia limpia del proyecto.
+
+**Pendiente:** validación manual M9 a M11 ([`docs/06`](docs/06_PLAN_DE_PRUEBAS.md)) y Docker.
+
+## Fase 7 · 22-12-2026
+
+**Hecho:** ángulos de las 15 articulaciones, longitud de los huesos y rectitud de cada dedo, con el cálculo explicado con los números
+de la mano del usuario. Página «Acerca de».
+
+**Pruebas (`scripts/probar.sh --camara`):** 117 superadas: 95 de visión, 3 con la cámara real, 8 de web, 2 de voz, 8 de los scripts
+y 1 de integración.
+
+**Segunda comprobación:** en un navegador, los 15 ángulos mostrados coinciden con los que se obtienen del coseno que explica la
+interfaz. La comparación entre 2D y 3D está en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md).
+
+**Pendiente:** validación manual M9 a M13, datos del autor en «Acerca de» y Docker.

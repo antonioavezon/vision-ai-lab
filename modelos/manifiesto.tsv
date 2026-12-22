@@ -1,0 +1,12 @@
+# sha256	ruta dentro de modelos/	origen oficial
+fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1	hand_landmarker.task	https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+6ca4b9bc22b3fa19792c212822186fa0f34cb73c1bdced6be83e4038aa946e10	voces/es_MX-ald-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_MX/ald/medium/es_MX-ald-medium.onnx
+94bd0137c7736b2b13ec5c04943e4a0a121b2793ad4bf20c64d625365839edc9	voces/es_MX-ald-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_MX/ald/medium/es_MX-ald-medium.onnx.json
+d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07	voces/es_ES-davefx-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx
+7d82d069eccca0f87963bd23c33166fe1ef6d24a6b231543931bfe692397f256	voces/es_ES-davefx-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json
+70cbeb38e198c9862202e0979c21a99b40ca980d3e7b250176c85b1636a40f12	pruebas/dos_manos.jpg	https://storage.googleapis.com/mediapipe-tasks/hand_landmarker/woman_hands.jpg
+a6f11efaa834706db23f275b6115058fa87fc7f14362681e6abe14e82749de3e	pruebas/retrato.jpg	https://storage.googleapis.com/mediapipe-assets/portrait.jpg
+240c082e80128ff1ca8a83ce645e2ba4d8bc30f0967b7991cf5fa375bab489e1	pruebas/manos_izquierdas.jpg	https://storage.googleapis.com/mediapipe-assets/left_hands.jpg
+4b5134daa4cb60465535239535f9f74c2842aba3aa5fd30bf04ef5678f93d87f	pruebas/manos_derechas.jpg	https://storage.googleapis.com/mediapipe-assets/right_hands.jpg
+2aee0e3a69ba5f0d3287597e61d265f4f3ac2a44ccec198dddd2639b0c8ef7ba	pruebas/rostro_y_mano.jpg	https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/thumbs_up.jpg
+ecf8ca2611d08fa25948a4fc10710af9120e88243a54da6356bacea17ff3e36e	pruebas/indice.jpg	https://storage.googleapis.com/mediapipe-assets/pointing_up.jpg

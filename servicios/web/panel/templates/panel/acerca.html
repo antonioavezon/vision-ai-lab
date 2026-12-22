@@ -1,0 +1,22 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Acerca de · Vision AI Lab{% endblock %}
+{% block contenido %}
+<h1>Acerca de Vision AI Lab</h1>
+<p class="entrada">Un laboratorio local para aprender, paso a paso, cómo una inteligencia artificial reconoce una mano ante la cámara.</p>
+
+<section class="autor" aria-labelledby="t-autor">
+  <h2 id="t-autor">Autor</h2>
+  <p><b>{{ autor.nombre }}</b>, {{ autor.descripcion }}</p>
+</section>
+
+<section class="texto">
+  <h2>Propósito</h2>
+  <p>La mayoría de las aplicaciones de visión artificial solo entregan un resultado. Esta muestra cómo se llega a él: qué entrega la cámara, qué aporta el modelo de inteligencia artificial y qué es cálculo matemático.</p>
+
+  <h2>Privacidad</h2>
+  <p>Las imágenes de la cámara se procesan en este equipo. No se guardan ni se envían a internet, y no se reconoce la identidad de nadie.</p>
+
+  <h2>Tecnología</h2>
+  <p>El modelo que localiza las manos es MediaPipe Hand Landmarker, de Google, ya entrenado. Los ángulos, las distancias y los textos se calculan aquí, sin IA. La aplicación usa además OpenCV, FastAPI, Django y Piper.</p>
+</section>
+{% endblock %}

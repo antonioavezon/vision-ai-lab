@@ -1,0 +1,120 @@
+"""Inicia los tres servicios reales, juntos, en puertos libres.
+
+Usa una carpeta temporal con enlaces a los servicios: su marca es distinta, así
+que no interfiere con los servicios que ya estén en marcha.
+"""
+
+import http.client
+import json
+import shutil
+import socket
+import subprocess
+import tempfile
+import unittest
+import urllib.parse
+from pathlib import Path
+
+from test_scripts import ENTORNO_LIMPIO, RAIZ, puerto_libre
+
+
+def ip_de_red():
+    """Dirección de este equipo en la red. No envía nada: solo consulta la ruta."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.0.2.1", 9))
+        except OSError:
+            return None
+        return s.getsockname()[0]
+
+
+class PruebaIntegracion(unittest.TestCase):
+    def setUp(self):
+        self.copia = Path(tempfile.mkdtemp(prefix="visionlab-"))
+        self.addCleanup(shutil.rmtree, self.copia, ignore_errors=True)
+        shutil.copytree(RAIZ / "scripts", self.copia / "scripts")
+        for carpeta in ("servicios", "modelos"):
+            (self.copia / carpeta).symlink_to(RAIZ / carpeta)
+        self.web, self.vision, self.voz = puerto_libre(), puerto_libre(), puerto_libre()
+        self.entorno = ENTORNO_LIMPIO | {
+            "PUERTO_WEB": str(self.web),
+            "PUERTO_VISION": str(self.vision),
+            "PUERTO_VOZ": str(self.voz),
+        }
+        self.addCleanup(self.script, "detener.sh")
+
+    def script(self, *orden):
+        return subprocess.run(
+            [self.copia / "scripts" / orden[0], *orden[1:]],
+            env=self.entorno, capture_output=True, text=True, timeout=90,
+        )
+
+    def pedir(self, host, metodo="GET", ruta="/", puerto=None, **resto):
+        c = http.client.HTTPConnection(host, puerto or self.web, timeout=5)
+        self.addCleanup(c.close)
+        c.request(metodo, ruta, **resto)
+        return c.getresponse()
+
+    def codigo_ws(self, host, cookie=""):
+        """101 si el servidor acepta abrir el WebSocket del video."""
+        origen = f"http://{host}:{self.web}"
+        return self.pedir(host, ruta="/ws", headers={
+            "Connection": "Upgrade", "Upgrade": "websocket", "Origin": origen, "Cookie": cookie,
+            "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "MDEyMzQ1Njc4OWFiY2RlZg==",
+        }).status
+
+    def test_los_tres_servicios_se_comunican(self):
+        def estado():
+            datos = json.load(self.pedir("127.0.0.1", ruta="/api/estado"))
+            return {s["nombre"]: s["activo"] for s in datos["servicios"]}
+
+        r = self.script("ejecutar.sh")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(estado(), {"vision": True, "voz": True})
+        self.assertEqual(self.codigo_ws("127.0.0.1"), 101)
+
+        # Sin RED=si, nada responde en la dirección de red.
+        if ip := ip_de_red():
+            for puerto in (self.web, self.vision, self.voz):
+                with self.assertRaises(ConnectionRefusedError):
+                    self.pedir(ip, puerto=puerto)
+
+        # La voz es opcional: si se detiene, el resto debe seguir funcionando.
+        self.assertEqual(self.script("detener.sh", "voz").returncode, 0)
+        self.assertEqual(estado(), {"vision": True, "voz": False})
+
+    def test_acceso_por_red_con_clave(self):
+        ip = ip_de_red()
+        if not ip:
+            self.skipTest("Este equipo no está conectado a ninguna red")
+        self.entorno["RED"] = "si"
+        r = self.script("ejecutar.sh", "vision", "web")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"http://{ip}:{self.web}", r.stdout)
+        archivo = self.copia / "datos" / "clave_acceso"
+        clave = archivo.read_text().strip()
+        self.assertIn(clave, r.stdout)
+        self.assertEqual(archivo.stat().st_mode & 0o777, 0o600)
+
+        # «vision» no debe quedar expuesto en ningún caso.
+        with self.assertRaises(ConnectionRefusedError):
+            self.pedir(ip, puerto=self.vision)
+
+        self.assertEqual(self.pedir(ip).getheader("Location"), "/entrar/")
+        self.assertEqual(self.codigo_ws(ip), 403)
+
+        galletas = self.pedir(ip, ruta="/entrar/")
+        csrf = galletas.getheader("Set-Cookie").split(";")[0]
+        entrada = self.pedir(
+            ip, "POST", "/entrar/",
+            body=urllib.parse.urlencode({"clave": clave, "csrfmiddlewaretoken": csrf.split("=")[1]}),
+            headers={"Cookie": csrf, "Content-Type": "application/x-www-form-urlencoded",
+                     "Origin": f"http://{ip}:{self.web}"},
+        )
+        self.assertEqual((entrada.status, entrada.getheader("Location")), (302, "/"))
+        acceso = entrada.getheader("Set-Cookie").split(";")[0]
+        self.assertEqual(self.pedir(ip, headers={"Cookie": acceso}).status, 200)
+        self.assertEqual(self.codigo_ws(ip, acceso), 101)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,40 @@
+# Entornos y cachés
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+
+# Modelos: se descargan con un script
+*.task
+*.onnx
+*.onnx.json
+*.tflite
+*.gguf
+
+# Datos personales y de ejecución
+/datos/
+*.sqlite3
+*.log
+*.pid
+*.wav
+*.mp4
+*.webm
+
+# Editores y sistema
+.idea/
+.vscode/
+.DS_Store
+
+# Archivos de ejecución y modelos
+/.run/
+/modelos/*
+!/modelos/manifiesto.tsv

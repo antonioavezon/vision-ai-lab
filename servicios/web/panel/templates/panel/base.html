@@ -1,0 +1,26 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Vision AI Lab{% endblock %}</title>
+  <link rel="icon" href="{% static 'panel/icono.svg' %}">
+  <link rel="stylesheet" href="{% static 'panel/estilos.css' %}">
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <header class="cabecera">
+    <a class="marca" href="{% url 'camara' %}">Vision AI Lab</a>
+    {% block navegacion %}<nav aria-label="Principal">
+      {% with actual=request.resolver_match.url_name %}
+      <a href="{% url 'camara' %}"{% if actual == 'camara' %} aria-current="page"{% endif %}>Cámara</a>
+      <a href="{% url 'recorrido' %}"{% if actual == 'recorrido' %} aria-current="page"{% endif %}>Cómo funciona</a>
+      {% endwith %}
+      <span class="pendiente">Entrenamiento <small>Fase 10</small></span>
+      <span class="pendiente">Consulta <small>Fase 12</small></span>
+      <a href="{% url 'acerca' %}"{% if request.resolver_match.url_name == 'acerca' %} aria-current="page"{% endif %}>Acerca de</a>
+    </nav>{% endblock %}
+  </header>
+  <main class="{% block clase %}{% endblock %}">{% block contenido %}{% endblock %}</main>
+</body>
+</html>

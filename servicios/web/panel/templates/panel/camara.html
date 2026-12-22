@@ -1,0 +1,131 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block titulo %}Cámara · Vision AI Lab{% endblock %}
+{% block clase %}ancho{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'panel/camara.js' %}"></script>{% endblock %}
+{% block contenido %}
+<h1 class="oculto">Cámara</h1>
+<div class="paneles">
+
+  <div class="visor">
+    <canvas id="imagen" width="1280" height="720" role="img" aria-label="Imagen en vivo de la cámara"></canvas>
+    <canvas id="capas" width="1280" height="720" aria-hidden="true"></canvas>
+    <p id="visor-mensaje" class="visor-mensaje" role="status">Conectando…</p>
+  </div>
+
+  <section class="panel zona-controles" aria-label="Controles">
+    <div class="controles">
+      <button id="iniciar" class="principal" disabled>Iniciar</button>
+      <button id="pausar" disabled>Pausar</button>
+      <button id="detener" disabled>Detener</button>
+      <label class="casilla"><input type="checkbox" id="espejo"> Imagen espejo</label>
+    </div>
+
+    <details id="opciones" class="opciones" open>
+    <summary>Opciones de imagen</summary>
+    <fieldset class="capas">
+      <legend>Mostrar sobre la imagen</legend>
+      <label class="casilla"><input type="checkbox" data-capa="recuadro"> Recuadro</label>
+      <label class="casilla"><input type="checkbox" data-capa="lado"> Izquierda o derecha</label>
+      <label class="casilla"><input type="checkbox" data-capa="huesos"> Huesos</label>
+      <label class="casilla"><input type="checkbox" data-capa="puntos"> Puntos</label>
+      <label class="casilla"><input type="checkbox" data-capa="numeros"> Números</label>
+      <label class="casilla"><input type="checkbox" data-capa="dedos"> Nombres de los dedos</label>
+      <label class="casilla"><input type="checkbox" data-capa="coordenadas"> Coordenadas de las puntas</label>
+      <label class="casilla"><input type="checkbox" data-capa="angulos"> Ángulos</label>
+      <label class="casilla"><input type="checkbox" data-capa="distancias"> Largo de los huesos (cm)</label>
+    </fieldset>
+
+    <div class="ajustes">
+      <label>Cámara <select id="camara" disabled></select></label>
+      <label>Resolución <select id="resolucion" disabled></select></label>
+      <button id="buscar">Buscar cámaras</button>
+    </div>
+    </details>
+    <p id="aviso" class="aviso" role="alert" hidden></p>
+  </section>
+
+  <section class="panel zona-examen">
+    <h2>Examinar la mano</h2>
+    <p id="puntos-vacio" class="nota">Muestra una mano a la cámara para ver sus medidas.</p>
+    <div id="puntos-contenido" hidden>
+      <p class="nota">Pulsa «Pausar» para congelar la imagen y examinarla. Elige un punto en las tablas o sobre la imagen para resaltarlo.</p>
+      <div class="ajustes">
+        <label>Mano <select id="puntos-mano"></select></label>
+      </div>
+
+      <details open>
+        <summary>Ángulos y distancias</summary>
+        <table class="datos-mano angulos">
+          <thead>
+            <tr><th rowspan="2">Dedo</th><th colspan="3">Ángulo en cada articulación</th><th rowspan="2">Largo (cm)</th><th rowspan="2">Rectitud</th></tr>
+            <tr><th>1.ª</th><th>2.ª</th><th>3.ª</th></tr>
+          </thead>
+          <tbody id="geometria-cuerpo"></tbody>
+        </table>
+        <p class="nota">Las articulaciones van de la palma a la punta. <b>Rectitud</b>: distancia directa entre los extremos del dedo dividida por la que se recorre siguiendo sus huesos; 1 es un dedo recto. Palma, de la muñeca al nudillo del dedo medio: <b id="geometria-palma"></b>.</p>
+        <div class="calculo">
+          <h3 id="calculo-titulo"></h3>
+          <ol id="calculo-pasos"></ol>
+          <p id="calculo-lectura" class="nota"></p>
+        </div>
+        <p class="nota">Las medidas en centímetros son una estimación del modelo a partir de una sola cámara, no una medición exacta.</p>
+      </details>
+
+      <details>
+        <summary>Coordenadas de los 21 puntos</summary>
+        <div class="ajustes">
+          <label>Coordenadas
+            <select id="puntos-unidad">
+              <option value="px">En la imagen, en píxeles</option>
+              <option value="cm">En el espacio, en centímetros</option>
+            </select>
+          </label>
+        </div>
+        <table class="datos-mano puntos">
+          <thead><tr><th>N.º</th><th>Punto</th><th>x</th><th>y</th><th>z</th></tr></thead>
+          <tbody id="puntos-cuerpo"></tbody>
+        </table>
+        <p id="puntos-ayuda" class="nota"></p>
+      </details>
+    </div>
+  </section>
+
+  <section class="panel zona-resultado" aria-label="Resultado y mediciones">
+    <h2>Resultado</h2>
+    <p id="resultado" class="resultado"></p>
+    <ul id="manos" class="manos"></ul>
+
+    <h2>Cómo se obtuvo</h2>
+    <ol id="pasos" class="pasos"></ol>
+    <p class="nota">Nada se guarda ni sale de este equipo.</p>
+
+    <h2>Ritmo y tiempos</h2>
+    <dl class="medidas">
+      <div><dt>Resolución y formato</dt><dd id="m-formato"></dd></div>
+      <div><dt>Capturados por segundo</dt><dd id="m-capturados"></dd></div>
+      <div><dt>Procesados por segundo</dt><dd id="m-procesados"></dd></div>
+      <div><dt>Preparar la imagen</dt><dd id="m-preproceso"></dd></div>
+      <div><dt>Inferencia del modelo</dt><dd id="m-inferencia"></dd></div>
+      <div><dt>Cálculo geométrico</dt><dd id="m-calculo"></dd></div>
+      <div><dt>Mostrados por segundo</dt><dd id="m-mostrados"></dd></div>
+      <div><dt>Retardo hasta la pantalla</dt><dd id="m-retardo"></dd></div>
+    </dl>
+
+    <h2>Equipo</h2>
+    <dl class="medidas">
+      <div><dt>CPU</dt><dd id="m-cpu"></dd></div>
+      <div><dt>Temperatura de CPU</dt><dd id="m-cpu-c"></dd></div>
+      <div><dt>RAM</dt><dd id="m-ram"></dd></div>
+      <div><dt>GPU</dt><dd id="m-gpu"></dd></div>
+      <div><dt>Temperatura de GPU</dt><dd id="m-gpu-c"></dd></div>
+      <div><dt>VRAM</dt><dd id="m-vram"></dd></div>
+    </dl>
+    <form id="proteccion" class="ajustes">
+      <label>Pausar si la CPU llega a <span class="unido"><input type="number" id="limite" min="60" max="98" step="1" required> °C</span></label>
+      <button>Aplicar</button>
+    </form>
+    <p id="proteccion-nivel" class="nota"></p>
+  </section>
+</div>
+{% endblock %}

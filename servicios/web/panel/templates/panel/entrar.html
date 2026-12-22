@@ -1,0 +1,14 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Entrar · Vision AI Lab{% endblock %}
+{% block navegacion %}{% endblock %}
+{% block contenido %}
+<h1>Clave de acceso</h1>
+<p class="entrada">Esta aplicación muestra la cámara de otro equipo, así que pide una clave. Aparece allí en la terminal al ejecutar <code>scripts/ejecutar.sh</code>.</p>
+<form method="post" class="entrar">
+  {% csrf_token %}
+  <label for="clave">Clave</label>
+  <input id="clave" name="clave" required autofocus autocomplete="off" autocapitalize="none" spellcheck="false"{% if error %} aria-invalid="true" aria-describedby="error"{% endif %}>
+  <button class="principal">Entrar</button>
+  {% if error %}<p id="error" class="aviso" role="alert">La clave no es correcta.</p>{% endif %}
+</form>
+{% endblock %}

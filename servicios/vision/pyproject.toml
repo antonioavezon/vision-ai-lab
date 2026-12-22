@@ -1,0 +1,31 @@
+[project]
+name = "vision-ai-lab-vision"
+version = "0.1.0"
+description = "Cámara, modelo de manos y cálculo geométrico"
+requires-python = "==3.13.*"
+dependencies = [
+    "anyio==4.16.0",
+    "mediapipe==1.5.0",
+    "opencv-contrib-python==5.1.0.95",
+    "numpy==2.5.5",
+    "fastapi==0.168.4",
+    "uvicorn==0.58.0",
+    "websockets==17.4",
+    "psutil==7.2.2",
+    "nvidia-ml-py==13.620.70",
+]
+
+[dependency-groups]
+dev = ["httpx2==2.18.1", "pytest==9.2.0", "ruff==0.17.8"]
+
+[tool.uv]
+package = false # es una aplicación, no una biblioteca instalable
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not camara'"
+markers = ["camara: usa la cámara real; se ejecuta con scripts/probar.sh --camara"]

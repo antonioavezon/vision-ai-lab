@@ -1,0 +1,196 @@
+# 04 · Arquitectura
+
+Actualizado en la Fase 7.
+
+## 1. Componentes
+
+```mermaid
+flowchart LR
+    N[Navegador, en este equipo o en la red] <-- "páginas y WebSocket, puerto 8010" --> W["<b>web</b><br/>Django + puente"]
+    subgraph interno [Solo accesible desde este equipo]
+        V["<b>vision</b> :8011<br/>FastAPI"]
+        T["<b>voz</b> :8012<br/>Piper"]
+    end
+    W <-- "video, datos y órdenes" --> V
+    W -- "HTTP" --> T
+    CAM[Cámara] --> V
+```
+
+`web` es la única puerta de entrada. El puente (`panel/puente.py`) retransmite el WebSocket de `vision` sin modificarlo.
+
+| Servicio | Responsabilidad | Por qué es independiente |
+|---|---|---|
+| `vision` | Cámara, modelo, geometría, estabilización y métricas | Único dueño de la cámara; dependencias pesadas |
+| `web` | Interfaz, consultas, calibración e historial | Debe seguir respondiendo si otro servicio cae |
+| `voz` | Convertir texto en audio | Es opcional |
+
+**¿Por qué no un servicio por módulo?** Cada fotograma cruza ocho etapas, 30 veces por segundo. Enviarlo por red entre
+contenedores en cada paso añadiría retardo y complejidad sin ninguna ventaja. Los módulos van separados **en el código**.
+
+## 2. Flujo de información
+
+```mermaid
+flowchart LR
+    A[Captura] -- Fotograma --> B[Preproceso] --> C[Detección y puntos]
+    C -- "Mano" --> D[Geometría] -- "distancias, ángulos" --> E[Clasificación]
+    E -- "EstadoDedo" --> F[Estabilización] --> G[Interpretación] --> H[Texto y voz]
+    subgraph IA [Modelo de IA]
+        C
+    end
+    subgraph CALC [Cálculo determinístico]
+        D
+        E
+        F
+    end
+```
+
+El modelo de IA solo produce `Mano`. Todo lo posterior es cálculo reproducible: con los mismos puntos, siempre el
+mismo resultado. Por eso podrá probarse sin cámara ni modelo.
+
+## 3. Módulos
+
+| N.º | Módulo del encargo | Servicio | Fase |
+|---:|---|---|---:|
+| 1 | Captura de imágenes | vision | 4 |
+| 2 | Preprocesamiento | vision | 5 |
+| 3 | Detección | vision | 5 |
+| 4 | Reconocimiento anatómico | vision | 6 |
+| 5 | Seguimiento de manos | vision | 9 |
+| 6 | Procesamiento geométrico | vision | 7 |
+| 7 | Clasificación de dedos | vision | 8 |
+| 8 | Estabilización temporal | vision | 9 |
+| 9 | Interpretación semántica | web | 10 |
+| 10 | Visualización | web (navegador) | 4 |
+| 11 | Gestión de consultas | web | 12 |
+| 12 | Síntesis de voz | voz | 13 |
+| 13 | Monitorización de recursos | vision | 4 |
+| 14 | Registro de eventos | web | 10 |
+| 15 | Configuración y calibración | web | 11 |
+| 16 | Evaluación de resultados | web | 11 |
+
+No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá con su implementación y sus pruebas.
+
+### Cómo funciona `vision` por dentro
+
+| Archivo | Responsabilidad |
+|---|---|
+| `captura/camaras.py` | Listar cámaras y resoluciones |
+| `captura/webcam.py` | Leer una webcam (cumple `FuenteImagenes`) |
+| `analisis/preproceso.py` | Descomprimir el JPEG con los colores en orden RGB |
+| `analisis/mediapipe_manos.py` | Detectar manos (cumple `DetectorManos`); **único archivo que conoce MediaPipe** |
+| `analisis/anatomia.py` | Nombre y dedo de cada punto, y huesos que los unen |
+| `analisis/geometria.py` | Ángulos, longitudes, rectitud y recuadro; sin IA |
+| `analisis/analizador.py` | Encadenar las etapas y medir cada una |
+| `motor.py` | Encender, pausar, reconectar y apagar; reparte el último resultado |
+| `monitor/recursos.py` | Medir CPU, RAM, GPU, VRAM y temperaturas |
+| `monitor/proteccion.py` | Decidir cuánto procesar según la temperatura |
+| `monitor/ritmo.py` | Calcular FPS y retardo |
+| `canal.py` | Conversar con un navegador; describe el protocolo |
+| `servicio.py` | Unir las piezas y apagar la cámara si nadie mira |
+| `app.py` | Rutas, seguridad y elección de tecnologías concretas |
+
+**Nunca se acumula retraso.** Un hilo lee la cámara y otro analiza. Entre ambos hay un buzón donde solo cabe el último fotograma: si
+el análisis va lento, se salta imágenes. El navegador confirma cada imagen dibujada y solo entonces
+recibe otra, siempre la más reciente. Esa confirmación sirve además para medir el retardo real.
+
+```mermaid
+stateDiagram-v2
+    [*] --> detenida
+    detenida --> iniciando: iniciar
+    iniciando --> activa: primera imagen
+    iniciando --> error: no se pudo abrir
+    error --> iniciando: iniciar
+    activa --> pausada: pausar
+    pausada --> activa: reanudar
+    activa --> reconectando: deja de entregar imágenes
+    reconectando --> activa: vuelve
+    activa --> detenida: detener
+```
+
+«Detener» funciona desde cualquier estado.
+
+## 4. Contratos
+
+Están en [`contratos.py`](../servicios/vision/vision_app/contratos.py). Son los únicos tipos con los que se comunican los módulos
+de `vision`:
+
+| Contrato | Qué representa |
+|---|---|
+| `Fotograma` | Imagen JPEG original, sin espejar, con identificador e instante |
+| `Seleccion` | Cámara y resolución elegidas |
+| `Mano` | Lado, confianza del lado y 21 puntos en imagen y en metros |
+| `ManoAnalizada` | Lo que afirma la IA (`Mano`) junto a lo calculado (recuadro y geometría) |
+| `Analisis`, `Resultado` | Manos halladas, tiempo de cada etapa y el fotograma al que corresponden |
+| `EstadoDedo` | Extendido, parcialmente doblado, doblado o indeterminado |
+| `FuenteImagenes` | Lo que debe saber hacer cualquier cámara: abrir, leer y cerrar |
+| `DetectorManos` | Lo que debe saber hacer cualquier modelo: detectar y cerrar |
+
+**Cambiar de modelo** consistirá en escribir otra clase que cumpla `DetectorManos`. Una prueba automática impide que los
+contratos dependan de OpenCV, MediaPipe o FastAPI.
+
+### Entre servicios
+
+| Ruta | Servicio | Respuesta |
+|---|---|---|
+| `GET /health` | los tres | `{"status": "healthy"}`: el proceso responde |
+| `GET /estado` | vision | Cámara, FPS, recursos, protección y modelo |
+| `WS /ws` | vision, a través de `web` | Video, estado y órdenes; protocolo en `canal.py` |
+| `GET /api/estado` | web | Qué servicios responden y cuánto tardan |
+| `POST /synthesize` | voz | Audio WAV (servidor incluido en Piper) |
+
+## 5. Qué pasa cuando algo falla
+
+| Falla | Comportamiento |
+|---|---|
+| `voz` o `vision` se detiene | La interfaz sigue y muestra «Sin respuesta» |
+| El modelo no carga o falla | El video continúa sin análisis y la interfaz lo dice; nunca muestra «ninguna mano» |
+| Un servicio se queda colgado | Se deja de esperar a los 1,5 s; se consultan en paralelo |
+| `web` se detiene | La página abierta muestra «Sin respuesta» y vuelve a intentarlo cada 5 s |
+
+## 6. Seguridad
+
+| Riesgo | Medida | Estado |
+|---|---|---|
+| Acceso desde otro equipo | Desactivado por defecto. Con `RED=si`, solo `web` y con clave; `vision` y `voz` nunca se exponen | Probado por la dirección de red |
+| Adivinar la clave | 8 caracteres al azar: 31⁸ combinaciones, casi un billón | — |
+| Alguien en la red intercepta los datos | **Sin resolver:** HTTP no cifra. Usar solo en redes de confianza | Limitación conocida |
+| Otra web usa un dominio que apunta a este equipo | `web` solo acepta direcciones IP y `localhost` | Probado |
+| La página carga algo de internet | Política CSP: solo recursos propios | Probado |
+| Otra web abre el WebSocket de la cámara | `web` exige que el origen sea ella misma; `vision` solo acepta a `web` | Probado |
+| Una orden pide abrir otro archivo como cámara | Solo se aceptan cámaras y resoluciones detectadas | Probado |
+| La cámara queda encendida sin nadie mirando | Se apaga a los 5 s; una página congelada se desconecta a los 10 s | Probado |
+| Un contenedor modifica el equipo | Usuario sin privilegios, solo lectura y límites de memoria | Comprobado |
+| Un contenedor envía datos a internet | Redes sin salida | `voz` y `vision` están en una red interna. `web`: **pendiente con Docker** |
+
+Piper no filtra nombres de equipo. En contenedores no se publica; sin contenedores escucha en `127.0.0.1:8012`.
+
+## 7. Dos formas de ejecutar
+
+| | `scripts/ejecutar.sh` | `scripts/contenedores.sh` |
+|---|---|---|
+| Uso recomendado | Desarrollo diario | Comprobar que funciona en un equipo limpio |
+| Aislamiento | Entorno virtual | Sistema completo |
+| Requiere | `uv` | Docker en marcha |
+
+Ambas usan el mismo `uv.lock` y el mismo `arrancar.sh` por servicio, para que no se comporten distinto.
+
+| Imagen | Tamaño | Memoria en reposo |
+|---|---:|---:|
+| `vision` | 982 MB | 41 MB (sin cargar el modelo) |
+| `voz` | 373 MB | 130 MB |
+| `web` | 206 MB | 66 MB |
+
+### Validación de los contenedores
+
+El servicio Docker estaba detenido, así que las imágenes se construyeron y ejecutaron con **Podman**, usando los mismos
+`Dockerfile` y `compose.yml`. Funcionó todo salvo un punto: Podman no aplica la opción que deja sin internet la red `local`,
+por lo que `web` conservó la salida. Es una opción propia de Docker y **falta comprobarla allí**.
+
+### Cámara en contenedores
+
+Prueba anticipada con Podman: 60 fotogramas a 1280×720 y **29,9 FPS** dentro del contenedor. SELinux bloqueó el acceso hasta
+desactivar su etiquetado para ese contenedor (`--security-opt label=disable`). La cámara ya
+está en `compose.yml`; **falta comprobar con Docker** si necesita lo mismo. Sin cámara conectada, el contenedor no arrancará.
+
+En la Fase 4 se repitió con el servicio completo en Podman: 30,0 FPS. Dentro del contenedor, las medidas de la GPU aparecen como
+«No disponible», porque no se le da acceso a ella: el reconocimiento usa solo la CPU.

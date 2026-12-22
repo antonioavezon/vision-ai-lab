@@ -1,0 +1,116 @@
+# 07 · Resultados de pruebas
+
+Mediciones hechas en el equipo descrito en [`docs/01`](01_DIAGNOSTICO_ENTORNO.md). Se amplía en cada fase.
+
+## 1. Detección de manos (Fase 5)
+
+Fotografías oficiales de MediaPipe, cuyo contenido se revisó a la vista:
+
+| Fotografía | Contenido | Resultado | |
+|---|---|---|:-:|
+| `manos_izquierdas` | Dos manos izquierdas, una invertida | 2 izquierdas | ✔ |
+| `manos_derechas` | Dos manos derechas, una invertida | 2 derechas | ✔ |
+| `dos_manos` | Ambas manos junto al rostro | 1 derecha y 1 izquierda | ✔ |
+| `rostro_y_mano` | Persona con el pulgar arriba | 1 derecha | ✔ |
+| `retrato`, mitad superior | Rostro sin manos | Ninguna | ✔ |
+| `retrato`, completo | Persona de brazos cruzados | **Ninguna: no ve sus manos** | ✘ |
+| Imagen lisa y ruido | Sin manos | Ninguna | ✔ |
+
+Las que tienen resultado correcto se comprueban en cada ejecución de `scripts/probar.sh`; las de manos, tanto en la primera imagen
+como con seguimiento.
+
+**Prueba con una persona ante la cámara (22-12-2026).** Se informó un único error: con la **mano empuñada, el pulgar hacia la persona y
+el meñique hacia la cámara**, confunde la izquierda con la derecha. Ocurre en una posición muy precisa y dura poco. En esa postura
+los demás dedos quedan ocultos y hay pocas pistas del lado. Se tratará en la Fase 9: una mano en seguimiento no puede cambiar de
+lado de un instante a otro.
+
+**Alcance.** Son pocas imágenes, y MediaPipe las usa en sus propias pruebas: demuestran que la integración es correcta, no
+permiten estimar la exactitud general. Esa medición corresponde a la Fase 11, con ejemplos propios.
+
+## 2. Los 21 puntos (Fase 6)
+
+Posición de las puntas, comparada con la estimada a ojo **antes** de ejecutar el modelo:
+
+| Fotografía | Dedo | Estimada | Modelo | Diferencia |
+|---|---|---:|---:|---:|
+| `manos_izquierdas` (720×382) | Pulgar | 325, 205 | 323, 207 | 3 px |
+| | Índice | 258, 58 | 258, 52 | 6 px |
+| | Medio | 185, 22 | 187, 20 | 3 px |
+| | Anular | 124, 45 | 120, 40 | 6 px |
+| | Meñique | 72, 92 | 70, 88 | 4 px |
+| `indice` (358×376) | Índice | 171, 75 | 171, 73 | 2 px |
+
+Los 63 puntos de esas tres manos se revisaron además dibujados sobre las fotografías: todos están en su articulación. En el puño con
+el índice extendido, los dedos ocultos reciben posiciones verosímiles, pero no se pueden verificar.
+
+## 3. Ángulos (Fase 7)
+
+### Por qué se calculan en tres dimensiones
+
+Ángulo en la articulación media de cada dedo, en grados:
+
+| Fotografía | Dedos | En la imagen (2D) | En el espacio (3D) |
+|---|---|---:|---:|
+| `manos_izquierdas` | Cuatro extendidos | 173-179 | 146-176 |
+| Señal de victoria | Índice y medio extendidos | 175-180 | 159-172 |
+| Puño | Cuatro doblados | 22-53 | 75-96 |
+| Pulgar hacia abajo | Cuatro doblados | **122-163** | 88-106 |
+
+Con el pulgar hacia abajo, los dedos doblados se ven casi rectos en la imagen: con ángulos en 2D se confundirían con extendidos. En 3D,
+los extendidos de estas fotografías superan los 145°, y los doblados no llegan a 110°. En `dos_manos`, con los dedos extendidos pero
+relajados, el mínimo baja a 143°.
+
+El precio es que en 3D un dedo totalmente recto no llega a 180°, porque la profundidad es una estimación. La Fase 8 deberá elegir sus
+umbrales con estos valores y no con los teóricos.
+
+### Exactitud del cálculo
+
+- Se construyeron manos con dobleces conocidos: el cálculo los recupera con un error menor de 0,001°.
+- Girar, mover, reflejar o agrandar la mano no cambia los ángulos.
+- Esto valida la **matemática**. El error total depende de los puntos que estima el modelo, y no se ha medido con una referencia física.
+- Coste: 0,3 ms por imagen.
+
+## 4. Rendimiento con la cámara real
+
+Aplicación completa en un navegador. La tabla se midió sin manos en escena:
+
+| | Fase 4, sin IA | Fase 5, con IA | Fase 5, con IA |
+|---|---:|---:|---:|
+| Resolución | 1280×720 | 1280×720 | 1920×1080 |
+| Mostrados por segundo | 30,0 | **30,1** | 29,5 |
+| Preparar la imagen | — | 6,4 ms | 10,0 ms |
+| Inferencia | — | 5,3 ms | 5,3 ms |
+| Retardo hasta la pantalla | 27 ms | **32 ms** | 67 ms |
+
+- Se cumple el objetivo de 30 FPS a 720p.
+- **Con una mano real en escena y el esqueleto dibujado (Fase 6):** 30,0 FPS, 5,4 ms de inferencia y 45 ms de retardo.
+- La inferencia tarda lo mismo a 1080p, porque el modelo siempre reduce la imagen. Lo que crece es descomprimirla y dibujarla:
+  más resolución aumenta el retardo sin acelerar ni frenar la IA.
+- En 20 segundos ante la cámara, 50 de 50 lecturas indicaron «ninguna mano».
+
+## 5. Memoria
+
+| Prueba | Resultado |
+|---|---|
+| Cargar y cerrar el modelo 120 veces | Entre 153 y 189 MiB, sin crecimiento sostenido |
+| Encender y apagar la cámara 8 veces en la aplicación | Entre 223 y 257 MiB |
+
+## 6. Red y móvil
+
+Medido con una fotografía de dos manos como fuente, entrando por la dirección de red:
+
+| Tamaño de pantalla | Desplazamiento horizontal | Cámara fija arriba al bajar |
+|---|:-:|:-:|
+| 320×568, 360×640, 390×844, 430×932 | Ninguno | Sí |
+| 768×1024 (tableta) | Ninguno | Sí |
+| 844×390 (móvil en horizontal) | Ninguno | No, a propósito: taparía la pantalla |
+
+Con todas las capas activas y las tablas desplegadas. Las demás páginas tampoco tienen desplazamiento horizontal a 320 y 390 px.
+Se comprobó con Chromium ajustado a esos tamaños; **falta un móvil real** (M14). Firefox carga la página y abre el video.
+
+| Conexión | Mostrados por segundo | Retardo |
+|---|---:|---:|
+| Mismo equipo, por su dirección de red | 29,9 | 19 ms |
+| Limitada a 10 Mbit/s | 11,2 | 122 ms |
+
+Con una conexión lenta bajan las imágenes por segundo, pero el retardo no crece: se saltan las atrasadas.

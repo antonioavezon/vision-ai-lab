@@ -1,0 +1,25 @@
+# Guía para agentes y colaboradores
+
+## Reglas
+
+- Avanzar una fase a la vez; no iniciar la siguiente sin la aprobación del usuario.
+- No inventar resultados ni usar datos simulados en el modo operativo. Los datos sintéticos solo van en pruebas.
+- Pedir autorización antes de usar `sudo`, tocar servicios del sistema o guardar imágenes de la cámara.
+- No detener procesos ajenos al proyecto ni modificar modelos de otras carpetas.
+- No llamar «reentrenamiento» a un ajuste de umbrales.
+- Mantener separados IA, cálculo determinístico e interpretación.
+
+## Convenciones
+
+- Interfaz, documentación y mensajes en español.
+- Solo `web` puede escuchar en la red, con `RED=si` y clave de acceso. `vision` y `voz`, siempre en `127.0.0.1`.
+- En pantallas estrechas no debe haber desplazamiento horizontal (desde 320 px) y la cámara va arriba.
+- Un entorno virtual por servicio, con versiones exactas.
+- Instalar solo `opencv-contrib-python`; no mezclarlo con otras variantes de OpenCV.
+- Ejecutar `scripts/probar.sh` antes de cada commit.
+- Iniciar los servicios con `scripts/ejecutar.sh`, para que lleven la marca que usa `detener.sh`.
+- Al cerrar una fase: pruebas, `PROGRESS.md`, `CHANGELOG.md`, commit y etiqueta `fase-N`.
+
+## Privacidad del repositorio
+
+No subir imágenes o videos personales, credenciales, modelos, direcciones IP, números de serie ni rutas de otros proyectos.

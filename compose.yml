@@ -1,0 +1,76 @@
+# Los tres servicios en contenedores. Se maneja con scripts/contenedores.sh
+name: vision-ai-lab
+
+# Restricciones comunes: sin privilegios y con el sistema de archivos en solo lectura.
+x-comun: &comun
+  restart: "no"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-salud: &salud
+  interval: 10s
+  timeout: 3s
+  retries: 3
+  start_period: 30s
+  start_interval: 1s
+
+services:
+  web:
+    <<: *comun
+    build: servicios/web
+    environment:
+      DIRECCION: 0.0.0.0 # dentro del contenedor; fuera solo se publica en 127.0.0.1
+      PUERTO_WEB: 8010
+      RED: ${RED:-no}
+      CLAVE_ACCESO: ${CLAVE_ACCESO:-}
+      URL_VISION: http://vision:8011
+      URL_VOZ: http://voz:8012
+    ports: ["${DIRECCION_PUBLICA:-127.0.0.1}:${PUERTO_WEB:-8010}:8010"]
+    networks: [interna, local]
+    mem_limit: 256m
+    healthcheck:
+      <<: *salud
+      test: [CMD, .venv/bin/python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8010/health')"]
+
+  vision:
+    <<: *comun
+    build: servicios/vision
+    environment:
+      DIRECCION: 0.0.0.0
+      PUERTO_VISION: 8011
+      TEMPERATURA_MAXIMA: ${TEMPERATURA_MAXIMA:-95}
+      MODELOS: /modelos
+      MPLCONFIGDIR: /tmp
+    volumes: ["./modelos:/modelos:ro,z"]
+    devices: ["${CAMARA:-/dev/video0}"]
+    group_add: ["${GRUPO_VIDEO:-39}"] # grupo «video» en Fedora
+    networks: [interna] # no se publica: el video pasa por web
+    mem_limit: 1g
+    healthcheck:
+      <<: *salud
+      test: [CMD, .venv/bin/python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8011/health')"]
+
+  voz:
+    <<: *comun
+    build: servicios/voz
+    environment:
+      DIRECCION: 0.0.0.0
+      PUERTO_VOZ: 8012
+      MODELOS: /modelos
+      VOZ_MODELO: ${VOZ_MODELO:-es_MX-ald-medium}
+    volumes: ["./modelos:/modelos:ro,z"]
+    networks: [interna] # no se publica: solo la usa web
+    mem_limit: 512m
+    healthcheck:
+      <<: *salud
+      test: [CMD, .venv/bin/python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8012/health')"]
+
+networks:
+  interna:
+    internal: true # sin salida a internet
+  local:
+    # Permite publicar puertos en este equipo, pero sin salida a internet.
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"

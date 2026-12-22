@@ -1,6 +1,6 @@
 # 04 · Arquitectura
 
-Actualizado en la Fase 8.
+Actualizado en la Fase 9.
 
 ## 1. Componentes
 
@@ -81,6 +81,7 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `analisis/anatomia.py` | Nombre y dedo de cada punto, y huesos que los unen |
 | `analisis/geometria.py` | Ángulos, longitudes, rectitud y recuadro; sin IA |
 | `analisis/clasificacion.py` | Estado de cada dedo, motivo y orientación; umbrales en un solo lugar |
+| `analisis/seguimiento.py` | Identidad de cada mano, votación en el tiempo y memoria del lado |
 | `analisis/analizador.py` | Encadenar las etapas y medir cada una |
 | `motor.py` | Encender, pausar, reconectar y apagar; reparte el último resultado |
 | `monitor/recursos.py` | Medir CPU, RAM, GPU, VRAM y temperaturas |
@@ -121,6 +122,7 @@ de `vision`:
 | `Seleccion` | Cámara y resolución elegidas |
 | `Mano` | Lado, confianza del lado y 21 puntos en imagen y en metros |
 | `ManoAnalizada` | Lo que afirma la IA (`Mano`) junto a lo calculado (recuadro, geometría y dedos) |
+| `Seguimiento` | Identificador, lado y estados estables, con el tiempo en seguimiento |
 | `ClasificacionDedo` | Estado, motivo con las medidas reales y orientación |
 | `Analisis`, `Resultado` | Manos halladas, tiempo de cada etapa y el fotograma al que corresponden |
 | `EstadoDedo` | Extendido, parcialmente doblado, doblado o indeterminado |

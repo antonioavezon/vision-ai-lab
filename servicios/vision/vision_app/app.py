@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .analisis.analizador import Analizador
 from .analisis.mediapipe_manos import ManosMediaPipe
+from .analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
 from .canal import Canal
 from .captura.camaras import listar_camaras
 from .captura.webcam import Webcam
@@ -29,11 +30,18 @@ def crear_servicio() -> Servicio:
     """Aquí se eligen las tecnologías concretas; el resto solo conoce los contratos."""
     proteccion = Proteccion(int(os.environ.get("TEMPERATURA_MAXIMA", "95")))
 
+    ajustes = Ajustes()
+    fluctuacion = Fluctuacion()
+
     def crear_procesador() -> Analizador:
-        return Analizador(lambda: ManosMediaPipe(MODELOS / "hand_landmarker.task"))
+        fluctuacion.reiniciar()
+        return Analizador(
+            lambda: ManosMediaPipe(MODELOS / "hand_landmarker.task"),
+            Rastreador(ajustes, fluctuacion),
+        )
 
     motor = Motor(Webcam, crear_procesador, proteccion)
-    return Servicio(motor, proteccion, Medidor().medir, listar_camaras)
+    return Servicio(motor, proteccion, ajustes, fluctuacion, Medidor().medir, listar_camaras)
 
 
 def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:

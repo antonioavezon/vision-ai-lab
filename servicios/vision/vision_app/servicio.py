@@ -5,6 +5,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import asdict
 
+from .analisis.seguimiento import Ajustes, Fluctuacion
 from .captura.camaras import Camara
 from .monitor.proteccion import Proteccion
 from .monitor.recursos import Recursos
@@ -20,12 +21,16 @@ class Servicio:
         self,
         motor: Motor,
         proteccion: Proteccion,
+        ajustes: Ajustes,
+        fluctuacion: Fluctuacion,
         medir: Callable[[], Recursos],
         listar_camaras: Callable[[], tuple[Camara, ...]],
         gracia_s: float = GRACIA_SIN_ESPECTADORES_S,
     ):
         self.motor = motor
         self.proteccion = proteccion
+        self.ajustes = ajustes
+        self.fluctuacion = fluctuacion
         self.camaras: tuple[Camara, ...] = ()
         self.recursos = Recursos()
         self._medir = medir
@@ -84,5 +89,6 @@ class Servicio:
                 "retardo_ms": motor.retardo.mediana_ms(),
             },
             "recursos": asdict(self.recursos),
+            "estabilizacion": asdict(self.ajustes) | self.fluctuacion.describir(),
             "proteccion": {"nivel": self.proteccion.nivel, "limite_c": self.proteccion.limite_c},
         }

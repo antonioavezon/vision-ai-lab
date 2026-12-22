@@ -7,6 +7,7 @@ from ..contratos import Analisis, DetectorManos, Fotograma, Mano, ManoAnalizada
 from .clasificacion import clasificar_mano
 from .geometria import medir_mano, recuadro
 from .preproceso import descomprimir
+from .seguimiento import Rastreador
 
 
 def _examinar(mano: Mano, ancho: int, alto: int) -> ManoAnalizada:
@@ -16,8 +17,9 @@ def _examinar(mano: Mano, ancho: int, alto: int) -> ManoAnalizada:
 
 
 class Analizador:
-    def __init__(self, crear_detector: Callable[[], DetectorManos]):
+    def __init__(self, crear_detector: Callable[[], DetectorManos], rastreador: Rastreador):
         self._detector = crear_detector()
+        self._rastreador = rastreador
 
     def analizar(self, fotograma: Fotograma) -> Analisis:
         inicio = time.perf_counter()
@@ -27,6 +29,7 @@ class Analizador:
         detectada = time.perf_counter()
         alto, ancho = rgb.shape[:2]
         analizadas = tuple(_examinar(mano, ancho, alto) for mano in manos)
+        analizadas = self._rastreador.seguir(analizadas, ancho, alto, fotograma.instante)
         fin = time.perf_counter()
         return Analisis(
             analizadas,

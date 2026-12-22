@@ -1,6 +1,6 @@
 # 05 · Manual de usuario
 
-Describe lo que ya funciona (Fase 8). Se ampliará en cada fase.
+Describe lo que ya funciona (Fase 9). Se ampliará en cada fase.
 
 ## 1. Abrir la aplicación
 
@@ -86,6 +86,22 @@ La **confianza** es la que da el modelo sobre si la mano es izquierda o derecha.
 
 **Limitaciones conocidas.** Las manos pequeñas o muy tapadas pueden no detectarse: en una foto de prueba con los brazos cruzados no
 encuentra ninguna. Acercar la mano y mostrarla completa ayuda.
+
+### Cambios en el tiempo
+
+El gráfico muestra los últimos 10 segundos de la mano elegida, con una línea por dedo: arriba, extendido; al centro, parcialmente
+doblado; abajo, doblado. Si se interrumpe, el dedo estaba indeterminado. Pasa el ratón o el dedo por encima para leer un instante.
+
+- **Sin estabilizar** (naranja): lo que se deduce de cada imagen por separado.
+- **Estabilizado** (verde): lo que muestra la aplicación.
+
+| Ajuste | Efecto |
+|---|---|
+| Ventana de votación | Se muestra el estado más repetido en ese tiempo. Más larga parpadea menos y reacciona más tarde |
+| Memoria del lado | Cuánto debe insistir el modelo para cambiar una mano de izquierda a derecha |
+
+Los ajustes duran hasta reiniciar los servicios y son comunes a todos los que estén conectados. El **historial** anota los cambios que
+duran al menos 0,4 segundos y se borra al cerrar la página.
 
 ### Mediciones
 

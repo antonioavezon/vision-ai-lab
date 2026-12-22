@@ -10,6 +10,7 @@ Del navegador al servicio, texto JSON:
   - {"orden": "iniciar", "camara": "/dev/video0", "ancho": 1280, "alto": 720}
   - {"orden": "pausar"}, {"orden": "reanudar"}, {"orden": "detener"}
   - {"orden": "buscar_camaras"}, {"orden": "limite", "grados": 95}
+  - {"orden": "estabilizacion", "ventana_ms": 300, "memoria_lado_ms": 2000}
   - {"mostrado": 123}: confirma que dibujó el fotograma 123. Hasta entonces no se
     envía otro, y así un navegador lento no acumula retraso.
 """
@@ -24,7 +25,15 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from .analisis.anatomia import HUESOS, PUNTOS
 from .analisis.geometria import ARTICULACIONES
-from .contratos import ClasificacionDedo, GeometriaDedo, ManoAnalizada, Punto, Resultado, Seleccion
+from .contratos import (
+    ClasificacionDedo,
+    EstadoDedo,
+    GeometriaDedo,
+    ManoAnalizada,
+    Punto,
+    Resultado,
+    Seleccion,
+)
 from .servicio import Servicio
 
 PERIODO_ESTADO_S = 1.0
@@ -36,9 +45,12 @@ def _redondear(punto: Punto, decimales: int) -> list[float]:
     return [round(v, decimales) for v in (punto.x, punto.y, punto.z)]
 
 
-def _describir_dedo(dedo: GeometriaDedo, clasificacion: ClasificacionDedo) -> dict:
+def _describir_dedo(
+    dedo: GeometriaDedo, clasificacion: ClasificacionDedo, estable: EstadoDedo
+) -> dict:
     return {
-        "estado": clasificacion.estado,
+        "estado": estable,
+        "estado_imagen": clasificacion.estado,  # solo con esta imagen
         "motivo": clasificacion.motivo,
         "orientacion": clasificacion.orientacion,
         "angulos": {id: a if a is None else round(a, 1) for id, a in dedo.angulos.items()},
@@ -48,9 +60,12 @@ def _describir_dedo(dedo: GeometriaDedo, clasificacion: ClasificacionDedo) -> di
 
 
 def describir_mano(analizada: ManoAnalizada) -> dict:
-    mano, geometria = analizada.mano, analizada.geometria
+    mano, geometria, seguida = analizada.mano, analizada.geometria, analizada.seguimiento
     return {
-        "lado": mano.lado,
+        "id": seguida.id,
+        "segundos": round(seguida.segundos, 1),
+        "lado": seguida.lado,
+        "lado_modelo": mano.lado,  # lo que dice la IA en esta imagen
         "confianza_lado": round(mano.confianza_lado, 3),
         "recuadro": asdict(analizada.recuadro),
         "puntos_imagen": [_redondear(p, 4) for p in mano.puntos_imagen],
@@ -58,7 +73,7 @@ def describir_mano(analizada: ManoAnalizada) -> dict:
         "puntos_metros": [_redondear(p, 6) for p in mano.puntos_metros],
         "palma_cm": round(geometria.palma_cm, 2),
         "dedos": {
-            dedo: _describir_dedo(medidas, analizada.dedos[dedo])
+            dedo: _describir_dedo(medidas, analizada.dedos[dedo], seguida.estados[dedo])
             for dedo, medidas in geometria.dedos.items()
         },
     }
@@ -200,6 +215,13 @@ class Canal:
                     raise OrdenInvalida("El límite debe ser un número entero de grados.")
                 try:
                     self._servicio.proteccion.fijar_limite(grados)
+                except ValueError as error:
+                    raise OrdenInvalida(str(error)) from None
+            case "estabilizacion":
+                try:
+                    self._servicio.ajustes.fijar(
+                        datos.get("ventana_ms"), datos.get("memoria_lado_ms")
+                    )
                 except ValueError as error:
                     raise OrdenInvalida(str(error)) from None
             case _:

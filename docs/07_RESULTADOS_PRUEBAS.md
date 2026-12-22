@@ -21,8 +21,8 @@ como con seguimiento.
 
 **Prueba con una persona ante la cámara (22-12-2026).** Se informó un único error: con la **mano empuñada, el pulgar hacia la persona y
 el meñique hacia la cámara**, confunde la izquierda con la derecha. Ocurre en una posición muy precisa y dura poco. En esa postura
-los demás dedos quedan ocultos y hay pocas pistas del lado. Se tratará en la Fase 9: una mano en seguimiento no puede cambiar de
-lado de un instante a otro.
+los demás dedos quedan ocultos y hay pocas pistas del lado. Tratado en la Fase 9 (sección 8);
+falta que la misma persona lo confirme.
 
 **Alcance.** Son pocas imágenes, y MediaPipe las usa en sus propias pruebas: demuestran que la integración es correcta, no
 permiten estimar la exactitud general. Esa medición corresponde a la Fase 11, con ejemplos propios.
@@ -162,3 +162,33 @@ medio doblar. La evaluación con tus propios ejemplos es la Fase 11.
 Por debajo de 60 píxeles de palma, todos los dedos se declaran indeterminados.
 
 Para repetirlo: `experimentos/fase8/evaluar_clasificacion.py`. Mide el conjunto completo, así que da valores algo mejores.
+
+## 8. Seguimiento y estabilización (Fase 9)
+
+### Cuánto dura la votación
+
+Doce secuencias de dos segundos analizadas con el modelo real: un puño que se convierte en mano abierta, con temblor, cambios de brillo
+y ruido fuertes. La mano está quieta salvo en ese momento, así que cualquier otro cambio es parpadeo.
+
+| Ventana | Cambios por segundo con la mano quieta | Retraso mediano | Retraso p95 |
+|---:|---:|---:|---:|
+| Sin estabilizar | 3,85 | 0 ms | 0 ms |
+| 100 ms | 0 | 33 ms | 62 ms |
+| **200 ms** (valor inicial) | 0 | **83 ms** | 128 ms |
+| 300 ms | 0 | 150 ms | 195 ms |
+| 500 ms | 0 | 233 ms | 318 ms |
+| 800 ms | 0 | 400 ms | 485 ms |
+
+Bastarían 100 ms en esta prueba, pero su ruido es independiente en cada imagen, y el de una mano real suele durar algo más. Se eligió
+200 ms como margen. Para repetirlo: `experimentos/fase9/medir_estabilizacion.py`.
+
+### El lado de la mano
+
+Con la memoria inicial de 2 segundos, si una mano se vio bien durante tres, un error de un segundo no cambia el resultado. Si el
+modelo insiste más, el lado sí cambia: así se corrige un comienzo equivocado. **Limitación:** si la mano aparece ya en la postura
+difícil, no hay nada anterior en qué apoyarse.
+
+### Seguimiento
+
+Comprobado con manos construidas: conservan su identidad si cambia el orden en que las entrega el modelo, al moverse a unos 2 m/s, al
+cruzarse y al perderse durante 0,3 segundos. Mientras una mano no se ve, no se muestra nada: nunca se inventa su posición.

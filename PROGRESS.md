@@ -1,7 +1,7 @@
 # Progreso
 
 El repositorio público comienza con las fases 0 a 7 en un solo commit. Las etiquetas `fase-0` a `fase-7` pertenecen al historial
-local del autor.
+local del autor; desde `fase-8` se publican con cada etapa.
 
 | Fase | Estado |
 |---:|---|
@@ -14,8 +14,9 @@ local del autor.
 | 6 · Puntos anatómicos | Aprobada (etiqueta `fase-6`); validación manual pendiente |
 | 7 · Ángulos y distancias | Aprobada (etiqueta `fase-7`); validación manual pendiente |
 | Acceso por red y móvil | Terminado; falta probar con un móvil real |
-| 8 · Clasificación y conteo | Terminada, **pendiente de aprobación y validación manual** |
-| 9 a 14 | No iniciadas |
+| 8 · Clasificación y conteo | Aprobada (etiqueta `fase-8`); validación manual pendiente |
+| 9 · Seguimiento y estabilización | Terminada, **pendiente de aprobación y validación manual** |
+| 10 a 14 | No iniciadas |
 
 ## Fase 0 · 22-12-2026
 
@@ -168,3 +169,17 @@ y 2 de integración.
 **Errores encontrados y corregidos:** las pruebas heredaban la configuración personal del `.env`; un dedo curvado contaba como extendido.
 
 **Pendiente:** validación manual M9 a M17 y Docker.
+
+## Fase 9 · 22-12-2026
+
+**Hecho:** seguimiento de cada mano, votación en el tiempo, memoria del lado, línea de tiempo, ajustes e historial de cambios.
+
+**Pruebas (`scripts/probar.sh --camara`):** 208 superadas: 149 de visión, 3 con la cámara real, 44 de web, 2 de voz, 8 de los scripts
+y 2 de integración.
+
+**Segunda comprobación:** secuencias analizadas con el modelo real, con y sin estabilizar, y la interfaz en un navegador con una mano
+que cambia de postura. Resultados en [`docs/07`](docs/07_RESULTADOS_PRUEBAS.md), sección 8.
+
+**Error de medición corregido:** la primera prueba de retraso daba siempre casi cero, porque la mano saltaba de sitio y se tomaba por otra.
+
+**Pendiente:** validación manual M9 a M19 y Docker.

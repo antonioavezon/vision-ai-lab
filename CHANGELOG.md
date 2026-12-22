@@ -19,6 +19,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Acceso desde otros equipos de la red por un solo puerto, con clave.
 - Diseño para móvil con la cámara fija arriba.
 - Estado de cada dedo, conteo, orientación y motivo de la decisión (Fase 8).
+- Seguimiento de cada mano, estabilización configurable, línea de tiempo e historial (Fase 9).
 
 ### Corregido
 

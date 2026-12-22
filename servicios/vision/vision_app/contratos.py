@@ -148,13 +148,24 @@ class ClasificacionDedo:
 
 
 @dataclass(frozen=True, slots=True)
+class Seguimiento:
+    """Resultado estable de una mano a lo largo de varias imágenes."""
+
+    id: int  # se conserva mientras se sigue la misma mano
+    lado: Lado
+    estados: dict[Dedo, EstadoDedo]
+    segundos: float  # tiempo que lleva en seguimiento
+
+
+@dataclass(frozen=True, slots=True)
 class ManoAnalizada:
     """Reúne lo que afirma la IA («mano») y lo que se calcula a partir de ello."""
 
     mano: Mano
     recuadro: Recuadro
     geometria: GeometriaMano
-    dedos: dict[Dedo, ClasificacionDedo]
+    dedos: dict[Dedo, ClasificacionDedo]  # solo con esta imagen
+    seguimiento: Seguimiento | None = None  # teniendo en cuenta las anteriores
 
 
 @dataclass(frozen=True, slots=True)

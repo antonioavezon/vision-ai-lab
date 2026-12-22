@@ -25,7 +25,9 @@ export class PanelEstados {
       estado.textContent = datos.estado;
       estado.dataset.estado = datos.estado;
       const apunta = datos.orientacion ? ` Apunta ${datos.orientacion.replace("de lado", "hacia un lado")}.` : "";
-      motivo.textContent = datos.motivo + apunta;
+      // El motivo es el de esta imagen; el estado tiene en cuenta también las anteriores.
+      const difiere = datos.estado !== datos.estado_imagen ? ` En esta imagen: ${datos.estado_imagen}.` : "";
+      motivo.textContent = datos.motivo + apunta + difiere;
     }
   }
 }

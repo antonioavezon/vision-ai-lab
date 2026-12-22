@@ -10,6 +10,7 @@ from vision_app.analisis.analizador import Analizador
 from vision_app.analisis.geometria import recuadro
 from vision_app.analisis.mediapipe_manos import ManosMediaPipe
 from vision_app.analisis.preproceso import ImagenDanada, descomprimir
+from vision_app.analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
 from vision_app.contratos import Fotograma, Lado, Mano, Punto
 
 MODELOS = Path(__file__).resolve().parents[3] / "modelos"
@@ -26,7 +27,8 @@ def analizar(imagen, veces=1):
     """Recorre las mismas etapas que la aplicación, desde el JPEG."""
     jpeg = cv2.imencode(".jpg", imagen, [cv2.IMWRITE_JPEG_QUALITY, 95])[1].tobytes()
     alto, ancho = imagen.shape[:2]
-    a = Analizador(lambda: ManosMediaPipe(MODELOS / "hand_landmarker.task"))
+    modelo = MODELOS / "hand_landmarker.task"
+    a = Analizador(lambda: ManosMediaPipe(modelo), Rastreador(Ajustes(), Fluctuacion()))
     try:
         for i in range(veces):
             resultado = a.analizar(Fotograma(i + 1, i / 30, jpeg, ancho, alto))

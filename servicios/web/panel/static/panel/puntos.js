@@ -20,6 +20,7 @@ export class TablaPuntos {
   #datos = null;
   #actualizada = 0;
   #indiceMano = 0;
+  #idMano = null; // para conservar la mano elegida si aparece o desaparece otra
   #punto = null;
 
   /** «elementos»: { cuerpo, mano, unidad, ayuda, vacio, contenido } */
@@ -30,6 +31,7 @@ export class TablaPuntos {
     this.alElegir = alElegir;
     this.e.mano.addEventListener("change", () => {
       this.#indiceMano = this.e.mano.selectedIndex;
+      this.#idMano = this.#manos[this.#indiceMano]?.id;
       this.#cambiar();
     });
     this.e.unidad.addEventListener("change", () => this.#pintar());
@@ -75,6 +77,7 @@ export class TablaPuntos {
     if (mejor.id === undefined) return;
     if (mejor.indice !== this.#indiceMano) this.#punto = null;
     this.#indiceMano = mejor.indice;
+    this.#idMano = this.#manos[mejor.indice].id;
     this.elegir(mejor.id);
   }
 
@@ -83,11 +86,12 @@ export class TablaPuntos {
     return mano && this.#punto !== null ? { mano, punto: this.#punto } : null;
   }
 
-  /** «manos» debe venir siempre en el mismo orden. «yaMismo» evita la espera. */
+  /** «yaMismo» actualiza sin esperar al siguiente turno. */
   actualizar(datos, manos, yaMismo = false) {
     this.#datos = datos;
     this.#manos = manos;
-    if (this.#indiceMano >= manos.length) this.#indiceMano = 0;
+    this.#indiceMano = Math.max(0, manos.findIndex((m) => m.id === this.#idMano));
+    this.#idMano = manos[this.#indiceMano]?.id ?? null;
     const ahora = performance.now();
     if (yaMismo || ahora - this.#actualizada >= PERIODO_MS) {
       this.#actualizada = ahora;

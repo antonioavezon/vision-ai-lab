@@ -3,6 +3,8 @@ import { Canal } from "./canal.js";
 import { borrar, COLOR_DEDO, dibujarCapas } from "./capas.js";
 import { PanelEstados } from "./estados.js";
 import { agrupar, contar, orientaciones } from "./frases.js";
+import { Historial } from "./historial.js";
+import { LineaDeTiempo } from "./linea.js";
 import { PanelGeometria } from "./geometria.js";
 import { TablaPuntos } from "./puntos.js";
 
@@ -43,6 +45,8 @@ async function dibujar({ datos, jpeg }) {
     pincel.drawImage(imagen, 0, 0);
     bytesPorImagen = jpeg.length;
     ultimo = datos;
+    linea.anotar(datos.manos ?? []);
+    historial.observar(manosOrdenadas());
     tabla.actualizar(datos, manosOrdenadas());
     actualizarCapas();
     mostrarResultado();
@@ -64,6 +68,8 @@ function borrarImagen() {
   borrar($("capas"));
   ultimo = null;
   tabla.actualizar(null, [], true);
+  linea.borrar();
+  historial.reiniciar();
   mostrados = [];
 }
 
@@ -122,11 +128,9 @@ function mensajeDelVisor() {
   }[camara];
 }
 
-/** El modelo no entrega las manos siempre en el mismo orden: aquí se fija uno. */
+/** Por orden de aparición: el identificador se conserva mientras se sigue la mano. */
 const manosOrdenadas = () =>
-  [...(ultimo?.manos ?? [])].sort(
-    (a, b) => a.lado.localeCompare(b.lado) || a.puntos_imagen[0][0] - b.puntos_imagen[0][0],
-  );
+  [...(ultimo?.manos ?? [])].sort((a, b) => a.id - b.id);
 const porcentaje = (n) => `${numero(n * 100)} %`;
 
 /** Frase con el resultado. Distingue «no hay manos» de «no se ha analizado». */
@@ -172,7 +176,14 @@ function crearFicha(mano) {
   );
   const hacia = orientaciones(mano);
   if (hacia) crear("p", "nota", `Los extendidos apuntan así: ${hacia}.`);
-  crear("p", "nota", `Confianza del modelo en que es la ${mano.lado}: ${porcentaje(mano.confianza_lado)}.`);
+  crear(
+    "p",
+    "nota",
+    mano.lado === mano.lado_modelo
+      ? `Confianza del modelo en que es la ${mano.lado}: ${porcentaje(mano.confianza_lado)}.`
+      : `En esta imagen el modelo cree que es la ${mano.lado_modelo}, pero venía siendo la ${mano.lado}.`,
+  );
+  crear("p", "nota", `En seguimiento desde hace ${numero(mano.segundos, 0)} s.`);
   return ficha;
 }
 
@@ -195,6 +206,7 @@ function pasos() {
       ["Convención", "Cada punto tiene un número fijo, del 0 al 20. Los nombres de los dedos salen de ese número, no de la IA."],
       ["Cálculo", "Con esos puntos se miden, en tres dimensiones, los huesos y los ángulos de cada articulación."],
       ["Cálculo", "Un dedo está extendido si su punta se aleja de la mano. No influye hacia dónde apunta."],
+      ["Cálculo", "Se elige el estado más repetido en los últimos instantes, para que un error breve no se note."],
       ["Cálculo", "El recuadro es el menor rectángulo que contiene esos puntos, con un pequeño margen."],
     );
   }
@@ -266,9 +278,21 @@ function mostrar() {
   $("m-vram").textContent = memoria(r.vram_usada_mib, r.vram_total_mib);
 
   if (document.activeElement !== $("limite")) $("limite").value = proteccion.limite_c;
+  const e = estado.estabilizacion;
+  $("cambios-sin").textContent = numero(e.cambios_sin);
+  $("cambios-con").textContent = numero(e.cambios_con);
+  for (const [id, valor] of [["ventana", e.ventana_ms], ["memoria", e.memoria_lado_ms]]) {
+    if (document.activeElement !== $(id)) $(id).value = valor;
+    mostrarAjuste(id);
+  }
   $("proteccion-nivel").textContent =
     r.cpu_c === null ? "Sin sensor de temperatura: la protección no puede actuar." : NIVELES[proteccion.nivel];
   $("proteccion-nivel").dataset.nivel = proteccion.nivel;
+}
+
+function mostrarAjuste(id) {
+  const ms = $(id).valueAsNumber;
+  $(`${id}-valor`).textContent = ms ? `${numero(ms)} ms` : "desactivada";
 }
 
 function avisar(texto) {
@@ -312,6 +336,8 @@ const geometria = new PanelGeometria(
   (id) => tabla.elegir(id),
 );
 
+const linea = new LineaDeTiempo($("linea"), $("linea-leyenda"));
+const historial = new Historial($("historial"));
 const estados = new PanelEstados($("estados-cuerpo"));
 
 const tabla = new TablaPuntos(
@@ -323,7 +349,7 @@ const tabla = new TablaPuntos(
     vacio: $("puntos-vacio"),
     contenido: $("puntos-contenido"),
   },
-  [estados, geometria],
+  [estados, geometria, linea],
   () => actualizarCapas(),
 );
 
@@ -390,6 +416,18 @@ $("proteccion").addEventListener("submit", (evento) => {
   canal.enviar({ orden: "limite", grados: $("limite").valueAsNumber });
   $("limite").blur();
 });
+
+for (const id of ["ventana", "memoria"]) {
+  $(id).addEventListener("input", () => mostrarAjuste(id));
+  $(id).addEventListener("change", () => {
+    canal.enviar({
+      orden: "estabilizacion",
+      ventana_ms: $("ventana").valueAsNumber,
+      memoria_lado_ms: $("memoria").valueAsNumber,
+    });
+    $(id).blur();
+  });
+}
 
 // El espejo solo cambia cómo se ve. El servicio siempre trabaja con la imagen original,
 // porque espejarla haría que el modelo confundiera la mano izquierda con la derecha.

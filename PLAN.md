@@ -32,6 +32,6 @@ Las pruebas que requieren a una persona ante la cámara se marcan **pendiente de
 
 ## Decisiones pendientes del usuario
 
-- Aprobar la clasificación de dedos (Fase 8).
+- Aprobar el seguimiento y la estabilización (Fase 9).
 - Elegir la licencia del proyecto: ya es público, y sin licencia nadie más puede reutilizarlo legalmente.
 - Iniciar Docker para completar la validación de los contenedores.

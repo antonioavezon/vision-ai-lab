@@ -23,6 +23,7 @@ import cv2
 sys.path.insert(0, ".")
 from vision_app.analisis.analizador import Analizador
 from vision_app.analisis.mediapipe_manos import ManosMediaPipe
+from vision_app.analisis.seguimiento import Ajustes, Fluctuacion, Rastreador
 from vision_app.contratos import Dedo, EstadoDedo, Fotograma
 
 EXTENDIDOS = {
@@ -37,7 +38,7 @@ def analizar(ruta: Path):
     """Devuelve la única mano de la imagen, o None. Cada imagen empieza sin seguimiento."""
     jpeg = ruta.read_bytes()
     alto, ancho = cv2.imread(str(ruta)).shape[:2]
-    analizador = Analizador(lambda: ManosMediaPipe(MODELO))
+    analizador = Analizador(lambda: ManosMediaPipe(MODELO), Rastreador(Ajustes(), Fluctuacion()))
     try:
         manos = analizador.analizar(Fotograma(1, 0.0, jpeg, ancho, alto)).manos
     finally:

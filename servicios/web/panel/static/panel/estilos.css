@@ -1,3 +1,9 @@
+/* Registradas como colores para que el gráfico reciba el valor ya resuelto en cada tema. */
+@property --grafico-suave { syntax: "<color>"; inherits: true; initial-value: gray; }
+@property --grafico-rejilla { syntax: "<color>"; inherits: true; initial-value: gray; }
+@property --grafico-sin { syntax: "<color>"; inherits: true; initial-value: gray; }
+@property --grafico-con { syntax: "<color>"; inherits: true; initial-value: gray; }
+
 :root {
   color-scheme: light dark;
   --fondo: light-dark(#f5f7f7, #111717);
@@ -63,10 +69,11 @@ h3 { font-size: 1rem; margin: 0; }
 .ancho { max-width: 100rem; padding: 1.25rem 1.5rem 2rem; }
 .paneles {
   display: grid; gap: 1.25rem; align-items: start;
-  grid-template: "visor resultado" auto "controles resultado" auto "examen resultado" 1fr / minmax(0, 3fr) minmax(19rem, 2fr);
+  grid-template: "visor resultado" auto "controles resultado" auto "seguimiento resultado" auto "examen resultado" 1fr / minmax(0, 3fr) minmax(19rem, 2fr);
 }
 .visor { grid-area: visor; }
 .zona-controles { grid-area: controles; }
+.zona-seguimiento { grid-area: seguimiento; }
 .zona-examen { grid-area: examen; }
 .zona-resultado { grid-area: resultado; }
 .panel { background: var(--panel); border: 1px solid var(--linea); border-radius: 10px; padding: 1.1rem; }
@@ -131,6 +138,17 @@ input[type="checkbox"] { accent-color: var(--acento); width: 1.1rem; height: 1.1
 #proteccion-nivel { margin: .6rem 0 0; }
 #proteccion-nivel:is([data-nivel="reduccion"], [data-nivel="pausa"]) { color: var(--mal); }
 
+.linea { display: block; width: 100%; height: 212px; touch-action: pan-y; font-family: system-ui, sans-serif; --grafico-suave: light-dark(#55625f, #9fadaa); --grafico-rejilla: light-dark(#d9e0de, #2d3937); --grafico-sin: light-dark(#c2410c, #d9752b); --grafico-con: light-dark(#00897b, #2fa598); }
+.leyenda { display: flex; align-items: center; gap: .4rem; font-size: .9rem; color: var(--suave); }
+.muestra { width: 1.4rem; border-top: 2px solid light-dark(#c2410c, #d9752b); }
+.muestra.con { margin-left: .8rem; border-top: 3px solid light-dark(#00897b, #2fa598); }
+#linea-leyenda { min-height: 3.1em; }
+.deslizador { margin-bottom: .8rem; }
+.deslizador input { width: 100%; accent-color: var(--acento); }
+.deslizador output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.historial { list-style: none; margin: 0 0 .5rem; padding: 0; max-height: 16rem; overflow-y: auto; }
+.historial li { padding: .3rem 0; border-top: 1px solid var(--linea); }
+.historial time { color: var(--suave); font-variant-numeric: tabular-nums; margin-right: .4rem; }
 details { border-top: 1px solid var(--linea); margin-top: 1rem; }
 summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
 .datos-mano { width: 100%; margin: .2rem 0 .6rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -169,7 +187,7 @@ summary { padding: .7rem 0; cursor: pointer; font-weight: 600; }
 }
 /* Pantallas estrechas: una sola columna, con la cámara siempre arriba. */
 @media (max-width: 60rem) {
-  .paneles { grid-template: "visor" "controles" "resultado" "examen" / minmax(0, 1fr); gap: .75rem; }
+  .paneles { grid-template: "visor" "controles" "resultado" "seguimiento" "examen" / minmax(0, 1fr); gap: .75rem; }
 }
 /* En vertical, la imagen se queda fija arriba y el resto se desplaza por debajo. */
 @media (max-width: 60rem) and (orientation: portrait) {

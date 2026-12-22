@@ -7,6 +7,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from vision_app import app as modulo
 from vision_app import canal
+from vision_app.analisis.seguimiento import Ajustes, Fluctuacion
 from vision_app.captura.camaras import Camara, Modo
 from vision_app.monitor.proteccion import Proteccion
 from vision_app.monitor.recursos import Recursos
@@ -27,6 +28,8 @@ def cliente(camara, procesador):
         return Servicio(
             Motor(camara, procesador, p),
             p,
+            Ajustes(),
+            Fluctuacion(),
             medir=lambda: Recursos(cpu_c=50.0),
             listar_camaras=lambda: CAMARAS,
             gracia_s=0.05,
@@ -127,6 +130,8 @@ def test_un_navegador_lento_no_acumula_fotogramas(cliente):
         '{"orden": "otra"}',
         '{"orden": "limite", "grados": 300}',
         '{"orden": "limite", "grados": "95"}',
+        '{"orden": "estabilizacion", "ventana_ms": 9999, "memoria_lado_ms": 0}',
+        '{"orden": "estabilizacion"}',
         json.dumps(INICIAR | {"camara": "/etc/passwd"}),
         json.dumps(INICIAR | {"ancho": 5000}),
     ],
@@ -166,3 +171,12 @@ def test_la_camara_sigue_si_queda_otra_pestana(cliente, camara):
         recibir(una, "estado")
         recibir(una, "estado")  # más de un segundo: muy superior a la espera de apagado
         assert camara.abiertas == 1
+
+
+def test_cambiar_la_estabilizacion_en_marcha(cliente):
+    orden = {"orden": "estabilizacion", "ventana_ms": 500, "memoria_lado_ms": 0}
+    with cliente.websocket_connect(CANAL, headers=ORIGEN) as ws:
+        ws.send_json(orden)
+        esperar(lambda: cliente.app.state.servicio.ajustes == Ajustes(500, 0))
+        while recibir(ws, "estado")["estabilizacion"]["ventana_ms"] != 500:
+            pass

@@ -1,7 +1,9 @@
 // Las explicaciones deben coincidir con lo que calcula «vision». Se ejecuta con «node --test».
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { decidir } from "../panel/static/panel/decision.js";
+import { triangulos } from "../panel/static/panel/malla3d.js";
 import { aGrados, anguloEntre } from "../panel/static/panel/vectores.js";
 
 const U = {
@@ -53,4 +55,16 @@ test("ángulos conocidos, en tres dimensiones y en 128", () => {
   cerca(anguloEntre(u, u.map((v) => v * 7)), 0);
   cerca(aGrados(0.5), 60);
   assert.equal(anguloEntre([0, 0, 0], [1, 0, 0]), null);
+});
+
+test("los triángulos salen de las uniones de la malla", () => {
+  // Un cuadrado con una diagonal son dos triángulos; una punta suelta no forma ninguno.
+  assert.deepEqual(triangulos([[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [3, 4]]), [[0, 1, 2], [2, 3, 0]].map((t) => t.sort((a, b) => a - b)));
+});
+
+test("la malla real tiene 854, y ninguno se repite", () => {
+  const uniones = JSON.parse(readFileSync(new URL("../../vision/vision_app/analisis/malla_rostro.json", import.meta.url)));
+  const hallados = triangulos(uniones).map((t) => t.toSorted((a, b) => a - b).join());
+  assert.equal(hallados.length, 854);
+  assert.equal(new Set(hallados).size, 854);
 });

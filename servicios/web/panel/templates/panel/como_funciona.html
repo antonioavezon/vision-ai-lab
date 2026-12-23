@@ -93,6 +93,9 @@
         <p id="e3c-detalle" class="nota"></p>
         {% elif etapa.numero == 4 %}
         <div class="miniaturas una"><figure><canvas id="e4c-recorte" class="cuadrada"></canvas><figcaption>Tu cara a 256 × 256, con un margen, como la recibe la segunda red. El modelo además la endereza.</figcaption></figure></div>
+        <h4>De la imagen a la malla</h4>
+        <div data-malla></div>
+        <h4>Los puntos con nombre</h4>
         {% include "panel/partes/cara_puntos.html" %}
         {% elif etapa.numero == 5 %}
         {% include "panel/partes/cara_gestos.html" %}
@@ -147,6 +150,13 @@
       <p><a class="boton" href="{% url 'entrenamiento' %}">Enseñar un estado</a></p>
       {% endif %}
       {% if etapa.leccion %}{% include "panel/partes/niveles.html" %}{% endif %}
+      {% if etapa.enlaces %}
+      <h3>Dónde más aparece esto</h3>
+      <ul class="lista">
+        {% for e in etapa.enlaces %}<li><a href="#{{ e.ancla }}">{{ e.texto }}</a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
     </section>
     {% endfor %}
 

@@ -22,6 +22,24 @@ class Red:
 
 
 @dataclass(frozen=True)
+class Enlace:
+    """Otra etapa donde aparece la misma idea."""
+
+    tema: str
+    numero: int
+    texto: str
+
+    @property
+    def ancla(self) -> str:
+        return ancla(self.tema, self.numero)
+
+
+def ancla(tema: str, numero: int) -> str:
+    """«3» es la etapa 3 de las manos; las de otros temas llevan su nombre delante."""
+    return f"{numero}" if tema == "manos" else f"{tema}-{numero}"
+
+
+@dataclass(frozen=True)
 class Etapa:
     numero: int
     nombre: str
@@ -34,6 +52,7 @@ class Etapa:
     red: Red | None = None
     ademas: str = ""  # otro origen, si la etapa mezcla dos
     leccion: Leccion | None = None
+    enlaces: tuple[Enlace, ...] = ()
 
 
 ETAPAS = (
@@ -101,6 +120,10 @@ ETAPAS = (
         "Ángulos, longitudes y proporciones de cada dedo.",
         "manos",
         leccion=GEOMETRIA_MANOS,
+        enlaces=(
+            Enlace("cara", 5, "Las mismas operaciones, para medir una boca o un ojo"),
+            Enlace("manos", 6, "Qué medida decide si el dedo está doblado"),
+        ),
     ),
     Etapa(
         6,
@@ -112,6 +135,10 @@ ETAPAS = (
         "El estado de cada dedo y el motivo.",
         "manos",
         leccion=CLASIFICACION_MANOS,
+        enlaces=(
+            Enlace("cara", 6, "Otros límites, para decidir una expresión"),
+            Enlace("manos", 7, "Por qué no basta con una sola imagen"),
+        ),
     ),
     Etapa(
         7,
@@ -155,6 +182,10 @@ ETAPAS = (
             "478 puntos en tres dimensiones.",
             "Fotografías hechas con teléfonos, con los puntos marcados por personas. Dos personas tampoco los marcan igual: difieren un 2,56 % de la distancia entre los ojos, y la red se equivoca más o menos lo mismo. La profundidad se aprendió de caras sintéticas.",
             "Rostros tapados, muy girados o lejanos. La parte que no se ve también recibe puntos, porque la red los imagina.",
+        ),
+        enlaces=(
+            Enlace("manos", 4, "La misma idea con 21 puntos en una mano"),
+            Enlace("cara", 5, "Qué se lee en estos puntos"),
         ),
     ),
     Etapa(

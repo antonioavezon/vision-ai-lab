@@ -398,6 +398,8 @@ input:not([type]) { font: inherit; color: var(--texto); background: var(--panel)
 .distancias-dedo .punta { --color: light-dark(#8fcf86, #5d8f57); }
 .distancias-dedo .media { --color: light-dark(#f5a9c8, #a35a78); }
 .barras.distancias-dedo li { background: linear-gradient(90deg, var(--color) var(--valor), transparent var(--valor)); }
+.malla3d { display: block; width: 100%; max-width: 26rem; aspect-ratio: 1; margin: .7rem 0 .4rem; border-radius: 7px; background: #0b0f0f; }
+.malla3d.girable { cursor: grab; touch-action: pan-y; }
 .camino { margin: .4rem 0; padding: 0; list-style: none; counter-reset: pregunta; }
 .camino li { counter-increment: pregunta; display: flex; justify-content: space-between; gap: 1rem; padding: .45rem .7rem; border-left: 4px solid var(--linea); }
 .camino li + li { margin-top: .3rem; }

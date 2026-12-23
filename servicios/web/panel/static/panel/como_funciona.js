@@ -12,6 +12,7 @@ import { barra, barrasDeDistancia, traducirRasgo } from "./distancias.js";
 import { LeccionDedo } from "./leccion_dedo.js";
 import { LineaDeTiempo } from "./linea.js";
 import { LineaDeCara } from "./linea_cara.js";
+import { VistaMalla } from "./malla3d.js";
 import { PanelMedidores } from "./medidores.js";
 import { PanelVoz } from "./panel_voz.js";
 import { TablaPuntos } from "./puntos.js";
@@ -107,6 +108,7 @@ const visor = new Visor({
     tabla.actualizar(visor.ultimo, visor.manos);
     cara.actualizar(visor.ultimo, visor.estado?.rostro);
     dibujarSobreImagen();
+    for (const m of mallas) m.pintar();
     actualizar();
   },
   estado() {
@@ -130,6 +132,7 @@ const visor = new Visor({
   espejo: aplicarEspejo,
 });
 prepararAjustes(visor);
+const mallas = [...document.querySelectorAll("[data-malla]")].map((caja) => new VistaMalla(caja, visor));
 
 const voz = new PanelVoz(() => $("e8-texto").textContent);
 const animo = new Animo(visor, new Temporizador(visor, voz.voz), {

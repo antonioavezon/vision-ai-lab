@@ -100,6 +100,15 @@ def test_las_lecciones_responden_las_preguntas_y_ofrecen_los_tres_niveles():
     assert html.count('class="guia"') == len(lecciones)
 
 
+def test_los_enlaces_entre_etapas_llevan_a_una_que_existe():
+    html = cliente.get("/como-funciona/").content.decode()
+    enlaces = [x for e in ETAPAS for x in e.enlaces]
+    assert enlaces
+    for x in enlaces:
+        assert x.numero in [e.numero for e in POR_TEMA[x.tema]]
+        assert f'href="#{x.ancla}"' in html
+
+
 def test_el_codigo_no_responde_si_vision_no_esta():
     with override_settings(URL_VISION="http://127.0.0.1:1"):
         assert cliente.get("/api/codigo/angulo").status_code == 503

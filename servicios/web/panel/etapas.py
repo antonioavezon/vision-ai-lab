@@ -19,6 +19,7 @@ class Red:
     entrega: str
     datos: str  # con qué se entrenó
     limites: str  # para qué no sirve, según su ficha
+    autor: str = "Google"
 
 
 @dataclass(frozen=True)
@@ -263,6 +264,7 @@ class Paso:
     explicacion: str
     manos: str
     cara: str
+    identidad: str = ""  # solo con la prueba de concepto
 
 
 APRENDIZAJE = (

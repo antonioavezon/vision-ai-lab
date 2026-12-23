@@ -11,11 +11,25 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, StrictBool, StrictInt
 
+from .. import codigo
 from ..servicio import Servicio
+from . import calidad, estrategias, identidad, leccion, seguimiento, sface, yunet
 from .ensayos import CONDICIONES, CONJUNTOS, DURACIONES_S, Plan
 from .modulo import AnalizadorConmutable, Modulo, NoDisponible
 
 PERIODO_ESTADO_S = 1.0
+# Código que se enseña en «Cómo funciona», además del habitual.
+FRAGMENTOS = {
+    "detectar-rostros": yunet.YuNet.detectar,
+    "afinar-puntos": estrategias.afinar,
+    "semejanza": leccion.semejanza,
+    "alinear": sface.SFace.alinear,
+    "extraer": sface.SFace.extraer,
+    "comparar": identidad.comparar,
+    "votar": identidad.votar,
+    "medir-calidad": calidad.medir,
+    "seguir-rostros": seguimiento.Rastreador.seguir,
+}
 
 
 class PeticionConfirmar(BaseModel):
@@ -56,13 +70,18 @@ def conectar(app: FastAPI, servicio: Servicio, modulo: Modulo) -> None:
     crear = motor._crear_procesador
 
     def solo_experimental() -> bool:
-        # Cada página experimental abre dos conexiones: la del video y la de resultados.
+        # Cada página experimental abre dos conexiones: la del video y la de resultados. En
+        # «Cómo funciona», algunas etapas piden además los puntos de MediaPipe.
+        if servicio.modo_rostro.activo:
+            return False
         return 0 < modulo.espectadores >= servicio._espectadores
 
     motor._crear_procesador = lambda: AnalizadorConmutable(crear(), solo_experimental)
 
 
 def agregar_rutas(app: FastAPI, origen_interno: str) -> None:
+    codigo.FRAGMENTOS.update(FRAGMENTOS)
+
     def modulo() -> Modulo:
         return app.state.experimental
 
@@ -130,6 +149,11 @@ def agregar_rutas(app: FastAPI, origen_interno: str) -> None:
         else:
             intentar(galeria.guardar)
         return galeria.describir()
+
+    @app.get("/experimental/detalle/{id}/{persona}")
+    def detallar(id: int, persona: int):
+        """«persona» 0 compara con la más parecida."""
+        return intentar(lambda: modulo().detallar(id, persona or None))
 
     @app.post("/experimental/ensayos")
     def empezar(peticion: PeticionEnsayo):

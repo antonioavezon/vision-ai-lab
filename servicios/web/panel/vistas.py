@@ -1,6 +1,7 @@
 import json
 from dataclasses import asdict
 
+from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -59,6 +60,11 @@ def camara(request):
 @ensure_csrf_cookie
 def como_funciona(request):
     contexto = {"etapas": ETAPAS, "temas": POR_TEMA, "pasos": APRENDIZAJE}
+    if settings.POC_ROSTROS:  # prueba de concepto: añade un tercer tema
+        from .experimental import acceso, etapas
+
+        if acceso.contexto(request)["poc_rostros"]:
+            contexto = etapas.ampliar(contexto)
     return render(request, "panel/como_funciona.html", contexto)
 
 

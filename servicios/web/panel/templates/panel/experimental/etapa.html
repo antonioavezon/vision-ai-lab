@@ -1,0 +1,93 @@
+{% comment %}Demostración de cada etapa de «Identificación». Los datos los pone experimental/identidad.js{% endcomment %}
+<p data-sin-rostro class="nota">Enciende la cámara y mírala para ver tu rostro aquí.</p>
+<div data-con-rostro hidden>
+{% if etapa.numero == 1 %}
+<dl class="medidas" id="i1-medidas"></dl>
+<div data-destaca="grafico">
+  <p>Ancho de la cara en los últimos segundos</p>
+  <canvas id="i1-trazo" class="linea" role="img" aria-label="Ancho de la cara, en píxeles, durante los últimos diez segundos"></canvas>
+</div>
+{% elif etapa.numero == 2 %}
+<table class="datos-mano puntos"><thead><tr><th>N.º</th><th>Punto</th><th>x</th><th>y</th></tr></thead><tbody id="i2-puntos"></tbody></table>
+<p class="nota">En píxeles de la imagen original, sin espejar.</p>
+{% elif etapa.numero == 3 %}
+<table class="datos-mano medidas-cara"><thead><tr><th>Medida</th><th>Ahora</th><th>Dividida por los ojos</th></tr></thead><tbody id="i3-medidas"></tbody></table>
+<p class="nota">Pasa por una fila para ver esa línea sobre tu cara.</p>
+{% elif etapa.numero == 4 %}
+<div data-malla data-destaca="constructor"></div>
+{% elif etapa.numero == 5 %}
+<div class="alineacion">
+  <figure><canvas id="i5-proceso" width="420" height="420" role="img" aria-label="Tu cara mientras se gira, se escala y se recorta"></canvas><figcaption><span class="origen" data-origen="Representación educativa">Representación educativa</span> Los pasos, uno a uno</figcaption></figure>
+  <figure data-destaca="alineado"><canvas id="i5-final" class="pixelada" width="112" height="112" role="img" aria-label="La imagen que recibe la red"></canvas><figcaption><span class="origen" data-origen="Cálculo">Cálculo</span> La imagen real que recibe SFace</figcaption></figure>
+</div>
+<div id="i5-pasos" class="fichas" role="group" aria-label="Paso de la alineación"></div>
+<dl class="medidas" id="i5-medidas"></dl>
+{% elif etapa.numero == 6 %}
+<div class="entra-sale">
+  <figure data-destaca="alineado"><canvas id="i6-entrada" class="pixelada" width="112" height="112" role="img" aria-label="La imagen que entra en la red"></canvas><figcaption>Entra: 112 × 112 × 3 = 37.632 números</figcaption></figure>
+  <div data-destaca="matriz"><div id="i6-vector"></div></div>
+</div>
+<dl class="medidas"><div data-destaca="previo"><dt>Similitud con la observación anterior</dt><dd id="i6-previo"></dd></div></dl>
+<p id="i6-nota" class="nota"></p>
+{% elif etapa.numero == 7 %}
+<p id="i7-vacio" class="nota">Para comparar hace falta alguien registrado. <a href="{% url 'experimental_registro' %}">Registrar a una persona voluntaria</a>, con entre 5 y 10 tomas.</p>
+<div id="i7-lleno">
+  <div class="dos-vectores">
+    <div data-destaca="matriz-tuya"><h4>Lo que se ve ahora</h4><div id="i7-tuya"></div></div>
+    <div data-destaca="matriz-referencia"><h4>Referencia de <span id="i7-alias"></span></h4><div id="i7-referencia"></div></div>
+  </div>
+  <div class="demo" data-destaca="angulo">
+    <div id="i7-angulo"></div>
+    <div>
+      <p id="i7-resultado" class="resultado"></p>
+      <p class="nota">Ángulo real entre los dos vectores, dibujado en un plano. <span class="origen" data-origen="Representación educativa">Representación educativa</span></p>
+      <p id="i7-referencias" class="nota"></p>
+    </div>
+  </div>
+  <div data-destaca="verificar">
+    <h4>Verificar: uno contra uno</h4>
+    <div id="i7-personas" class="fichas" role="group" aria-label="Persona con la que se compara"></div>
+    <p id="i7-verificar"></p>
+  </div>
+  <div data-destaca="identificar">
+    <h4>Identificar: uno contra todos</h4>
+    <ul id="i7-lista" class="barras similitudes"></ul>
+    <p class="nota">Las dos rayas son los límites: por debajo de la primera no se parece; desde la segunda, lo suficiente. En medio hay duda.</p>
+    <p id="i7-identificar"></p>
+  </div>
+</div>
+{% elif etapa.numero == 8 %}
+<ol id="i8-camino" class="camino" data-destaca="camino"></ol>
+<p id="i8-final" class="resultado"></p>
+<p id="i8-motivo" class="nota"></p>
+<div data-destaca="calidad">
+  <h4>La calidad de la imagen <span class="origen" data-origen="Cálculo">Cálculo</span></h4>
+  <table class="datos-mano medidas-cara"><thead><tr><th>Medida</th><th>Ahora</th><th>Hace falta</th></tr></thead><tbody id="i8-calidad"></tbody></table>
+</div>
+{% elif etapa.numero == 9 %}
+<div class="tabla-ancha"><table class="datos-mano exp-tabla"><thead><tr><th>Rostro</th><th>Ancho</th><th>Observaciones</th><th>Respuesta</th></tr></thead><tbody id="i9-rostros"></tbody></table></div>
+<div data-destaca="tamanos">
+  <h4>Tu cara con menos píxeles</h4>
+  <div id="i9-tamanos" class="tamanos"></div>
+  <p class="nota">Debajo, cuántas personas se reconocieron con ese ancho en una prueba de laboratorio con 100 personas de la colección pública LFW. No se midió con tu cámara.</p>
+</div>
+<div class="ajustes" data-destaca="ajustes">
+  <label>Resolución <select id="i9-resolucion"></select></label>
+  <label>Forma de buscar
+    <select id="i9-estrategia">
+      <option value="completa">Imagen completa</option>
+      <option value="reducida">Imagen reducida</option>
+      <option value="regiones 2x2">Cuatro regiones</option>
+      <option value="regiones 3x3">Nueve regiones</option>
+      <option value="hibrida">Combinada</option>
+    </select>
+  </label>
+  <label>Máximo de rostros <select id="i9-maximo"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
+</div>
+<p class="nota">La resolución elegida aquí no cambia la tuya habitual. <a href="{% url 'experimental' %}">Medir distancias reales con ensayos</a></p>
+{% endif %}
+</div>
+{% if etapa.numero != 2 and etapa.numero != 4 and etapa.numero != 6 %}
+<h3>Compruébalo tú</h3>
+<ul id="i{{ etapa.numero }}-retos" class="retos"></ul>
+{% endif %}

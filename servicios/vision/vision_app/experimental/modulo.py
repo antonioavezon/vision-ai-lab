@@ -13,7 +13,7 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import cv2
@@ -32,6 +32,7 @@ from .ensayos import Ensayos, Plan
 from .estrategias import afinar, buscar
 from .galeria import ErrorGaleria, Galeria, Muestra
 from .identidad import comparar, votar
+from .leccion import describir_leccion, observar, parecido
 from .seguimiento import Rastreador, Trayectoria
 from .sface import SFace
 from .yunet import YuNet
@@ -41,6 +42,7 @@ YUNET, SFACE = "face_detection_yunet_2026may.onnx", "face_recognition_sface_2021
 PROFUNDIZAR_CADA_S = 1.0  # la híbrida busca por regiones al menos con esta frecuencia
 FOTOGRAMA_VIGENTE_S = 1.0
 ESPERA_S = 0.25
+MIRANDO_S = 3.0  # sin nuevas consultas, deja de guardarse lo que se enseña
 MIB = 1024 * 1024
 # Registrar exige más calidad que reconocer: de las referencias depende todo lo demás.
 CALIDAD_REGISTRO = LimitesCalidad(ancho_minimo_px=80, nitidez_minima=40, confianza_minima=0.85)
@@ -77,6 +79,7 @@ class Modulo:
         self._medido = 0.0
         self._recursos: dict = {}
         self._profundizado = 0.0
+        self._mirando_hasta = 0.0
         self._reiniciar_medidas()
         self.rastreador = Rastreador()
         self.ensayos = Ensayos()
@@ -333,6 +336,9 @@ class Modulo:
             m1 = time.perf_counter()
             r.calidad = medir(bgr, alineado, fina, a.calidad)
             m2 = time.perf_counter()
+            mirando = time.monotonic() < self._mirando_hasta
+            previa = r.observacion
+            r.observacion = observar(bgr, fina, alineado, instante) if mirando else None
             t.alinear += (m1 - m0) * 1000
             t.calidad += (m2 - m1) * 1000
             if not r.calidad.suficiente:
@@ -340,6 +346,10 @@ class Modulo:
                 continue
             vector = self._sface.extraer(alineado)
             m3 = time.perf_counter()
+            if mirando:
+                r.observacion = replace(
+                    r.observacion, vector=vector, parecido_previo=parecido(vector, previa)
+                )
             r.anotar_vector(vector)
             r.comparacion = comparar(vector, vectores)
             if r.comparacion.persona is not None:
@@ -513,6 +523,20 @@ class Modulo:
     def confirmar_muestra(self, id: int, alias: str) -> None:
         self.galeria.confirmar(id, alias)
         self.olvidar_identidades()
+
+    # --- Lección de «Cómo funciona» -----------------------------------------------------------------
+
+    def detallar(self, id: int, persona: int | None) -> dict:
+        """Lo que se calculó con un rostro. Vive en memoria y solo mientras se consulta.
+
+        «persona» es la referencia con la que se quiere comparar; None usa la más parecida.
+        """
+        self._mirando_hasta = time.monotonic() + MIRANDO_S
+        with self._redes:
+            r = next((t for t in self.rastreador.trayectorias if t.id == id), None)
+            if r is None:
+                raise NoDisponible("Ese rostro ya no está a la vista.")
+            return describir_leccion(r, self.galeria, persona, time.monotonic())
 
     # --- Ensayos ---------------------------------------------------------------------------------------
 

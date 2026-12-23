@@ -315,3 +315,26 @@ def test_solo_se_dejan_de_buscar_manos_si_nadie_mas_mira(con_poc, procesador):
         with con_poc.websocket_connect(CANAL, headers=ORIGEN):  # alguien abre «Cámara»
             esperar(lambda: servicio._espectadores == 2)
             assert analizador.analizar(f) is not None
+
+
+def test_la_leccion_solo_conserva_lo_que_ensena_mientras_se_consulta(modulo, monkeypatch):
+    from vision_app.experimental import modulo as parte
+
+    imagen = escena("retrato")
+    id = ver(modulo, imagen, 1)["rostros"][0]["id"]
+    (r,) = modulo.rastreador.trayectorias
+    assert r.observacion is None  # nadie ha pedido verla
+    assert modulo.detallar(id, None) == {"id": id, "observacion": None}
+
+    ver(modulo, imagen, 1)
+    d = modulo.detallar(id, None)
+    assert len(d["observacion"]["vector"]) == 128
+    assert np.linalg.norm(d["observacion"]["vector"]) == pytest.approx(1, abs=1e-3)
+    assert d["referencia"] is None  # no hay nadie registrado
+
+    monkeypatch.setattr(parte, "MIRANDO_S", -1.0)
+    modulo.detallar(id, None)  # deja vencido el plazo
+    ver(modulo, imagen, 1)
+    assert r.observacion is None
+    with pytest.raises(parte.NoDisponible):
+        modulo.detallar(9999, None)

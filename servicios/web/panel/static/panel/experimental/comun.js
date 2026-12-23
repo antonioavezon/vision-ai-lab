@@ -22,22 +22,30 @@ export const tituloDe = (r) => (r.alias ? r.alias : ESTADOS[r.estado].texto);
 export const api = (metodo, ruta, datos) => pedir(metodo, `/api/experimental/${ruta}`, datos);
 
 /** Resultados del módulo experimental. Mientras está abierta, el módulo trabaja. */
-class Resultados {
+export class Resultados {
   #ws = null;
   #visible = true;
+  #cerrado = false; // a propósito: no se reabre
 
   constructor(al) {
     this.al = al;
     this.#conectar();
-    addEventListener("pagehide", () => {
-      this.#visible = false;
-      this.#ws.close();
-    });
+    addEventListener("pagehide", () => this.#ocultar());
     addEventListener("pageshow", ({ persisted }) => {
-      if (!persisted) return;
+      if (!persisted || this.#cerrado) return;
       this.#visible = true;
       this.#conectar();
     });
+  }
+
+  #ocultar() {
+    this.#visible = false;
+    this.#ws.close();
+  }
+
+  cerrar() {
+    this.#cerrado = true;
+    this.#ocultar();
   }
 
   #conectar() {

@@ -25,6 +25,18 @@ VENTAJA_MINIMA = 0.35  # si otra pareja es casi igual de buena, la asociación e
 CAMBIO_DE_ROSTRO = 0.25  # parecido con lo visto antes en la misma trayectoria
 
 
+@dataclass(frozen=True)
+class Observacion:
+    """Lo que ocurrió la última vez que se examinó un rostro, para poder enseñarlo."""
+
+    instante: float
+    recorte: np.ndarray  # la cara antes de alinearla, reducida
+    puntos: tuple[tuple[float, float], ...]  # en el recorte
+    alineado: np.ndarray  # lo que recibió SFace
+    vector: np.ndarray | None  # None si la calidad no bastó
+    parecido_previo: float | None  # con la observación anterior del mismo rostro
+
+
 @dataclass
 class Trayectoria:
     id: int
@@ -37,6 +49,7 @@ class Trayectoria:
     vector: np.ndarray | None = None  # media de lo visto; se borra con la trayectoria
     vistas: int = 1
     nueva: bool = True
+    observacion: "Observacion | None" = None  # solo si alguien mira la lección
 
     @property
     def nombre(self) -> str:

@@ -3,12 +3,13 @@
 <nav aria-label="Tema" class="pestanas">
   <a href="{% if tema %}{% url 'calibracion' 'manos' %}{% else %}#1{% endif %}" data-tema="manos"{% if tema == 'manos' %} aria-current="true"{% endif %}>Manos</a>
   <a href="{% if tema %}{% url 'calibracion' 'cara' %}{% else %}#cara-1{% endif %}" data-tema="cara"{% if tema == 'cara' %} aria-current="true"{% endif %}>Cara</a>
+  {% if temas.identidad or tema and poc_rostros %}<a href="{% if tema %}{{ recorrido }}{% endif %}#identidad-1" data-tema="identidad">Identificación</a>{% endif %}
 </nav>
 {% for clave, suyas in temas.items %}{% if not tema or tema == clave %}
 <nav aria-label="Etapas" data-etapas-de="{{ clave }}">
   <ol class="etapas-nav">
     {% for etapa in suyas %}{% if etapa.numero == 10 %}<li><a href="{% url 'calibracion' clave %}" title="Calibración y evaluación" aria-label="Etapa 9: Calibración y evaluación"{% if tema %} aria-current="step"{% endif %}>9</a></li>
-    {% endif %}<li><a href="{{ recorrido }}#{% if clave == 'cara' %}cara-{% endif %}{{ etapa.numero }}" data-etapa="{{ etapa.numero }}" title="{{ etapa.nombre }}" aria-label="Etapa {{ etapa.numero }}: {{ etapa.nombre }}">{{ etapa.numero }}</a></li>{% endfor %}
+    {% endif %}<li><a href="{{ recorrido }}#{% if clave != 'manos' %}{{ clave }}-{% endif %}{{ etapa.numero }}" data-etapa="{{ etapa.numero }}" title="{{ etapa.nombre }}" aria-label="Etapa {{ etapa.numero }}: {{ etapa.nombre }}">{{ etapa.numero }}</a></li>{% endfor %}
   </ol>
 </nav>
 {% endif %}{% endfor %}

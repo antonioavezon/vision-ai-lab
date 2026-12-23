@@ -80,6 +80,14 @@ const NOMBRE_CAPA = {
 };
 const DE_LECCION = ["dedo", "articulaciones", "vectores", "arco", "punta", "media", "recta", "estado"];
 
+// Tercer tema: solo existe si la prueba de concepto de identificación está activada.
+const PARTE_IDENTIDAD = document.querySelector('[data-tema="identidad"]') && (await import("./experimental/identidad.js"));
+if (PARTE_IDENTIDAD) {
+  CAPAS.identidad = PARTE_IDENTIDAD.CAPAS;
+  CAPAS_EXTRA.identidad = PARTE_IDENTIDAD.CAPAS_EXTRA;
+  Object.assign(NOMBRE_CAPA, PARTE_IDENTIDAD.NOMBRES);
+}
+
 let tema = "manos";
 let etapa = 1;
 let actualizada = 0;
@@ -98,7 +106,7 @@ const cara = new PanelesCara(() => dibujarSobreImagen());
 const lineaCara = new LineaDeCara($("cara-linea"), $("cara-linea-leyenda"));
 
 const visor = new Visor({
-  conectar: () => visor.analizarCara(tema === "cara"),
+  conectar: () => (tema === "identidad" ? identidad.entrar(etapa) : visor.analizarCara(tema === "cara")),
   anatomia(anatomia) {
     for (const panel of [tabla, geometria, leccion, cara]) panel.definirAnatomia(anatomia);
   },
@@ -109,6 +117,8 @@ const visor = new Visor({
     cara.actualizar(visor.ultimo, visor.estado?.rostro);
     dibujarSobreImagen();
     for (const m of mallas) m.pintar();
+    identidad?.actualizar();
+    identidad?.animar();
     actualizar();
   },
   estado() {
@@ -128,6 +138,7 @@ const visor = new Visor({
     cara.actualizar(null, null, true);
     linea.borrar();
     lineaCara.borrar();
+    identidad?.actualizar(true);
   },
   espejo: aplicarEspejo,
 });
@@ -152,10 +163,13 @@ for (const e of document.querySelectorAll(".etapa")) {
   e.addEventListener("pointerleave", () => !guias.some((g) => g.activa) && senalado && senalar(null));
 }
 
+const identidad = PARTE_IDENTIDAD && new PARTE_IDENTIDAD.Identidad(visor, dibujarSobreImagen);
+
 // --- Imagen ------------------------------------------------------------------
 
 function dibujarSobreImagen() {
   if (!CAPAS[tema][etapa]) return borrar(visor.capas);
+  if (tema === "identidad") return dibujarIdentidad(new Set(senalado ?? capasElegidas()));
   const elegidas = senalado ? ["huesos", "puntos", ...senalado] : [...capasElegidas()];
   if (!visor.ultimo || !visor.anatomia) return;
   const capas = Object.fromEntries(elegidas.map((c) => [c, true]));
@@ -165,6 +179,13 @@ function dibujarSobreImagen() {
   if (tabla.mano && partes.size) {
     dibujarSenales(visor.capas, visor.anatomia, { mano: tabla.mano, ...leccion.seleccion, partes, espejo: visor.espejo });
   }
+}
+
+/** Los puntos y la malla son los de MediaPipe; lo demás, del canal de identificación. */
+function dibujarIdentidad(partes) {
+  const capas = { caraMalla: partes.has("malla"), caraRasgos: partes.has("zonas"), caraPuntos: partes.has("puntos478") };
+  dibujarCapas(visor.capas, { ...visor.ultimo, manos: [] }, visor.anatomia, { capas, espejo: visor.espejo });
+  identidad.dibujar(visor.capas, partes, visor.espejo);
 }
 
 // --- Qué se dibuja: lo elige la persona y, durante una explicación, la propia explicación ---
@@ -197,6 +218,8 @@ function ofrecerCapas() {
 /** Destaca unas partes en la imagen y en el panel; con null se vuelve a lo elegido. */
 function senalar(partes) {
   senalado = partes;
+  const paso = partes?.find((x) => x.startsWith("paso"));
+  if (paso) identidad.irAlPaso(Number(paso.slice(4)));
   for (const e of document.querySelectorAll("[data-destaca]")) {
     e.classList.toggle("senalado", Boolean(partes?.includes(e.dataset.destaca)));
   }
@@ -418,17 +441,20 @@ function actualizar(yaMismo = false) {
   const ahora = performance.now();
   if (!yaMismo && ahora - actualizada < PERIODO_MS) return;
   actualizada = ahora;
-  CONTENIDO[tema][etapa]?.();
+  CONTENIDO[tema]?.[etapa]?.();
 }
 
 // --- Navegación --------------------------------------------------------------
 
 /** «#3» es la etapa 3 de las manos y «#cara-3», la de la cara. */
-const direccion = (t, n) => `#${t === "cara" ? "cara-" : ""}${n}`;
+const direccion = (t, n) => `#${t === "manos" ? "" : `${t}-`}${n}`;
+
+const DIRECCION = /^#(?:(cara|identidad)-)?(\d+)$/;
+const numerosDe = (t) => (t === "identidad" ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : ETAPAS);
 
 function leerDireccion() {
-  const [, deCara, n] = location.hash.match(/^#(cara-)?(\d+)$/) ?? [];
-  return [deCara ? "cara" : "manos", ETAPAS.includes(Number(n)) ? Number(n) : 1];
+  const [, t = "manos", n] = location.hash.match(DIRECCION) ?? [];
+  return CAPAS[t] ? [t, numerosDe(t).includes(Number(n)) ? Number(n) : 1] : ["manos", 1];
 }
 
 function irA([nuevoTema, numeroEtapa], enfocar) {
@@ -438,12 +464,13 @@ function irA([nuevoTema, numeroEtapa], enfocar) {
   etapa = numeroEtapa;
   let visible;
   for (const seccion of document.querySelectorAll(".etapa")) {
-    const suya = Number(seccion.dataset.numero) === etapa && ["ambos", tema].includes(seccion.dataset.temaEtapa);
+    const suya = Number(seccion.dataset.numero) === etapa && (tema === "identidad" ? [tema] : ["ambos", tema]).includes(seccion.dataset.temaEtapa);
     seccion.hidden = !suya;
     if (suya) visible = seccion;
   }
   for (const a of document.querySelectorAll(".pestanas a")) {
-    a.href = direccion(a.dataset.tema, etapa); // cambiar de tema conserva la etapa
+    // Cambiar entre manos y cara conserva la etapa: son las mismas.
+    a.href = direccion(a.dataset.tema, [a.dataset.tema, tema].includes("identidad") ? 1 : etapa);
     a.toggleAttribute("aria-current", a.dataset.tema === tema);
     if (a.dataset.tema === tema) a.setAttribute("aria-current", "true");
   }
@@ -454,12 +481,16 @@ function irA([nuevoTema, numeroEtapa], enfocar) {
     else a.removeAttribute("aria-current");
   }
   // Entre la 8 y la 10 está la calibración, que tiene su propia página.
-  const ir = (n) => (n === 9 ? `calibracion/${tema}/` : direccion(tema, n));
+  const ir = (n) => (n === 9 && tema !== "identidad" ? `calibracion/${tema}/` : direccion(tema, n));
   $("etapa-anterior").hidden = etapa === 1;
   $("etapa-anterior").href = ir(etapa - 1);
-  $("etapa-siguiente").hidden = etapa === ETAPAS.at(-1);
+  $("etapa-siguiente").hidden = etapa === numerosDe(tema).at(-1);
   $("etapa-siguiente").href = ir(etapa + 1);
-  visor.analizarCara(tema === "cara");
+  if (tema === "identidad") identidad.entrar(etapa);
+  else {
+    identidad?.salir();
+    visor.analizarCara(tema === "cara");
+  }
   $("dedos-bloque").hidden = !(tema === "manos" && [5, 6].includes(etapa));
   ofrecerCapas();
   aplicarEspejo();
@@ -469,6 +500,6 @@ function irA([nuevoTema, numeroEtapa], enfocar) {
 
 addEventListener("hashchange", () => {
   // Los enlaces a otras partes de la página, como «#t-aprendizaje», no cambian de etapa.
-  if (/^#(cara-)?\d+$/.test(location.hash)) irA(leerDireccion(), true);
+  if (DIRECCION.test(location.hash)) irA(leerDireccion(), true);
 });
 irA(leerDireccion(), false);

@@ -19,6 +19,7 @@ PERMITIDAS = tuple(
     (metodo, re.compile(patron))
     for metodo, patron in (
         ("GET", r"estado"),
+        ("GET", r"detalle/\d+/\d+"),
         ("PUT", r"ajustes"),
         ("POST", r"muestras"),
         ("POST", r"muestras/\d+"),

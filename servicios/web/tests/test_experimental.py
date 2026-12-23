@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -13,7 +14,7 @@ import pytest
 from django.conf import settings
 from django.test import Client, override_settings
 
-from panel.experimental import vistas
+from panel.experimental import etapas, vistas
 from panel.servicios import ErrorVision
 
 pytestmark = pytest.mark.django_db
@@ -33,7 +34,7 @@ ENSAYO = {
 def activada():
     plantillas = copy.deepcopy(settings.TEMPLATES)
     plantillas[0]["OPTIONS"]["context_processors"].append("panel.experimental.acceso.contexto")
-    with override_settings(ROOT_URLCONF="urls_poc", TEMPLATES=plantillas):
+    with override_settings(ROOT_URLCONF="urls_poc", TEMPLATES=plantillas, POC_ROSTROS=True):
         yield
 
 
@@ -148,3 +149,68 @@ def test_la_bandera_decide_si_existe(valor, activa):
         cwd=Path(__file__).parents[1],
     )
     assert r.stdout.split() == (["200", "True", "True"] if activa else ["404", "False", "False"])
+
+
+# --- Tema «Identificación» de «Cómo funciona» -----------------------------------------------
+
+
+def como_funciona(cliente, **extra):
+    respuesta = cliente.get("/como-funciona/", **extra)
+    assert respuesta.status_code == 200
+    return respuesta.content.decode()
+
+
+def test_la_identificacion_es_un_tema_mas_de_como_funciona(cliente):
+    html = como_funciona(cliente)
+    assert re.findall(r'data-tema="(\w+)"', html) == ["manos", "cara", "identidad"]
+    assert html.count('id="etapa-identidad-') == len(etapas.ETAPAS) == 9
+    ids = re.findall(r'\bid="([^"]+)"', html)
+    assert len(ids) == len(set(ids))
+    # Cada enlace a otra etapa, desde cualquier tema, lleva a una que está en la página.
+    destinos = set(re.findall(r'data-numero="(\d+)" data-tema-etapa="(\w+)"', html))
+    for tema, numero in re.findall(r'<li><a href="#(?:(\w+)-)?(\d+)">', html):
+        assert {(numero, tema or "manos"), (numero, "ambos")} & destinos
+
+
+def test_las_demas_etapas_enlazan_con_la_identificacion(cliente):
+    html = como_funciona(cliente)
+    for enlace in etapas.ENLACES.values():
+        assert f'<li><a href="#{enlace.ancla}">{enlace.texto}</a></li>' in html
+
+
+@pytest.mark.parametrize("etapa", etapas.ETAPAS, ids=lambda e: e.nombre)
+def test_cada_leccion_esta_completa(etapa):
+    leccion = etapa.leccion
+    assert leccion.viendo
+    assert all(texto for _, texto in leccion.preguntas)
+    assert leccion.guia and leccion.tecnica and leccion.formulas
+    assert all(len(e.texto) <= 400 and e.senal for e in leccion.guia)
+
+
+def test_no_se_atribuye_a_sface_lo_que_no_hace():
+    malla, numeros = etapas.ETAPAS[3].leccion, etapas.ETAPAS[5].leccion
+    assert "SFace no recibe la malla ni los 478 puntos" in " ".join(e.texto for e in malla.guia)
+    assert "solo los píxeles de la imagen alineada" in " ".join(numeros.tecnica)
+
+
+@override_settings(CLAVE_ACCESO="abcd-2345")
+def test_desde_otro_equipo_no_aparece_la_identificacion():
+    movil = Client(REMOTE_ADDR="192.168.1.50", headers={"host": SERVIDOR})
+    movil.post("/entrar/", {"clave": "abcd-2345"})
+    html = como_funciona(movil)
+    assert 'id="etapa-manos-5"' in html
+    assert "identidad" not in html
+
+
+def test_sin_la_bandera_la_pagina_queda_igual(cliente):
+    with override_settings(POC_ROSTROS=False):
+        html = como_funciona(cliente)
+    assert "identidad" not in html
+    assert "SFace" not in html
+
+
+def test_el_detalle_de_un_rostro_solo_se_pide_por_su_numero(cliente, vision):
+    assert cliente.get("/api/experimental/detalle/3/0").status_code == 200
+    assert vision[-1][:2] == ("GET", "/experimental/detalle/3/0")
+    for ruta in ("detalle", "detalle/3", "detalle/3/x", "detalle/3/0/vector"):
+        assert cliente.get(f"/api/experimental/{ruta}").status_code == 404

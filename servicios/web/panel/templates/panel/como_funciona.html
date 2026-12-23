@@ -2,14 +2,14 @@
 {% load static %}
 {% block titulo %}Cómo funciona · Vision AI Lab{% endblock %}
 {% block clase %}ancho{% endblock %}
-{% block scripts %}<script type="module" src="{% static 'panel/como_funciona.js' %}"></script>
+{% block scripts %}{% if con_identidad %}<link rel="stylesheet" href="{% static 'panel/experimental/estilos.css' %}">{% endif %}<script type="module" src="{% static 'panel/como_funciona.js' %}"></script>
 <script src="{% static 'panel/estado.js' %}" defer></script>{% endblock %}
 {% block contenido %}
 <div class="paneles lateral con-intro">
   <header class="intro">
     <div>
       <h1>Cómo una máquina reconoce manos y caras</h1>
-      <p class="entrada">Cada imagen pasa por ocho etapas. Aquí puedes ver cada una por separado, con tu propia mano y con tu propia cara. La 9 mide cuánto acierta y la 10 explica cómo aprende de ti. Debajo se cuenta <a href="#t-aprendizaje">cómo aprendieron los modelos</a>.</p>
+      <p class="entrada">Cada imagen pasa por ocho etapas. Aquí puedes ver cada una por separado, con tu propia mano y con tu propia cara. La 9 mide cuánto acierta y la 10 explica cómo aprende de ti. {% if con_identidad %}En «Identificación», nueve etapas más cuentan cómo se comparan dos caras. {% endif %}Debajo se cuenta <a href="#t-aprendizaje">cómo aprendieron los modelos</a>.</p>
       <ul class="rotulos" aria-label="Qué significa cada rótulo">
         <li><span class="origen" data-origen="IA">IA</span> lo entrega un modelo entrenado</li>
         <li><span class="origen" data-origen="Cálculo">Cálculo</span> una operación: siempre da lo mismo</li>
@@ -38,6 +38,7 @@
       <label>Mano <select id="puntos-mano"></select></label>
     </div></div>
     <div id="dedos-bloque" hidden><p class="titulo-control">Dedo que se examina</p><div id="dedos" class="fichas dedos-elegir" role="group" aria-label="Dedo que se examina"></div></div>
+    {% if con_identidad %}{% include "panel/experimental/elegir_rostro.html" %}{% endif %}
     <fieldset id="capas-elegibles" class="capas" hidden><legend>Mostrar sobre la imagen</legend><div></div></fieldset>
   </div>
 
@@ -60,8 +61,10 @@
 
       {% include "panel/partes/red.html" %}
 
-      <h3>{% if etapa.leccion %}Pruébalo con tu mano{% else %}Ahora mismo{% endif %}</h3>
-      {% if etapa.numero == 1 %}
+      <h3>{% if etapa.leccion %}Pruébalo con tu {% if etapa.tema == 'identidad' %}cara{% else %}mano{% endif %}{% else %}Ahora mismo{% endif %}</h3>
+      {% if etapa.tema == 'identidad' %}
+      {% include "panel/experimental/etapa.html" %}
+      {% elif etapa.numero == 1 %}
       <dl class="medidas">
         <div><dt>Resolución</dt><dd id="e1-resolucion"></dd></div>
         <div><dt>Formato</dt><dd id="e1-formato"></dd></div>
@@ -169,7 +172,7 @@
 
 <section class="aprendieron" aria-labelledby="t-aprendizaje">
   <h2 id="t-aprendizaje">Cómo aprendieron los modelos</h2>
-  <p>Las redes neuronales de esta aplicación las entrenó Google y se usan sin cambios. Esto ocurrió antes, en cinco pasos.</p>
+  <p>Las redes neuronales de {% if con_identidad %}manos y cara las entrenó Google; las de identificación son del catálogo de OpenCV. Se{% else %}esta aplicación las entrenó Google y se{% endif %} usan sin cambios. Esto ocurrió antes, en cinco pasos.</p>
   <ol class="aprendizaje">
     {% for paso in pasos %}
     <li>
@@ -178,11 +181,12 @@
       <dl>
         <div><dt>Manos</dt><dd>{{ paso.manos }}</dd></div>
         <div><dt>Cara</dt><dd>{{ paso.cara }}</dd></div>
+        {% if paso.identidad %}<div><dt>Identificación</dt><dd>{{ paso.identidad }}</dd></div>{% endif %}
       </dl>
     </li>
     {% endfor %}
   </ol>
-  <h3>Las cinco redes</h3>
+  <h3>Las {% if con_identidad %}siete{% else %}cinco{% endif %} redes</h3>
   <div class="tabla-ancha">
     <table class="datos-mano redes">
       <thead><tr><th>Red</th><th>Recibe</th><th>Entrega</th></tr></thead>
@@ -195,6 +199,6 @@
     <a href="https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Hand%20Tracking%20(Lite_Full)%20with%20Fairness%20Oct%202021.pdf">las manos</a>,
     <a href="https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf">la detección del rostro</a>,
     <a href="https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf">sus puntos</a> y
-    <a href="https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf">sus gestos</a>, en inglés.</p>
+    <a href="https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf">sus gestos</a>, en inglés.{% if con_identidad %} Y las de OpenCV para <a href="https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet">YuNet</a> y <a href="https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface">SFace</a>.{% endif %}</p>
 </section>
 {% endblock %}

@@ -328,3 +328,10 @@ distintos, y 12 vistas sin desplazamiento horizontal a 320, 390 y 768 píxeles.
 **Corrección de rigor:** la página daba a entender que el ángulo decide si un dedo está doblado. Deciden el alejamiento y la rectitud, y ahora se dice.
 
 **Limitación:** nadie ha seguido aún la lección ante la cámara. Pendientes: M50 a M54.
+
+## Prueba de concepto de reconocimiento facial · 23-12-2026 · rama experimental
+
+**Hecho:** módulo experimental apagado por defecto, y «Identificación» como tercer tema de «Cómo funciona», con nueve lecciones enlazadas con las
+de manos y cara.
+
+**Pendiente para cerrarla:** coste por rostro adicional, medidas con la cámara real, `docs/08` y pruebas con personas voluntarias.

@@ -237,6 +237,26 @@ que se gira arrastrando.
 | Interpretación | Reglas y límites que eligieron personas |
 | Representación educativa | Un dibujo o una simplificación para entenderlo |
 
+### Identificación (experimental)
+
+Tercer tema, junto a Manos y Cara. Aparece solo con `POC_ROSTROS=si` y en el propio equipo, nunca por la red. Tiene nueve etapas con las mismas
+piezas que las demás lecciones:
+
+| Etapa | Qué se ve |
+|---|---|
+| 1. Encontrar la cara | El recuadro, sus coordenadas y su ancho en el tiempo |
+| 2. Puntos de referencia | Los cinco puntos de YuNet frente a los 478 de MediaPipe |
+| 3. Geometría | Distancias, triángulo, inclinación y proporciones, con tus números |
+| 4. Malla facial | Las mismas seis vistas que en la etapa 4 de la cara |
+| 5. Alineación | Localizar, girar, escalar y recortar, junto a la imagen que recibe la red |
+| 6. La cara en números | Tus 128 números, en cuadrícula, barras o lista |
+| 7. Comparación | Tu vector y el de una referencia, su ángulo real, y verificar frente a identificar |
+| 8. Decisión | Las preguntas que se siguen y dónde se detiene la tuya |
+| 9. Distancia y varias caras | Cada rostro por separado, y tu cara con cada vez menos píxeles |
+
+Las etapas 7 y 8 necesitan que alguien se registre voluntariamente en «Rostros (experimental)». El recorte y los 128 números se muestran solo del
+rostro elegido y no se guardan ni se exportan.
+
 ### Etapa 9: calibración y evaluación
 
 Mide cuánto acierta la aplicación **con tus manos**.

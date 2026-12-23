@@ -111,7 +111,7 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `panel/preferencias.py` | Ajustes de «Configurar» y catálogo de voces |
 | `panel/consultas.py` | Entender preguntas y responder con los datos |
 | `panel/animo.py` | «¿Cómo me siento?»: redactar la respuesta y guardar o borrar la cara seria |
-| `panel/etapas.py` | Textos de las ocho etapas |
+| `panel/etapas.py`, `panel/lecciones.py` | Textos de las etapas y contenido de cada lección |
 | `panel/models.py` | Ejemplos y configuraciones, en SQLite |
 | `panel/evaluacion.py` | Métricas: funciones puras, sin base de datos ni red |
 | `panel/calibracion.py` | Guardar, comparar y exportar; vale para manos y cara |
@@ -122,6 +122,9 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 | `panel/servicios.py` | Hablar con `vision` y `voz` |
 | `static/panel/visor.js` | Imagen en vivo, conexión y botones, comunes a todas las páginas |
 | `static/panel/camara.js`, `como_funciona.js`, `entrenar.js` | Lo propio de cada página |
+| `static/panel/guia.js`, `senales.js` | Explicación guiada: leer cada paso y dibujar a la vez aquello de lo que habla |
+| `static/panel/leccion_dedo.js`, `decision.js`, `retos.js` | Lección del dedo: medidas, camino de la decisión y comprobaciones |
+| `static/panel/angulo.js`, `trazo.js`, `malla3d.js`, `vectores.js` | Piezas para cualquier etapa: ángulo, medida en el tiempo, malla en 3D y operaciones con vectores |
 | `static/panel/temporizador.js` | Cuenta atrás antes de responder o capturar |
 | `static/panel/cara.js`, `linea_cara.js` | Paneles de la cara; los de la mano están en `estados.js`, `geometria.js`, `medidores.js`, `puntos.js` y `linea.js` |
 | `static/panel/manejo.js`, `alarma.js` | «Test de manejar»: la pantalla y, aparte, cuándo debe sonar |
@@ -130,6 +133,13 @@ No se han creado archivos vacíos para los módulos futuros: cada uno aparecerá
 
 **Las reglas están en un solo lugar.** `web` guarda los puntos de cada ejemplo, no su clasificación. Para evaluarlos se los envía a
 `vision`, que aplica las mismas reglas que a la cámara. Así, un ejemplo antiguo se puede volver a evaluar si las reglas mejoran.
+
+**Cómo se añade una lección.** Se escribe un objeto `Leccion` en `panel/lecciones.py` y se asigna a su etapa. La plantilla muestra la idea, la
+explicación guiada, las preguntas y los niveles. Cada paso lleva una `senal`: las partes que se dibujan o se destacan mientras se lee. El código
+que se enseña no se copia: `vision` lo lee de sí mismo en `/codigo/<nombre>`, desde la lista cerrada de `vision_app/codigo.py`.
+
+**Lo que se explica no decide.** `decision.js` repite en el navegador las preguntas de `clasificacion.py` para poder mostrarlas. El resultado que
+se enseña es siempre el de `vision`; si difieren, se muestra el motivo que da el servicio.
 
 **Cómo se responde una pregunta.**
 

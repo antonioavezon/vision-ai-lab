@@ -314,9 +314,17 @@ horizontal, a 320, 390 y 768 píxeles.
 
 **Errores encontrados y corregidos:** los «rasgos que más pesan» salían todos iguales; y cancelar entre dos ejemplos de una sesión podía perderse.
 
-## Mejora de «Cómo funciona» · 23-12-2026
+## Mejora de «Cómo funciona» · Fase 15 · 23-12-2026
 
-**Hecho:** diagnóstico de todas las etapas, tabla de trabajo y plan por fases en [`docs/09`](docs/09_MEJORA_EDUCATIVA.md). Todavía no se ha
-cambiado la aplicación.
+**Hecho:** diagnóstico y plan en [`docs/09`](docs/09_MEJORA_EDUCATIVA.md); lección completa del dedo doblado (etapas 5 y 6 de las manos) con
+explicación guiada por voz; rótulos de origen corregidos; capas elegibles en todas las etapas; enlaces entre etapas; y rostro en seis vistas.
 
-**Pendiente:** aprobar el plan para empezar la fase 15.
+**Pruebas (`scripts/probar.sh`):** 733 superadas: 317 de visión, 341 de web, 43 de navegador, 21 de voz, 8 de los scripts y 3 de integración.
+No se repitieron las 4 de la cámara real: esta fase no cambia la captura.
+
+**Segunda comprobación:** en un navegador con fotografías: la voz pasa de paso sola y respeta la pausa, el pulgar y el índice siguen caminos
+distintos, y 12 vistas sin desplazamiento horizontal a 320, 390 y 768 píxeles.
+
+**Corrección de rigor:** la página daba a entender que el ángulo decide si un dedo está doblado. Deciden el alejamiento y la rectitud, y ahora se dice.
+
+**Limitación:** nadie ha seguido aún la lección ante la cámara. Pendientes: M50 a M54.

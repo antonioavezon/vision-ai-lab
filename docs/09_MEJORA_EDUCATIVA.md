@@ -139,11 +139,20 @@ Cada fase termina con sus pruebas, documentación y tu aprobación. Se revisa si
 | 17 | Puntos, 3D y seguimiento: etapa 4 de manos y cara, y 7 de ambas | Las seis vistas de la malla siguen a la cara sin bajar los FPS medidos hoy |
 | 18 | Expresiones: etapas 5 y 6 de la cara | Se compara la cara neutral con la sonrisa y se ve qué regla decidió |
 | 19 | Redes y aprendizaje: cómo aprendieron, etapas 8, 9 y 10, y Consulta | Toda ilustración está rotulada y sus cálculos comprobados con pruebas |
-| 20 | Identificación facial, en la rama experimental. Requiere cerrar antes la prueba de concepto | Con la bandera apagada, la aplicación es idéntica a la de la fase 19 |
+| 20 | Identificación facial: completar sus lecciones con lo aprendido en las demás. Requiere cerrar antes la prueba de concepto | Con la bandera apagada, la aplicación es idéntica a la de la fase 19 |
 | 21 | Revisión final: regresión, móvil, accesibilidad, rendimiento y documentación | `scripts/probar.sh --camara` completo y manual actualizado |
 
 **Ramas.** Las fases 15 a 19 no dependen de la identificación y van en `mejora/como-funciona`, que sale de `main`. La 20 va en la rama
 experimental, después de incorporarle las anteriores. Así la prueba de concepto se puede retirar sin perder la mejora educativa.
+
+**La identificación no va aparte.** Por decisión del usuario, no espera a la fase 20: es el tercer tema de «Cómo funciona», usa las mismas piezas
+y crece con las demás fases. Las etapas de manos y cara enlazan con ella, y ella con las suyas.
+
+| Fase | Estado |
+|---:|---|
+| 15 | Hecha el 23-12-2026. Falta que el usuario valide el estilo (M50 a M53). Se adelantó la malla en seis vistas de la fase 17 |
+| 16 a 19 | Pendientes |
+| 20 | Primera versión de sus nueve etapas, en la rama experimental |
 
 **Pruebas de cada fase:** las existentes sin cambios; los cálculos dibujados deben coincidir con los de `vision`; navegación sin ratón; y
 funcionamiento sin cámara, sin manos a la vista y sin voz.

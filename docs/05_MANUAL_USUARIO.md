@@ -214,6 +214,29 @@ Los modelos ya vienen entrenados y nada de lo que hagas los modifica. Al final d
 
 La cámara y la resolución se eligen en la página «Cámara»; aquí se usa la misma selección.
 
+### Las lecciones: el dedo doblado
+
+Las etapas 5 y 6 de las manos son la primera lección completa. Elige un dedo bajo la imagen y después:
+
+1. Pulsa **Explícamelo paso a paso**. Cada paso se lee en voz alta mientras se dibuja sobre tu mano aquello de lo que habla. Puedes pausar,
+   repetir, avanzar o cerrar. Con la voz apagada, avanza al ritmo de lectura.
+2. Mueve el dedo. El ángulo, el gráfico y las distancias son los tuyos.
+3. Completa los retos de **Compruébalo tú**: se marcan solos cuando los datos los cumplen.
+4. En la etapa 6, mueve el límite de prueba y mira cómo cambia la respuesta sin que cambie tu dedo. No modifica la aplicación.
+5. Abre **Para profundizar** si quieres la explicación técnica, las fórmulas o el código que se está ejecutando.
+
+El ángulo describe el dedo, pero no decide si está doblado: eso lo hacen el **alejamiento** y la **rectitud**.
+
+**Mostrar sobre la imagen** permite elegir en cada etapa qué se dibuja. En la etapa 4 de la cara, seis botones van de la foto a la malla en 3D,
+que se gira arrastrando.
+
+| Rótulo | Significa |
+|---|---|
+| IA | Lo entrega un modelo entrenado |
+| Cálculo | Una operación: con los mismos datos siempre da lo mismo |
+| Interpretación | Reglas y límites que eligieron personas |
+| Representación educativa | Un dibujo o una simplificación para entenderlo |
+
 ### Etapa 9: calibración y evaluación
 
 Mide cuánto acierta la aplicación **con tus manos**.

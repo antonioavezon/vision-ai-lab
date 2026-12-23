@@ -92,3 +92,8 @@ Objetivo de rendimiento: 30 FPS a 720p. Conseguido: 30 FPS con 24 a 45 ms de ret
 | M47 | Enseñar «enojado» con tu cara y repetir M41 | Anotar cuánto mejora | Pendiente |
 | M48 | Preguntar «¿Cuántas manos detectas?» estando solo y mostrar las dos | La cuenta atrás da tiempo; responde dos | Pendiente |
 | M49 | Al día siguiente, comprobar los estados enseñados con otra luz y otra ropa | Anotar si siguen reconociéndose | Pendiente |
+| M50 | Etapa 5: elegir el índice, doblarlo y estirarlo despacio, y girar la mano sin doblarlo | El arco sigue al dedo; se marcan los tres retos | Pendiente |
+| M51 | Etapa 6: repetir con cada dedo, también el pulgar | El camino destacado coincide con lo que ves; anotar dónde no | Pendiente |
+| M52 | «Explícamelo paso a paso» con la voz encendida, pausando y repitiendo | Lo que se dibuja corresponde a lo que se oye | Pendiente |
+| M53 | Pedir a alguien sin conocimientos que siga la lección y cuente con sus palabras cómo se decide | Anotar qué no se entendió | Pendiente |
+| M54 | Etapa 4 de la cara: las seis vistas, sonriendo y abriendo la boca; también en el teléfono | La malla sigue a la cara sin tirones | Pendiente |

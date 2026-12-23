@@ -1,0 +1,28 @@
+{% with leccion=etapa.leccion %}
+<dl class="preguntas">
+  {% for pregunta, respuesta in leccion.preguntas %}<div><dt>{{ pregunta }}</dt><dd>{{ respuesta }}</dd></div>
+  {% endfor %}
+</dl>
+<h3>Para profundizar</h3>
+<div class="niveles">
+  <details>
+    <summary>Explicación técnica</summary>
+    {% for parrafo in leccion.tecnica %}<p>{{ parrafo }}</p>{% endfor %}
+  </details>
+  <details>
+    <summary>Matemáticas</summary>
+    <dl class="formulas">
+      {% for f in leccion.formulas %}<div><dt><code>{{ f.formula }}</code></dt><dd>{{ f.significado }}</dd></div>{% endfor %}
+    </dl>
+  </details>
+  <details data-codigo>
+    <summary>El código que se está ejecutando</summary>
+    {% for f in leccion.codigo %}
+    <figure class="codigo" data-fragmento="{{ f.id }}">
+      <figcaption>{{ f.explicacion }}<br><small class="procedencia"></small></figcaption>
+      <pre tabindex="0"><code>Cargando…</code></pre>
+    </figure>
+    {% endfor %}
+  </details>
+</div>
+{% endwith %}

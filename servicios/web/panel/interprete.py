@@ -7,6 +7,7 @@ dice. Cada frase indica de dónde procede la información.
 from dataclasses import dataclass
 
 IA, CALCULO, SISTEMA = "IA", "Cálculo", "Sistema"
+INTERPRETACION = "Interpretación"  # reglas y límites elegidos por personas
 NUMEROS = [
     "cero",
     "uno",
@@ -59,14 +60,14 @@ def _describir_dedos(mano: dict, prefijo: str) -> list[Frase]:
         dedos = [d for d, datos in mano["dedos"].items() if datos["estado"] == estado]
         if dedos:
             verbo = f"está {singular}" if len(dedos) == 1 else f"están {plural}"
-            frases.append(Frase(_mayuscula(f"{prefijo}{_sujeto(dedos)} {verbo}."), CALCULO))
+            frases.append(Frase(_mayuscula(f"{prefijo}{_sujeto(dedos)} {verbo}."), INTERPRETACION))
             prefijo = ""  # basta con nombrar la mano una vez
     dudosos = [d for d, datos in mano["dedos"].items() if datos["estado"] == "indeterminado"]
     if dudosos:
         de = _sujeto(dudosos)
         de = f"d{de}" if de.startswith("el ") else f"de {de}"
         texto = f"{prefijo}no se puede determinar el estado {de}."
-        frases.append(Frase(_mayuscula(texto), CALCULO))
+        frases.append(Frase(_mayuscula(texto), INTERPRETACION))
     return frases
 
 
@@ -77,7 +78,7 @@ def postura(mano: dict) -> str | None:
 
 def _decir_postura(mano: dict, inicio: str) -> list[Frase]:
     nombre = postura(mano)
-    return [Frase(f"{inicio} «{nombre}», que me enseñaste.", CALCULO)] if nombre else []
+    return [Frase(f"{inicio} «{nombre}», que me enseñaste.", IA)] if nombre else []
 
 
 def _contar(mano: dict) -> int:
@@ -162,8 +163,9 @@ def interpretar_rostro(rostro: dict | None) -> list[Frase]:
         return [Frase("No se detecta ningún rostro.", IA)]
     frases = [Frase("Se ha detectado un rostro.", IA)]
     if cabeza := describir_cabeza(rostro):
-        frases.append(Frase(f"Tienes la cabeza {cabeza}.", CALCULO))
-    frases.append(Frase(decir_expresion(rostro["expresion"]), CALCULO))
+        frases.append(Frase(f"Tienes la cabeza {cabeza}.", INTERPRETACION))
+    aprendida = rostro["expresion"] not in EXPRESIONES
+    frases.append(Frase(decir_expresion(rostro["expresion"]), IA if aprendida else INTERPRETACION))
     return frases
 
 

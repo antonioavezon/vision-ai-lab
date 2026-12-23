@@ -1,0 +1,62 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block titulo %}Registro de rostros · Vision AI Lab{% endblock %}
+{% block clase %}ancho{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'panel/experimental/estilos.css' %}">
+<script type="module" src="{% static 'panel/experimental/registro.js' %}"></script>{% endblock %}
+{% block contenido %}
+<h1 class="oculto">Registro de rostros</h1>
+<div class="paneles lateral">
+  {% include "panel/partes/visor.html" %}
+
+  <div class="panel zona-controles">
+    {% include "panel/experimental/camara.html" %}
+    <p id="ahora" class="resultado" role="status"></p>
+  </div>
+
+  <div class="panel zona-resultado">
+    {% include "panel/experimental/pestanas.html" %}
+    <p class="exp-advertencia"><b>Registra solo a personas voluntarias, presentes y que hayan dicho que sí.</b> Esto es un registro biométrico: se guardan ejemplos para comparar. El modelo no se entrena ni cambia.</p>
+
+    <section aria-labelledby="t-persona">
+      <h2 id="t-persona">Registrar a una persona</h2>
+      <div class="ajustes"><label>Nombre o alias <input id="alias" maxlength="30" autocomplete="off" placeholder="Antonio"></label></div>
+      <label class="casilla"><input type="checkbox" id="autorizo"> <span>La persona está aquí y autoriza que se registren los datos de su rostro en este equipo.</span></label>
+      <h3>Tomas</h3>
+      <p class="nota">Entre 5 y 10 en total. No hace falta hacerlas todas: elige las que puedas.</p>
+      <div id="tomas" class="fichas" role="group" aria-label="Tomas"></div>
+      <p id="toma-nota" class="nota"></p>
+      {% include "panel/partes/espera.html" %}
+      <div class="ajustes">
+        <button type="button" id="capturar" class="principal" disabled>Capturar</button>
+        <button type="button" id="cancelar" hidden>Cancelar</button>
+      </div>
+      <p id="resultado" class="nota" role="status"></p>
+    </section>
+
+    <section id="revision" aria-labelledby="t-revision" hidden>
+      <h2 id="t-revision" tabindex="-1">¿Está bien esta muestra?</h2>
+      <div class="exp-revision">
+        <canvas id="muestra" width="112" height="112" role="img" aria-label="Rostro alineado"></canvas>
+        <dl class="medidas" id="muestra-calidad"></dl>
+      </div>
+      <p id="muestra-aviso" class="nota"></p>
+      <div class="ajustes">
+        <button type="button" id="confirmar" class="principal">Sí, añadirla</button>
+        <button type="button" id="descartar">No, descartarla</button>
+      </div>
+      <p class="nota">Es el recorte que recibe el modelo, girado para que ojos y boca queden siempre en el mismo sitio. La imagen se borra al responder: solo quedan 128 números.</p>
+    </section>
+
+    <section aria-labelledby="t-galeria">
+      <h2 id="t-galeria">Personas registradas</h2>
+      <p id="galeria-vacia" class="nota">Todavía nadie.</p>
+      <ul id="galeria" class="aprendidos"></ul>
+      <p id="galeria-aviso" class="aviso" hidden></p>
+      <label class="casilla"><input type="checkbox" id="guardada"> <span>Conservarlas en este equipo al cerrar la aplicación.</span></label>
+      <p class="nota">Si no lo marcas, se borran al cerrar. Si lo marcas, se guardan en <code>datos/experimental_rostros/</code>, en un archivo que solo puede leer tu usuario y que no se sube a Git. No va cifrado.</p>
+      <button type="button" id="vaciar">Borrar todo el registro</button>
+    </section>
+  </div>
+</div>
+{% endblock %}

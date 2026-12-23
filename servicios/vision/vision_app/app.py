@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException, WebSocket
 from pydantic import BaseModel, Field, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import codigo
 from .analisis.analizador import Analizador, Criterio
 from .analisis.aprendizaje import Aprendizaje, rasgos_cara
 from .analisis.clasificacion import Umbrales, clasificar_mano
@@ -40,6 +41,8 @@ MODELOS = Path(os.environ.get("MODELOS", "../../modelos"))
 VIOLACION_DE_POLITICA = 1008
 ESPERA_ROSTRO_S = 4.0  # incluye cargar el modelo la primera vez
 ORIGEN_INTERNO = "http://web.vision-ai-lab.internal"  # el mismo que en panel/puente.py
+# Prueba de concepto de reconocimiento facial (docs/08). Apagada, no se carga nada de ella.
+POC_ROSTROS = os.environ.get("POC_ROSTROS", "") == "si"
 
 
 def crear_servicio() -> Servicio:
@@ -158,6 +161,11 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI):
         servicio = app.state.servicio = crear()
+        if POC_ROSTROS:
+            from .experimental import rutas
+
+            experimental = rutas.crear_modulo(MODELOS, lambda: servicio.recursos)
+            rutas.conectar(app, servicio, experimental)
         await servicio.buscar_camaras()
         vigilancia = asyncio.create_task(servicio.vigilar())
         try:
@@ -165,6 +173,8 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
         finally:
             vigilancia.cancel()
             await asyncio.to_thread(servicio.motor.detener)  # libera la cámara
+            if POC_ROSTROS:
+                await asyncio.to_thread(experimental.apagar)
 
     app = FastAPI(title="Vision AI Lab · visión", lifespan=ciclo_de_vida)
 
@@ -194,6 +204,13 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
             "resultado": describir_resultado(ultimo) if ultimo else None,
             "eventos": [asdict(e) for e in app.state.servicio.registro.eventos()],
         }
+
+    @app.get("/codigo/{nombre}")
+    def leer_codigo(nombre: str):
+        try:
+            return codigo.leer(nombre)
+        except KeyError:
+            raise HTTPException(404, "Ese fragmento no existe.") from None
 
     @app.put("/umbrales")
     async def cambiar_umbrales(datos: dict):
@@ -326,6 +343,10 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
         finally:
             servicio.se_va_espectador()
 
+    if POC_ROSTROS:
+        from .experimental.rutas import agregar_rutas
+
+        agregar_rutas(app, ORIGEN_INTERNO)
     return app
 
 

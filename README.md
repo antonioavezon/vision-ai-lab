@@ -31,7 +31,7 @@ cámara, qué aporta el modelo de IA y qué es simple cálculo matemático.
 - **Todo ocurre en tu equipo.** Ninguna imagen se guarda ni se envía a internet. Si lo activas, puedes verla desde otro equipo de tu red.
 - **No inventa.** Si falta información, lo dice.
 - **Es un laboratorio.** Cada etapa se puede observar, medir y calibrar.
-- **No identifica a nadie.** Describe la expresión que se ve; ni sabe quién eres ni lo que sientes.
+- **No identifica a nadie, salvo que tú lo enciendas.** Describe la expresión que se ve, no lo que sientes. Reconocer a una persona por su nombre es una función experimental y apagada, solo para voluntarios y solo en tu equipo.
 
 ## Componentes
 
@@ -117,6 +117,15 @@ Espera a ver los tres `OK`:
 
 Ya puedes cerrar la terminal: la aplicación sigue funcionando.
 
+## Que te reconozca y te salude (experimental)
+
+```bash
+scripts/poc_rostros.sh iniciar
+```
+
+Abre **Identificación** en el menú, escribe tu nombre, captura tu cara y te saludará cuando te vea. Para quitarlo: `scripts/poc_rostros.sh parar`.
+Puede equivocarse: no la uses para decidir quién entra. [Cómo funciona, resultados y límites](docs/08_POC_RECONOCIMIENTO_FACIAL.md).
+
 ## Cómo usarla desde el móvil u otro equipo
 
 Muestra la cámara **del equipo donde está instalada**, no la del móvil. Ambos deben estar en la misma red.
@@ -130,8 +139,7 @@ echo 'RED=si' >> .env
 **2. Reinicia la aplicación:**
 
 ```bash
-scripts/detener.sh
-scripts/ejecutar.sh
+scripts/reiniciar.sh
 ```
 
 Al final verás las direcciones y la clave, por ejemplo:

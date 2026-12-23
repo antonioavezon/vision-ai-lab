@@ -14,7 +14,8 @@
 - Mantener separados IA, cálculo determinístico e interpretación.
 - Manos y cara tienen el mismo peso: lo que se añada a una, se ofrece también para la otra.
 - El test de manejar es una demostración: no presentarlo nunca como un sistema de seguridad.
-- No identificar personas ni deducir su edad, género o estado de ánimo real a partir del rostro.
+- No identificar personas ni deducir su edad, género o estado de ánimo real a partir del rostro. **Única excepción**, autorizada por el propietario: la prueba de concepto de reconocimiento facial, con participantes voluntarios registrados en el propio equipo. Se limita a los módulos `experimental` y al tema «Identificación», y solo existe con `POC_ROSTROS=si`.
+- Decir siempre que SFace recibe una imagen de 112 × 112 y nada más: ni la malla, ni los 478 puntos, ni medidas de la cara.
 
 ## Convenciones
 

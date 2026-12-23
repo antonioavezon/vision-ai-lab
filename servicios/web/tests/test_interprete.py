@@ -97,11 +97,11 @@ def test_sin_datos_no_inventa(datos, esperado):
     assert frase.texto == esperado
 
 
-def test_solo_la_deteccion_se_atribuye_a_la_ia():
+def test_cada_frase_dice_si_es_ia_interpretacion_o_calculo():
     assert [f.origen for f in interpretar(respuesta([mano("DEEDD")]))] == [
         "IA",
-        "Cálculo",
-        "Cálculo",
+        "Interpretación",  # los límites los eligieron personas
+        "Interpretación",
         "Cálculo",
     ]
 

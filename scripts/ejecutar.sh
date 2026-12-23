@@ -16,6 +16,7 @@ iniciar() {
 
     if [[ -n "$(pids_de "$s")" ]]; then
         ok "$s: ya estaba en marcha en el puerto $puerto"
+        if ! al_dia "$s"; then aviso "$s: sigue con la versión o la configuración anterior. Para aplicar los cambios: scripts/reiniciar.sh"; fi
         return 0
     fi
     if puerto_ocupado "$puerto"; then
@@ -24,7 +25,7 @@ iniciar() {
     fi
 
     # setsid lo separa de esta terminal: sigue activo al cerrarla.
-    env "$(marca_de "$s")" DIRECCION="$(direccion_de "$s")" setsid "$RAIZ/servicios/$s/arrancar.sh" </dev/null >"$registro" 2>&1 &
+    env "$(marca_de "$s")" "$(version_de)" DIRECCION="$(direccion_de "$s")" setsid "$RAIZ/servicios/$s/arrancar.sh" </dev/null >"$registro" 2>&1 &
     pid=$!
     for _ in {1..60}; do
         if curl -sf -m 1 -o /dev/null "http://127.0.0.1:$puerto/health"; then
@@ -42,5 +43,6 @@ iniciar() {
 
 errores=0
 for s in "${ELEGIDOS[@]}"; do iniciar "$s" || errores=1; done
+if [[ "$POC_ROSTROS" == si ]]; then aviso "reconocimiento facial experimental activado (docs/08)"; fi
 if [[ "$RED" == si && -n "$(pids_de web)" ]]; then mostrar_red; fi
 exit "$errores"

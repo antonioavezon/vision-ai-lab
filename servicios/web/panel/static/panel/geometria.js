@@ -2,12 +2,10 @@
 import { COLOR_DEDO } from "./capas.js";
 import { $, NO_DISPONIBLE, numero } from "./comun.js";
 import { nombreDe } from "./puntos.js";
+import { escalar, largo, restar } from "./vectores.js";
 
 const grados = (g) => (g === null ? NO_DISPONIBLE : `${numero(g, 0)}°`);
 
-const restar = (a, b) => a.map((v, i) => v - b[i]);
-const escalar = (u, v) => u.reduce((suma, x, i) => suma + x * v[i], 0);
-const largo = (v) => Math.sqrt(escalar(v, v));
 const escribir = (v) => `(${v.map((x) => numero(x, 1)).join("; ")})`;
 
 export class PanelGeometria {
@@ -94,7 +92,15 @@ export class PanelGeometria {
       `θ = ${grados(resultado)}`,
     ];
     if (this.e.pasos.children.length !== pasos.length) {
-      this.e.pasos.replaceChildren(...pasos.map(() => document.createElement("li")));
+      // Al pasar por un paso se señala en la imagen lo que calcula.
+      const senales = ["vectorU", "vectorV", "vectorU vectorV", "vectorU vectorV", "vectorU vectorV arco", "arco"];
+      this.e.pasos.replaceChildren(
+        ...senales.map((senal) => {
+          const li = document.createElement("li");
+          li.dataset.senal = `dedo ${senal}`;
+          return li;
+        }),
+      );
     }
     pasos.forEach((texto, i) => (this.e.pasos.children[i].textContent = texto));
     this.e.lectura.textContent =

@@ -1,7 +1,7 @@
 {% if etapa.red %}<details class="red">
   <summary>Cómo se entrenó esta red</summary>
   <dl class="flujo">
-    <div><dt>Nombre</dt><dd>{{ etapa.red.nombre }}, de Google</dd></div>
+    <div><dt>Nombre</dt><dd>{{ etapa.red.nombre }}, de {{ etapa.red.autor }}</dd></div>
     <div><dt>Recibe</dt><dd>{{ etapa.red.recibe }}</dd></div>
     <div><dt>Entrega</dt><dd>{{ etapa.red.entrega }}</dd></div>
     <div><dt>Aprendió con</dt><dd>{{ etapa.red.datos }}</dd></div>

@@ -214,6 +214,64 @@ Los modelos ya vienen entrenados y nada de lo que hagas los modifica. Al final d
 
 La cámara y la resolución se eligen en la página «Cámara»; aquí se usa la misma selección.
 
+### Las lecciones: el dedo doblado
+
+Las etapas 5 y 6 de las manos son la primera lección completa. Elige un dedo bajo la imagen y después:
+
+1. Pulsa **Explícamelo paso a paso**. Cada paso se lee en voz alta mientras se dibuja sobre tu mano aquello de lo que habla. Puedes pausar,
+   repetir, avanzar o cerrar. Con la voz apagada, avanza al ritmo de lectura.
+2. Mueve el dedo. El ángulo, el gráfico y las distancias son los tuyos.
+3. Completa los retos de **Compruébalo tú**: se marcan solos cuando los datos los cumplen.
+4. En la etapa 6, mueve el límite de prueba y mira cómo cambia la respuesta sin que cambie tu dedo. No modifica la aplicación.
+5. Abre **Para profundizar** si quieres la explicación técnica, las fórmulas o el código que se está ejecutando.
+
+El ángulo describe el dedo, pero no decide si está doblado: eso lo hacen el **alejamiento** y la **rectitud**.
+
+**Mostrar sobre la imagen** permite elegir en cada etapa qué se dibuja. En la etapa 4 de la cara, seis botones van de la foto a la malla en 3D,
+que se gira arrastrando.
+
+| Rótulo | Significa |
+|---|---|
+| IA | Lo entrega un modelo entrenado |
+| Cálculo | Una operación: con los mismos datos siempre da lo mismo |
+| Interpretación | Reglas y límites que eligieron personas |
+| Representación educativa | Un dibujo o una simplificación para entenderlo |
+
+### Reconóceme (experimental)
+
+Se enciende con `scripts/poc_rostros.sh iniciar`, que descarga lo que falte, reinicia la aplicación y comprueba que funciona. Aparece en el menú como
+**Identificación**, entre «Entrenamiento» y «Consulta», y solo en el propio equipo. Para quitarlo: `scripts/poc_rostros.sh parar`.
+
+1. Pulsa **Iniciar**, escribe tu nombre y marca la autorización.
+2. Pulsa **Capturar** y sigue las indicaciones: de frente, sonriendo, un poco a cada lado y de frente otra vez. Debes estar solo ante la cámara.
+3. Revisa las cinco tomas. Con **Sí, soy yo** se aprende tu cara; con **No, descartar** no se guarda nada.
+
+Desde entonces, cuando te vea, una flecha señalará tu cara con tu nombre y dirá «¡Hola, Antonio!». Saluda una vez al llegar, y otra si vuelves
+después de 30 segundos sin verte. A quien no conoce le muestra «¿Quién eres?».
+
+**Olvidar** borra a una persona. Al cerrar la aplicación se olvida a todas, salvo que marques «Recordar estas caras». «Registro» permite añadir
+tomas una a una, y «Laboratorio» reúne los modos, las medidas y los ensayos.
+
+### Las lecciones de «Identificación» en «Cómo funciona»
+
+Tercer tema, junto a Manos y Cara. Aparece solo con `POC_ROSTROS=si` y en el propio equipo, nunca por la red. Tiene nueve etapas con las mismas
+piezas que las demás lecciones:
+
+| Etapa | Qué se ve |
+|---|---|
+| 1. Encontrar la cara | El recuadro, sus coordenadas y su ancho en el tiempo |
+| 2. Puntos de referencia | Los cinco puntos de YuNet frente a los 478 de MediaPipe |
+| 3. Geometría | Distancias, triángulo, inclinación y proporciones, con tus números |
+| 4. Malla facial | Las mismas seis vistas que en la etapa 4 de la cara |
+| 5. Alineación | Localizar, girar, escalar y recortar, junto a la imagen que recibe la red |
+| 6. La cara en números | Tus 128 números, en cuadrícula, barras o lista |
+| 7. Comparación | Tu vector y el de una referencia, su ángulo real, y verificar frente a identificar |
+| 8. Decisión | Las preguntas que se siguen y dónde se detiene la tuya |
+| 9. Distancia y varias caras | Cada rostro por separado, y tu cara con cada vez menos píxeles |
+
+Las etapas 7 y 8 necesitan que alguien haya capturado su cara en «Reconóceme». El recorte y los 128 números se muestran solo del
+rostro elegido y no se guardan ni se exportan.
+
 ### Etapa 9: calibración y evaluación
 
 Mide cuánto acierta la aplicación **con tus manos**.

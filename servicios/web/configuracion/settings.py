@@ -44,6 +44,11 @@ TEMPLATES = [
     },
 ]
 
+# Prueba de concepto de reconocimiento facial (docs/08). Apagada, no añade rutas ni enlaces.
+POC_ROSTROS = os.environ.get("POC_ROSTROS", "") == "si"
+if POC_ROSTROS:
+    TEMPLATES[0]["OPTIONS"]["context_processors"].append("panel.experimental.acceso.contexto")
+
 # Esta cabecera solo tiene efecto con HTTPS; en una IP por HTTP, el navegador la rechaza.
 SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 

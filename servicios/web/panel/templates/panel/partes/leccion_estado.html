@@ -1,0 +1,26 @@
+<div class="demo-estado">
+  <ul class="barras distancias-dedo" data-destaca="fraccion">
+    <li id="barra-punta" class="punta" data-senal="dedo punta"><span>Hasta la punta</span><b></b></li>
+    <li id="barra-media" class="media" data-senal="dedo media"><span>Hasta la articulación del medio</span><b></b></li>
+  </ul>
+  <p class="nota">Ambas se miden desde <span id="fraccion-desde"></span>, en el espacio.</p>
+  <dl class="medidas">
+    <div data-destaca="fraccion"><dt>Alejamiento <span class="origen" data-origen="Cálculo">Cálculo</span></dt><dd id="fraccion"></dd></div>
+    <div data-destaca="recta" data-senal="dedo recta"><dt>Rectitud <span class="origen" data-origen="Cálculo">Cálculo</span></dt><dd id="dedo-rectitud"></dd></div>
+    <div data-senal="dedo arco"><dt>Ángulo de la etapa 5 (no interviene)</dt><dd id="dedo-grados"></dd></div>
+  </dl>
+  <h3>La decisión <span class="origen" data-origen="Interpretación">Interpretación</span></h3>
+  <ol id="camino" class="camino" data-destaca="decision"></ol>
+  <p id="camino-final" class="resultado mayuscula"></p>
+  <p id="camino-motivo" class="nota"></p>
+</div>
+<h3>¿Y si el límite fuera otro?</h3>
+<div class="deslizador">
+  <label for="limite-prueba">Extendido desde un alejamiento de <output id="limite-valor" for="limite-prueba"></output></label>
+  <input type="range" id="limite-prueba" min="1" max="1.6" step="0.01">
+  <p id="limite-resultado" role="status"></p>
+  <p class="nota">Es una prueba: no cambia nada en la aplicación. <button type="button" id="limite-reponer" class="enlace">Volver al límite real</button></p>
+</div>
+<h3>Compruébalo tú</h3>
+<ul id="retos-estado" class="retos"></ul>
+<h3>Todos los dedos frente a sus límites</h3>

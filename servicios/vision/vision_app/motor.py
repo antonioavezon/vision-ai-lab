@@ -99,6 +99,8 @@ class Motor:
         self._ordenes = threading.Lock()  # una orden a la vez
         self._sesion: _Sesion | None = None
         self._oyentes: set[Callable[[], None]] = set()
+        # Otros destinos para los fotogramas; no deben bloquear. Vacío salvo con POC_ROSTROS=si.
+        self.consumidores: tuple[Callable[[Fotograma], None], ...] = ()
         self._reiniciar_datos()
         self.estado = EstadoCamara.DETENIDA
         self.mensaje = ""
@@ -209,6 +211,8 @@ class Motor:
         if nivel is Nivel.REDUCCION and fotograma.id % 2:
             return
         sesion.buzon.dejar(fotograma)
+        for entregar in self.consumidores:
+            entregar(fotograma)
 
     # --- Hilo del análisis ----------------------------------------------------
 

@@ -1,0 +1,5 @@
+<nav aria-label="Reconocimiento facial experimental" class="pestanas tres">
+  <a href="{% url 'experimental' %}"{% if pagina == 'reconoceme' %} aria-current="true"{% endif %}>Reconóceme</a>
+  <a href="{% url 'experimental_registro' %}"{% if pagina == 'registro' %} aria-current="true"{% endif %}>Registro</a>
+  <a href="{% url 'experimental_laboratorio' %}"{% if pagina == 'rostros' %} aria-current="true"{% endif %}>Laboratorio</a>
+</nav>

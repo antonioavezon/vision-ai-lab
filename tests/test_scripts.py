@@ -16,7 +16,8 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 # La configuración personal del .env no debe influir en las pruebas.
-AJENAS = ("DATOS", "RED", "CLAVE_ACCESO", "VOZ_MODELO", "TEMPERATURA_MAXIMA", "PUERTO_WEB", "PUERTO_VISION")
+AJENAS = ("POC_ROSTROS", "DATOS", "RED", "CLAVE_ACCESO", "VOZ_MODELO", "TEMPERATURA_MAXIMA",
+          "PUERTO_WEB", "PUERTO_VISION")
 ENTORNO_LIMPIO = {k: v for k, v in os.environ.items() if k not in AJENAS}
 
 
@@ -89,6 +90,26 @@ class PruebaScripts(unittest.TestCase):
         self.assertEqual(self.script("detener.sh", "voz").returncode, 0)
         with socket.socket() as s:
             self.assertNotEqual(s.connect_ex(("127.0.0.1", self.puerto)), 0)
+
+    def test_avisa_si_lo_que_esta_en_marcha_es_anterior_a_los_cambios(self):
+        self.servicio_falso(f"exec python3 -m http.server {self.puerto} --bind 127.0.0.1")
+        self.addCleanup(self.script, "detener.sh")
+        self.script("ejecutar.sh", "voz")
+        self.assertNotIn("AVISO", self.script("ejecutar.sh", "voz").stdout)
+        (self.copia / ".env").write_text("POC_ROSTROS=si\n")
+        self.assertIn("reiniciar.sh", self.script("ejecutar.sh", "voz").stdout)
+        self.assertEqual(self.script("reiniciar.sh", "voz").returncode, 0)
+        self.assertNotIn("anterior", self.script("ejecutar.sh", "voz").stdout)
+
+    def test_poc_no_se_activa_sin_modelos_y_conserva_el_resto_de_la_configuracion(self):
+        env = self.copia / ".env"
+        env.write_text("RED=no")  # sin salto de línea final
+        r = self.script("poc_rostros.sh", "activar")
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(env.read_text(), "RED=no")
+        self.script("poc_rostros.sh", "desactivar")
+        self.script("poc_rostros.sh", "desactivar")
+        self.assertEqual(env.read_text(), "RED=no\nPOC_ROSTROS=no\n")
 
     def test_ejecutar_respeta_un_puerto_ajeno(self):
         self.servicio_falso("exec sleep 60")

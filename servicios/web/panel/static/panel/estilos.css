@@ -341,6 +341,7 @@ input:not([type]) { font: inherit; color: var(--texto); background: var(--panel)
 .instrucciones { margin: .4rem 0 .8rem; padding-left: 1.3rem; }
 .fichas { display: flex; flex-wrap: wrap; gap: .4rem; }
 .fichas [aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: light-dark(#fff, #08201d); font-weight: 600; }
+.fichas + p { margin-top: .6rem; }
 .fichas small { font-variant-numeric: tabular-nums; opacity: .8; }
 .ajustes input:not([type]) { font: inherit; color: var(--texto); background: var(--panel); border: 1px solid var(--linea); border-radius: 7px; padding: .45rem .8rem; max-width: 100%; }
 #consejo:empty, #resultado:empty { display: none; }
@@ -386,6 +387,7 @@ input:not([type]) { font: inherit; color: var(--texto); background: var(--panel)
 .dedos-elegir button::first-letter { text-transform: uppercase; }
 .dedos-elegir [aria-pressed="true"] { border-left-color: var(--dedo); }
 #capas-elegibles { margin-top: .9rem; }
+#capas-elegibles > div { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
 .demo { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr); gap: 1rem; align-items: center; }
 .demo p { margin: 0 0 .3rem; }
 .dibujo-angulo { display: block; width: 100%; height: auto; font: 600 15px system-ui, sans-serif; fill: var(--texto); }

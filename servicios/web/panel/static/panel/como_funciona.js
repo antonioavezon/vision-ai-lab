@@ -6,12 +6,16 @@ import { $, medida, mostrarLista, NO_DISPONIBLE, numero, pedirInterpretacion, po
 import { PanelesCara } from "./cara.js";
 import { PanelEstados } from "./estados.js";
 import { PanelGeometria } from "./geometria.js";
+import { Guia } from "./guia.js";
+import "./codigo.js";
 import { barra, barrasDeDistancia, traducirRasgo } from "./distancias.js";
+import { LeccionDedo } from "./leccion_dedo.js";
 import { LineaDeTiempo } from "./linea.js";
 import { LineaDeCara } from "./linea_cara.js";
 import { PanelMedidores } from "./medidores.js";
 import { PanelVoz } from "./panel_voz.js";
 import { TablaPuntos } from "./puntos.js";
+import { dibujarSenales } from "./senales.js";
 import { Temporizador } from "./temporizador.js";
 import { Visor } from "./visor.js";
 
@@ -23,8 +27,8 @@ const CAPAS = {
   manos: {
     3: ["recuadro", "lado"],
     4: ["huesos", "puntos", "numeros"],
-    5: ["huesos", "puntos", "angulos"],
-    6: ["huesos", "puntos", "estados"],
+    5: ["huesos", "puntos", "dedo", "vectores", "arco"],
+    6: ["huesos", "puntos", "dedo", "punta", "media", "estado"],
     7: ["huesos", "puntos", "estados"],
     8: ["recuadro", "lado", "estados"],
     10: ["huesos", "puntos", "postura"],
@@ -40,15 +44,52 @@ const CAPAS = {
   },
 };
 
+// Otras que se pueden añadir. Las que faltan en NOMBRE_CAPA no se ofrecen en esa etapa.
+const CAPAS_EXTRA = {
+  manos: { 3: ["puntos"], 4: ["dedos", "coordenadas"], 5: ["articulaciones", "angulos", "distancias"], 6: ["recta", "estados"], 7: ["lado"], 8: ["puntos"], 10: ["lado"] },
+  cara: { 3: ["caraRasgos"], 4: ["caraRasgos", "caraPuntos"], 5: ["caraMalla", "caraGestos"], 6: ["caraExpresion"], 7: ["caraGestos"], 8: ["caraGestos"], 10: ["caraGestos"] },
+};
+const NOMBRE_CAPA = {
+  recuadro: "Recuadro",
+  lado: "Qué mano es",
+  huesos: "Huesos",
+  puntos: "Puntos",
+  numeros: "Números",
+  dedos: "Nombres",
+  coordenadas: "Coordenadas",
+  angulos: "Todos los ángulos",
+  distancias: "Largo de los huesos",
+  estados: "Estado de todos",
+  postura: "Postura enseñada",
+  dedo: "Dedo elegido",
+  articulaciones: "Articulaciones",
+  vectores: "Direcciones",
+  arco: "Ángulo",
+  punta: "Distancia a la punta",
+  media: "Distancia al medio",
+  recta: "Línea recta",
+  estado: "Su estado",
+  caraRecuadro: "Recuadro",
+  caraRasgos: "Zonas",
+  caraMalla: "Malla",
+  caraPuntos: "Los 478 puntos",
+  caraNumeros: "Números",
+  caraGestos: "Gestos",
+  caraExpresion: "Expresión",
+};
+const DE_LECCION = ["dedo", "articulaciones", "vectores", "arco", "punta", "media", "recta", "estado"];
+
 let tema = "manos";
 let etapa = 1;
 let actualizada = 0;
+let senalado = null; // partes que se están explicando; mandan sobre las capas elegidas
 
 const linea = new LineaDeTiempo($("linea"), $("linea-leyenda"));
 const geometria = new PanelGeometria((id) => tabla.elegir(id));
 const medidores = new PanelMedidores();
+const leccion = new LeccionDedo((id) => tabla.fijar(id));
 const tabla = new TablaPuntos(
-  [new PanelEstados($("estados-cuerpo")), geometria, medidores, linea],
+  [new PanelEstados($("estados-cuerpo")), geometria, medidores, linea, leccion],
   () => dibujarSobreImagen(),
 );
 
@@ -58,7 +99,7 @@ const lineaCara = new LineaDeCara($("cara-linea"), $("cara-linea-leyenda"));
 const visor = new Visor({
   conectar: () => visor.analizarCara(tema === "cara"),
   anatomia(anatomia) {
-    for (const panel of [tabla, geometria, cara]) panel.definirAnatomia(anatomia);
+    for (const panel of [tabla, geometria, leccion, cara]) panel.definirAnatomia(anatomia);
   },
   fotograma() {
     linea.anotar(visor.manos);
@@ -76,6 +117,7 @@ const visor = new Visor({
       lineaCara.exigencias = visor.estado.rostro.exigencias;
       actualizarAjustes(visor.estado);
       medidores.definirLimites(visor.estado.umbrales);
+      leccion.definirLimites(visor.estado.umbrales);
     }
     actualizar(true);
   },
@@ -95,15 +137,67 @@ const animo = new Animo(visor, new Temporizador(visor, voz.voz), {
   alResponder: (r) => voz.modo !== "no" && voz.decir(r.texto),
 });
 
+const guias = [...document.querySelectorAll(".guia")].map((caja) => new Guia(caja, voz.voz, senalar));
+// Pasar por un número o por un paso del cálculo señala en la imagen de dónde sale.
+for (const e of document.querySelectorAll(".etapa")) {
+  e.addEventListener("pointerover", ({ target }) => {
+    if (guias.some((g) => g.activa)) return;
+    const suyo = target.closest("[data-senal]");
+    if (suyo) senalar(suyo.dataset.senal.split(" "));
+    else if (senalado) senalar(null);
+  });
+  e.addEventListener("pointerleave", () => !guias.some((g) => g.activa) && senalado && senalar(null));
+}
+
 // --- Imagen ------------------------------------------------------------------
 
 function dibujarSobreImagen() {
-  const elegidas = CAPAS[tema][etapa];
-  if (!elegidas) return borrar(visor.capas);
+  if (!CAPAS[tema][etapa]) return borrar(visor.capas);
+  const elegidas = senalado ? ["huesos", "puntos", ...senalado] : [...capasElegidas()];
   if (!visor.ultimo || !visor.anatomia) return;
   const capas = Object.fromEntries(elegidas.map((c) => [c, true]));
   const elegidos = tema === "cara" ? { puntoCara: cara.punto } : { elegido: tabla.elegido };
   dibujarCapas(visor.capas, visor.ultimo, visor.anatomia, { capas, espejo: visor.espejo, ...elegidos });
+  const partes = new Set(elegidas.filter((c) => DE_LECCION.includes(c) || c.startsWith("vector")));
+  if (tabla.mano && partes.size) {
+    dibujarSenales(visor.capas, visor.anatomia, { mano: tabla.mano, ...leccion.seleccion, partes, espejo: visor.espejo });
+  }
+}
+
+// --- Qué se dibuja: lo elige la persona y, durante una explicación, la propia explicación ---
+
+const elegidasPorEtapa = new Map(); // mientras la página esté abierta
+function capasElegidas() {
+  const clave = `${tema}-${etapa}`;
+  if (!elegidasPorEtapa.has(clave)) elegidasPorEtapa.set(clave, new Set(CAPAS[tema][etapa] ?? []));
+  return elegidasPorEtapa.get(clave);
+}
+
+function ofrecerCapas() {
+  const disponibles = CAPAS[tema][etapa] ? [...CAPAS[tema][etapa], ...CAPAS_EXTRA[tema][etapa]] : [];
+  $("capas-elegibles").hidden = !disponibles.length;
+  const elegidas = capasElegidas();
+  $("capas-elegibles").querySelector("div").replaceChildren(
+    ...disponibles.map((capa) => {
+      const etiqueta = Object.assign(document.createElement("label"), { className: "casilla" });
+      const casilla = Object.assign(document.createElement("input"), { type: "checkbox", checked: elegidas.has(capa) });
+      casilla.addEventListener("change", () => {
+        elegidas[casilla.checked ? "add" : "delete"](capa);
+        dibujarSobreImagen();
+      });
+      etiqueta.append(casilla, ` ${NOMBRE_CAPA[capa]}`);
+      return etiqueta;
+    }),
+  );
+}
+
+/** Destaca unas partes en la imagen y en el panel; con null se vuelve a lo elegido. */
+function senalar(partes) {
+  senalado = partes;
+  for (const e of document.querySelectorAll("[data-destaca]")) {
+    e.classList.toggle("senalado", Boolean(partes?.includes(e.dataset.destaca)));
+  }
+  dibujarSobreImagen();
 }
 
 /** En las etapas 1 y 2 se ve lo que recibe el programa, así que nunca se espeja. */
@@ -118,7 +212,7 @@ function aplicarEspejo() {
 }
 
 $("capas").addEventListener("click", (evento) => {
-  if (CAPAS[tema][etapa]?.includes("puntos")) tabla.elegirCerca(...visor.posicion(evento), visor.capas, visor.espejo);
+  if (CAPAS[tema][etapa] && capasElegidas().has("puntos")) tabla.elegirCerca(...visor.posicion(evento), visor.capas, visor.espejo);
 });
 
 // --- Contenido de cada etapa -------------------------------------------------
@@ -335,6 +429,8 @@ function leerDireccion() {
 }
 
 function irA([nuevoTema, numeroEtapa], enfocar) {
+  for (const g of guias) g.detener();
+  senalado = null;
   tema = nuevoTema;
   etapa = numeroEtapa;
   let visible;
@@ -361,6 +457,8 @@ function irA([nuevoTema, numeroEtapa], enfocar) {
   $("etapa-siguiente").hidden = etapa === ETAPAS.at(-1);
   $("etapa-siguiente").href = ir(etapa + 1);
   visor.analizarCara(tema === "cara");
+  $("dedos-bloque").hidden = !(tema === "manos" && [5, 6].includes(etapa));
+  ofrecerCapas();
   aplicarEspejo();
   actualizar(true);
   if (enfocar) visible.querySelector("h2").focus({ preventScroll: true });

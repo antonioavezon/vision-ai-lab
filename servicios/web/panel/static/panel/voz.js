@@ -39,6 +39,7 @@ export class Voz {
   #fuente = null; // lo que está sonando
   #turno = 0; // aumenta con cada lectura: identifica la vigente
   #terminar = null;
+  #sonando = false; // también en pausa
 
   /**
    * «al» contiene funciones opcionales:
@@ -81,7 +82,21 @@ export class Voz {
     return this.#contexto.resume();
   }
 
+  /** Detiene la lectura donde está. «continuar» la reanuda; «callar» la descarta. */
+  pausar() {
+    return this.#contexto?.suspend();
+  }
+
+  continuar() {
+    return this.#contexto?.resume();
+  }
+
+  get sonando() {
+    return this.#sonando;
+  }
+
   callar() {
+    this.#sonando = false;
     this.#turno++;
     this.#fuente?.stop();
     this.#fuente = null;
@@ -93,8 +108,9 @@ export class Voz {
    * Lee un texto de cualquier largo. Devuelve true si llegó a sonar.
    *   vigente(): permite descartarlo si, al estar listo, ya no describe lo que se ve
    *   ajustes: { voz, velocidad } para usar otros sin guardarlos
+   *   alTerminar(): sonó entero; no se llama si otra lectura lo interrumpe
    */
-  async decir(texto, { vigente = () => true, ajustes = {} } = {}) {
+  async decir(texto, { vigente = () => true, ajustes = {}, alTerminar } = {}) {
     if (!this.encendida) {
       this.al.aviso?.("La voz está apagada.");
       return false;
@@ -123,10 +139,16 @@ export class Voz {
         this.al.aviso?.("");
         this.al.sonar?.(true);
         this.al.avance?.(i + 1, fragmentos.length);
+        this.#sonando = true;
         const terminado = this.#reproducir(audio);
         sono = true;
         if (!siguiente) {
-          terminado.then(() => turno === this.#turno && this.al.sonar?.(false));
+          terminado.then(() => {
+            if (turno !== this.#turno) return;
+            this.#sonando = false;
+            this.al.sonar?.(false);
+            alTerminar?.();
+          });
           return true; // no hace falta esperar a que acabe
         }
         await terminado;

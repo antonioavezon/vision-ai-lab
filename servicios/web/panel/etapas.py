@@ -7,6 +7,8 @@ Google (docs/02, secciones 2 y 9).
 
 from dataclasses import dataclass
 
+from .lecciones import CLASIFICACION_MANOS, GEOMETRIA_MANOS, Leccion
+
 
 @dataclass(frozen=True)
 class Red:
@@ -23,13 +25,15 @@ class Red:
 class Etapa:
     numero: int
     nombre: str
-    origen: str
+    origen: str  # IA, Cálculo, Interpretación o Cámara
     resumen: str
     entra: str
     ocurre: str
     sale: str
     tema: str = "ambos"  # manos, cara o ambos
     red: Red | None = None
+    ademas: str = ""  # otro origen, si la etapa mezcla dos
+    leccion: Leccion | None = None
 
 
 ETAPAS = (
@@ -96,16 +100,18 @@ ETAPAS = (
         "Se trazan vectores entre articulaciones y se calcula el ángulo que forman. En tres dimensiones, porque en la imagen plana un dedo doblado hacia la cámara parece recto.",
         "Ángulos, longitudes y proporciones de cada dedo.",
         "manos",
+        leccion=GEOMETRIA_MANOS,
     ),
     Etapa(
         6,
         "Clasificación",
-        "Cálculo",
+        "Interpretación",
         "Las medidas indican si cada dedo está extendido o doblado, o si no se puede saber.",
         "Las proporciones de cada dedo.",
         "Se compara cada medida con dos límites. Por encima del mayor, el dedo está extendido; por debajo del menor, doblado; en medio, parcialmente doblado. El pulgar necesita dos medidas, porque se dobla cruzando la palma.",
         "El estado de cada dedo y el motivo.",
         "manos",
+        leccion=CLASIFICACION_MANOS,
     ),
     Etapa(
         7,
@@ -167,11 +173,12 @@ ETAPAS = (
             "Personas grabadas en un laboratorio con varias cámaras mientras hacían expresiones de una lista. Con sus caras en tres dimensiones se generaron millones de ejemplos, que combinan rostros, gestos y giros. Los 52 gestos los definió un artista.",
             "Caras giradas más de 80° o de las que se ve menos de la mitad. Mide movimientos de la cara, no emociones.",
         ),
+        ademas="Cálculo",
     ),
     Etapa(
         6,
         "Clasificación",
-        "Cálculo",
+        "Interpretación",
         "Unas reglas comparan los gestos con límites y eligen la expresión.",
         "Once gestos, resumidos de los 52.",
         "Las reglas se prueban en orden y gana la primera que se cumple: ojos cerrados, guiño, enojo con dientes o boca abierta, sonrisa, sorpresa, enojo, tristeza… Si ninguna se cumple, la respuesta es «serio»: ni alegre, ni triste, ni enojado. Las cejas y las comisuras en reposo son distintas en cada persona, así que se comparan con tu cara seria, si la guardaste.",
@@ -191,7 +198,7 @@ ETAPAS = (
     Etapa(
         8,
         "Interpretación",
-        "Reglas",
+        "Interpretación",
         "Los números se convierten en una frase en español.",
         "Los resultados estables de las manos y de la cara.",
         "Unas reglas gramaticales eligen las palabras según los datos. No hay ningún modelo de lenguaje: no puede añadir nada que no esté en ellos.",
@@ -201,7 +208,7 @@ ETAPAS = (
     Etapa(
         10,
         "Entrenamiento con tus ejemplos",
-        "Aprendizaje",
+        "IA",
         "Un clasificador pequeño aprende los estados que tú le enseñas.",
         "Los ejemplos que confirmaste en «Entrenamiento» y lo que se mide en cada imagen.",
         "Cada ejemplo se resume en una lista de rasgos: distancias entre dedos, o gestos, medidas "

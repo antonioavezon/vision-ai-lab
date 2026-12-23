@@ -62,7 +62,7 @@ const animo = new Animo(visor, temporizador, {
 const mostrarAnimo = (pregunta, r) =>
   mostrarRespuesta(pregunta, {
     texto: r.texto,
-    origen: "Cálculo",
+    origen: "Interpretación",
     momento: "Expresión del rostro",
     datos: r.motivo,
     entendida: true,

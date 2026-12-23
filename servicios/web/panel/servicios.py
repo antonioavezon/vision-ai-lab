@@ -117,6 +117,11 @@ def ajustar_imagen(camara: str, valores: dict) -> dict:
     return _enviar("PUT", "/imagen", {"camara": camara, "valores": valores})
 
 
+def leer_codigo(nombre: str) -> dict:
+    """Código de una función de «vision»: { archivo, linea, texto }."""
+    return _enviar("GET", f"/codigo/{nombre}")
+
+
 def cambiar_limite(grados: int) -> None:
     _enviar("PUT", "/limite", {"grados": grados})
 

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { decidir } from "../panel/static/panel/decision.js";
+import { cuadrados } from "../panel/static/panel/leccion_deteccion.js";
+import { diferencia, zonaAlrededor } from "../panel/static/panel/leccion_imagen.js";
 import { triangulos } from "../panel/static/panel/malla3d.js";
 import { aGrados, anguloEntre } from "../panel/static/panel/vectores.js";
 
@@ -67,4 +69,26 @@ test("la malla real tiene 854, y ninguno se repite", () => {
   const hallados = triangulos(uniones).map((t) => t.toSorted((a, b) => a - b).join());
   assert.equal(hallados.length, 854);
   assert.equal(new Set(hallados).size, 854);
+});
+
+test("la zona ampliada nunca se sale de la imagen", () => {
+  const imagen = { ancho: 1280, alto: 720 };
+  assert.deepEqual(zonaAlrededor([640, 360], 320, 180, imagen), { x: 480, y: 270, ancho: 320, alto: 180 });
+  assert.deepEqual(zonaAlrededor([0, 719], 8, 8, imagen), { x: 0, y: 712, ancho: 8, alto: 8 });
+  assert.deepEqual(zonaAlrededor([1279, 0], 5000, 5000, imagen), { x: 0, y: 0, ancho: 1280, alto: 720 });
+});
+
+test("diferencia entre dos imágenes", () => {
+  const negra = [0, 0, 0, 255, 0, 0, 0, 255];
+  assert.equal(diferencia(negra, negra), 0);
+  assert.equal(diferencia(negra, [255, 255, 255, 255, 0, 0, 0, 255]), 127.5);
+});
+
+test("se elige el primer cuadrado que contiene la cara, en el orden del servicio", () => {
+  const imagen = { ancho: 1280, alto: 720 };
+  const cara = (x0, x1) => cuadrados(imagen, { x0, x1 });
+  assert.deepEqual(cara(0.45, 0.55), { lado: 720, inicios: [280, 0, 560], elegido: 0 });
+  assert.equal(cara(0.05, 0.15).elegido, 1);
+  assert.equal(cara(0.85, 0.95).elegido, 2);
+  assert.equal(cuadrados(imagen, null).elegido, -1);
 });

@@ -102,3 +102,5 @@ Objetivo de rendimiento: 30 FPS a 720p. Conseguido: 30 FPS con 24 a 45 ms de ret
 | M57 | Con una persona voluntaria no registrada, por separado y a tu lado | A ti te nombra; a ella le pregunta quién es. Anotar cualquier confusión | Pendiente |
 | M58 | Alejarte a 2, 3 y 4 metros medidos con cinta | Anotar hasta dónde te nombra | Pendiente |
 | M59 | Al día siguiente, con otra luz y otra ropa, habiendo marcado «Recordar» | Anotar si te reconoce | Pendiente |
+| M60 | Etapas 1 y 2: ampliar tu mano y tu ropa, elegir píxeles de varios colores y bajar la resolución | Los colores y los números corresponden; anotar con cuántos píxeles dejas de reconocerte | Pendiente |
+| M61 | Etapa 3, manos y cara: alejarte despacio hasta que se pierda | Anotar los píxeles que quedaban y la distancia, con cinta | Pendiente |

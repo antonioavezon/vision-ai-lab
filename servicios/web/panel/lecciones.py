@@ -199,3 +199,225 @@ CLASIFICACION_MANOS = Leccion(
         Fragmento("clasificar-pulgar", "El pulgar exige que sus dos medidas estén de acuerdo."),
     ),
 )
+
+CAPTURA = Leccion(
+    viendo="Una imagen parece continua, pero está hecha de cuadraditos de un solo color. Se llaman "
+    "píxeles, y para la máquina son lo único que existe.",
+    como="La cámara mide la luz que llega a cada punto de su sensor y entrega una fotografía unas 30 "
+    "veces por segundo. Un video es eso: muchas fotos seguidas.",
+    informacion="Una cuadrícula de colores y el momento en que se tomó. Nada más: ni manos, ni caras, "
+    "ni objetos.",
+    cambia="Al ampliar no aparece más detalle, solo cuadrados más grandes. Si mueves la mano deprisa, "
+    "cambia mucho de una imagen a la siguiente.",
+    resultado="La cámara comprime cada foto en formato JPEG para que quepa por el cable USB. El "
+    "programa guarda las últimas en memoria un instante y las descarta.",
+    guia=(
+        Escena("Esta es la imagen tal como llega de la cámara, sin espejar ni retocar.", "zona"),
+        Escena(
+            "Mira dentro del cuadro. Aquí está ampliado: lo que parecía liso son cuadrados, y cada uno "
+            "tiene un solo color.",
+            "zona lupa",
+        ),
+        Escena(
+            "Mueve el aumento. Ampliar no añade información: la cámara no vio más de lo que hay.",
+            "zona lupa aumento",
+        ),
+        Escena(
+            "Y estas son las últimas imágenes, una detrás de otra. Mueve la mano delante de la cámara "
+            "y verás un paso en cada una.",
+            "tira",
+        ),
+    ),
+    tecnica=(
+        (
+            "Con 1280 × 720 hay 921.600 píxeles. Sin comprimir, cada imagen ocuparía 2,6 MiB, y 30 por "
+            "segundo no cabrían por una conexión USB 2.0."
+        ),
+        (
+            "JPEG ahorra espacio descartando diferencias que el ojo apenas nota. Al ampliar mucho se ven "
+            "bloques de 8 × 8 píxeles: son la huella de esa compresión, no de la cámara."
+        ),
+        (
+            "Cada imagen lleva el instante en que se leyó. Con él se calculan los retrasos y se sigue una "
+            "mano de una imagen a la siguiente."
+        ),
+    ),
+    formulas=(
+        Formula("píxeles = ancho × alto", "1280 × 720 = 921.600."),
+        Formula("bytes = ancho × alto × 3", "Tres números por píxel: rojo, verde y azul."),
+        Formula("tiempo entre imágenes = 1 / FPS", "A 30 FPS, 33 milisegundos."),
+    ),
+    codigo=(
+        Fragmento(
+            "leer-camara",
+            "Pide una imagen, anota el instante y comprueba que el JPEG no llegó dañado.",
+        ),
+    ),
+)
+
+PREPROCESO = Leccion(
+    viendo="Cada píxel son tres números, de 0 a 255: cuánto rojo, cuánto verde y cuánto azul.",
+    como="Descomprime la foto, la reduce si es grande y la aclara si está oscura. Después la entrega a "
+    "las redes como una tabla de números.",
+    informacion="Una tabla con tantas filas como la altura, tantas columnas como el ancho y tres "
+    "números en cada casilla.",
+    cambia="Al bajar la resolución varios píxeles se convierten en uno. El detalle que se pierde no "
+    "vuelve, aunque amplíes la imagen después.",
+    resultado="Para reducir se promedian los píxeles vecinos. Para aclarar se multiplican todos los "
+    "números por la misma cantidad.",
+    guia=(
+        Escena("Toca cualquier punto de la imagen. Ese es el píxel que examinamos.", "zona"),
+        Escena(
+            "Tiene tres números. Mezclando esas cantidades de luz roja, verde y azul, la pantalla forma "
+            "su color.",
+            "zona pixel",
+        ),
+        Escena(
+            "Esta tabla son sus vecinos en un solo color. Así ve la imagen un ordenador: no ve una mano, "
+            "ve números.",
+            "zona tabla",
+        ),
+        Escena(
+            "Baja la resolución. De cada grupo de píxeles queda uno, con el promedio. Primero se pierden "
+            "los bordes finos y después las formas.",
+            "reducir",
+        ),
+        Escena(
+            "Las redes trabajan con imágenes muy pequeñas, de 128 a 256 píxeles. Por eso una mano "
+            "lejana es difícil: apenas le quedan unos pocos.",
+            "reducir",
+        ),
+    ),
+    tecnica=(
+        (
+            "Desde 1280 píxeles de ancho, la imagen se reduce a la mitad al descomprimirla. Es más rápido y "
+            "el promedio elimina parte del ruido."
+        ),
+        (
+            "Si la imagen está oscura se aclara hasta cinco veces y se suaviza, porque aclarar también "
+            "amplifica el ruido."
+        ),
+        (
+            "OpenCV entrega los colores en orden azul, verde y rojo; los modelos esperan rojo, verde y azul. "
+            "Confundirlos no da ningún error: solo empeora el resultado sin avisar."
+        ),
+        (
+            "Los números de esta página se leen en tu navegador, de la misma foto. Pueden diferir un poco de "
+            "los que recibe la red, que ya está reducida."
+        ),
+    ),
+    formulas=(
+        Formula(
+            "color = (R, G, B)     0 ≤ valor ≤ 255", "Un byte por color: 256 valores posibles."
+        ),
+        Formula(
+            "promedio = (a + b + c + d) / 4", "Al reducir a la mitad, de cuatro píxeles queda uno."
+        ),
+        Formula("aclarado = mínimo(255, valor × ganancia)", "Lo que pasa de 255 se queda en 255."),
+    ),
+    codigo=(
+        Fragmento("preparar", "Descomprime, reduce, aclara y ordena los colores."),
+        Fragmento("aclarar", "Calcula cuánto hay que aclarar y suaviza el resultado."),
+    ),
+)
+
+DETECCION_MANOS = Leccion(
+    viendo="Antes de contar dedos hay que saber dónde está la mano. Encontrar algo y entenderlo son dos "
+    "pasos distintos.",
+    como="Una red neuronal busca palmas en la imagen entera, reducida a 192 × 192. Busca palmas y no "
+    "manos, porque una palma cambia menos de forma que unos dedos.",
+    informacion="Una región por mano, hasta un máximo de dos. Todavía no sabe nada de los dedos.",
+    cambia="Al alejarte, la mano ocupa menos píxeles hasta que la red deja de verla.",
+    resultado="La red aprendió qué zonas parecen una palma viendo muchas fotografías. Mientras sigue la "
+    "mano, usa el sitio donde estaba y no vuelve a buscar en toda la imagen.",
+    guia=(
+        Escena("Este recuadro dice dónde está tu mano.", "recuadro"),
+        Escena("Se mide en píxeles: este es su ancho y este, su alto.", "recuadro medidas"),
+        Escena(
+            "Aquí está la imagen como la recibe la red, mucho más pequeña. Fíjate en lo que queda de tu "
+            "mano.",
+            "recuadro entrada",
+        ),
+        Escena(
+            "Aléjate despacio. La línea baja, la mano se hace diminuta y llega un momento en que se "
+            "pierde.",
+            "recuadro medidas grafico",
+        ),
+    ),
+    tecnica=(
+        (
+            "El recuadro que ves no es el que usa la red por dentro, que no lo entrega. Se calcula después: "
+            "es el menor rectángulo que contiene los 21 puntos, con un margen del 12 %."
+        ),
+        (
+            "Buscar en toda la imagen es lo más costoso. Por eso solo se hace al principio o cuando la mano "
+            "se pierde."
+        ),
+        "La reducción a 192 × 192 ocurre dentro del modelo. Aquí se reproduce de forma aproximada.",
+    ),
+    formulas=(
+        Formula(
+            "píxeles en la red = ancho de la mano × 192 / ancho de la imagen",
+            "Una mano de 200 píxeles en una imagen de 1280 queda en 30.",
+        ),
+        Formula(
+            "x₀ = mínimo(x) − margen     x₁ = máximo(x) + margen", "Así se obtiene el recuadro."
+        ),
+    ),
+    codigo=(
+        Fragmento(
+            "detectar-manos", "Entrega la imagen a MediaPipe y recoge las manos encontradas."
+        ),
+        Fragmento("recuadro", "Calcula el rectángulo a partir de los puntos."),
+    ),
+)
+
+DETECCION_CARA = Leccion(
+    viendo="La red no ve tu cara como tú: ve un cuadrado muy pequeño, y en él tiene que encontrarla.",
+    como="Recibe un cuadrado de la imagen reducido a 128 × 128. Prueba primero el centro y, si no hay "
+    "nadie, un lado y después el otro.",
+    informacion="Dónde hay una cara. No de quién es, ni qué expresión tiene.",
+    cambia="Si te mueves a un lado, te encuentra otro de los tres cuadrados. Si te alejas, tu cara se "
+    "queda en unos pocos píxeles y deja de verla.",
+    resultado="La red aprendió con fotografías qué aspecto tiene una cara. Si encuentra varias, la "
+    "aplicación se queda con la más grande.",
+    guia=(
+        Escena("Este recuadro dice dónde está tu cara.", "caraRecuadro"),
+        Escena(
+            "La imagen es alargada y la red necesita un cuadrado. Hay tres posibles, que se pisan para "
+            "no cortar una cara por la mitad.",
+            "cuadrados",
+        ),
+        Escena(
+            "Esto es lo que recibe la red: 128 por 128 píxeles. Todo lo demás no existe para ella.",
+            "caraRecuadro entrada",
+        ),
+        Escena(
+            "Muévete a un lado y mira cómo cambia el cuadrado que te contiene. Después aléjate y "
+            "observa la línea.",
+            "caraRecuadro cuadrados grafico",
+        ),
+    ),
+    tecnica=(
+        (
+            "Si se redujera la imagen entera, una cara a un metro quedaría en unos 12 píxeles y no se vería. "
+            "Con un cuadrado, le quedan casi el doble."
+        ),
+        (
+            "Se destaca el primer cuadrado que contiene la cara entera. El servicio no informa de cuál usó, "
+            "así que en las zonas que se pisan podría ser otro."
+        ),
+        "Al encontrarla, una segunda red la recorta y sitúa sus puntos: es la etapa 4.",
+    ),
+    formulas=(
+        Formula(
+            "píxeles en la red = ancho de la cara × 128 / lado del cuadrado",
+            "Con menos de 16, más o menos, deja de encontrarla.",
+        ),
+    ),
+    codigo=(
+        Fragmento(
+            "detectar-cara", "Elige el cuadrado, busca y, si no hay nadie, pasa al siguiente."
+        ),
+    ),
+)

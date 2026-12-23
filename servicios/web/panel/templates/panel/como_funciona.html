@@ -61,39 +61,28 @@
 
       {% include "panel/partes/red.html" %}
 
-      <h3>{% if etapa.leccion %}Pruébalo con tu {% if etapa.tema == 'identidad' %}cara{% else %}mano{% endif %}{% else %}Ahora mismo{% endif %}</h3>
+      <h3>{% if etapa.leccion %}Pruébalo{% if etapa.tema == 'manos' %} con tu mano{% elif etapa.tema != 'ambos' %} con tu cara{% endif %}{% else %}Ahora mismo{% endif %}</h3>
       {% if etapa.tema == 'identidad' %}
       {% include "panel/experimental/etapa.html" %}
       {% elif etapa.numero == 1 %}
-      <dl class="medidas">
-        <div><dt>Resolución</dt><dd id="e1-resolucion"></dd></div>
-        <div><dt>Formato</dt><dd id="e1-formato"></dd></div>
-        <div><dt>Tamaño de esta imagen</dt><dd id="e1-tamano"></dd></div>
-        <div><dt>Frecuencia de captura</dt><dd id="e1-fps"></dd></div>
-      </dl>
+      {% include "panel/partes/leccion_captura.html" %}
       {% elif etapa.numero == 2 %}
-      <dl class="medidas">
-        <div><dt>Dimensiones de la matriz</dt><dd id="e2-matriz"></dd></div>
-        <div><dt>Aclarado por poca luz</dt><dd id="e2-ganancia"></dd></div>
-        <div><dt>Tamaño sin comprimir</dt><dd id="e2-tamano"></dd></div>
-        <div><dt>Tiempo en prepararla</dt><dd id="e2-tiempo"></dd></div>
-        <div><dt>Píxel central (rojo, verde, azul)</dt><dd id="e2-pixel"></dd></div>
-      </dl>
-      <div class="miniaturas">
-        <figure><canvas id="e2-rojo"></canvas><figcaption>Rojo</figcaption></figure>
-        <figure><canvas id="e2-verde"></canvas><figcaption>Verde</figcaption></figure>
-        <figure><canvas id="e2-azul"></canvas><figcaption>Azul</figcaption></figure>
-        <figure><canvas id="e2-cambiados"></canvas><figcaption>Si se confundiera el orden</figcaption></figure>
-        <figure><canvas id="e2-reducida" class="cuadrada"></canvas><figcaption>Reducida a 192 × 192</figcaption></figure>
-      </div>
-      <p class="nota">En las tres primeras, más claro significa más cantidad de ese color. La red que busca manos trabaja con la imagen reducida a 192 × 192; esa última reducción la hace el modelo por dentro, y aquí se reproduce de forma aproximada. La que busca la cara recibe un cuadrado de 128 × 128, que verás en su etapa 3.</p>
+      {% include "panel/partes/leccion_pixel.html" %}
       {% elif etapa.tema == 'cara' %}
       <p data-sin-cara class="nota">Mira a la cámara para ver tu rostro aquí.</p>
       <div{% if etapa.numero != 3 and etapa.numero != 7 %} data-con-cara hidden{% endif %}>
         {% if etapa.numero == 3 %}
         <p id="e3c-resultado" class="resultado"></p>
-        <div class="miniaturas una"><figure><canvas id="e3c-zona" class="cuadrada"></canvas><figcaption>Lo que recibe la red: un cuadrado de la imagen reducido a 128 × 128, sin espejar. Compara cuántos píxeles quedan para tu cara si te alejas.</figcaption></figure></div>
+        <div class="demo">
+          <figure class="miniatura" data-destaca="entrada"><canvas id="e3c-zona" class="cuadrada pixelada"></canvas><figcaption>Lo que recibe la red: 128 × 128</figcaption></figure>
+          <div data-destaca="grafico">
+            <p>Ancho de tu cara para la red</p>
+            <canvas id="e3c-trazo" class="linea" role="img" aria-label="Ancho de la cara en la imagen reducida, durante los últimos diez segundos"></canvas>
+          </div>
+        </div>
         <p id="e3c-detalle" class="nota"></p>
+        <h3>Compruébalo tú</h3>
+        <ul id="retos-cara-3" class="retos"></ul>
         {% elif etapa.numero == 4 %}
         <div class="miniaturas una"><figure><canvas id="e4c-recorte" class="cuadrada"></canvas><figcaption>Tu cara a 256 × 256, con un margen, como la recibe la segunda red. El modelo además la endereza.</figcaption></figure></div>
         <h4>De la imagen a la malla</h4>
@@ -115,7 +104,15 @@
       {% elif etapa.numero == 3 %}
       <p id="e3-resultado" class="resultado"></p>
       <ul id="e3-manos" class="lista"></ul>
-      <p class="nota">El modelo no entrega la región que usa por dentro. El recuadro se calcula después: es el menor rectángulo que contiene los puntos de la etapa 4, con un pequeño margen.</p>
+      <div class="demo">
+        <figure class="miniatura" data-destaca="entrada"><canvas id="e3-entrada" class="cuadrada pixelada"></canvas><figcaption>Lo que recibe la red: 192 × 192</figcaption></figure>
+        <div data-destaca="grafico">
+          <p>Ancho de tu mano para la red</p>
+          <canvas id="e3-trazo" class="linea" role="img" aria-label="Ancho de la mano en la imagen reducida, durante los últimos diez segundos"></canvas>
+        </div>
+      </div>
+      <h3>Compruébalo tú</h3>
+      <ul id="retos-manos-3" class="retos"></ul>
       {% elif etapa.numero == 4 %}
       <p data-sin-mano class="nota">Muestra una mano a la cámara para ver sus puntos.</p>
       <div data-con-mano hidden>

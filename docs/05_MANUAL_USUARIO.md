@@ -214,9 +214,19 @@ Los modelos ya vienen entrenados y nada de lo que hagas los modifica. Al final d
 
 La cámara y la resolución se eligen en la página «Cámara»; aquí se usa la misma selección.
 
+### Las lecciones: la imagen
+
+| Etapa | Qué puedes hacer |
+|---|---|
+| 1. Captura | Tocar la imagen y ampliar esa zona hasta ver sus píxeles; ver las últimas seis imágenes seguidas |
+| 2. Preprocesamiento | Elegir un píxel, leer sus tres números y los de sus vecinos, y bajar la resolución para ver qué se pierde |
+| 3. Detección | Ver la imagen diminuta que recibe la red y a partir de qué distancia deja de encontrarte; en la cara, los tres cuadrados donde busca |
+
+En las etapas 1 y 2 la imagen se ve sin espejar. Las copias que se muestran viven en la página y no se guardan.
+
 ### Las lecciones: el dedo doblado
 
-Las etapas 5 y 6 de las manos son la primera lección completa. Elige un dedo bajo la imagen y después:
+En las etapas 5 y 6 de las manos, elige un dedo bajo la imagen y después:
 
 1. Pulsa **Explícamelo paso a paso**. Cada paso se lee en voz alta mientras se dibuja sobre tu mano aquello de lo que habla. Puedes pausar,
    repetir, avanzar o cerrar. Con la voz apagada, avanza al ritmo de lectura.

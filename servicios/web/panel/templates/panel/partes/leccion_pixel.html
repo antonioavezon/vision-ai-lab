@@ -1,0 +1,38 @@
+<div class="pixel" data-destaca="pixel">
+  <div id="pixel-color" class="pixel-color" role="img" aria-label="Color del píxel elegido"></div>
+  <ul id="pixel-barras" class="barras canales"></ul>
+</div>
+<p id="e2-pixel" class="nota"></p>
+<div data-destaca="tabla">
+  <div class="fichas" id="canales" role="group" aria-label="Color que se muestra en la tabla"></div>
+  <table class="numeros" tabindex="0"><caption class="oculto">Valores de los píxeles vecinos</caption><tbody id="vecinos"></tbody></table>
+  <p class="nota">El píxel elegido y sus vecinos. Toca otro punto de la imagen, o una casilla, para moverte. Con el teclado, usa las flechas.</p>
+</div>
+<h3>¿Qué se pierde al reducir?</h3>
+<div data-destaca="reducir">
+  <div class="antes-despues">
+    <figure><canvas id="red-antes" role="img" aria-label="La zona elegida, original"></canvas><figcaption>Original</figcaption></figure>
+    <figure><canvas id="red-despues" class="pixelada" role="img" aria-label="La misma zona con menos resolución"></canvas><figcaption id="red-pie"></figcaption></figure>
+  </div>
+  <div class="deslizador">
+    <label for="red-ancho">Ancho de la imagen: <output id="red-valor" for="red-ancho"></output></label>
+    <input type="range" id="red-ancho" min="0" max="6" step="1" value="3">
+  </div>
+</div>
+<h3>Los tres colores por separado</h3>
+<div class="miniaturas">
+  <figure><canvas id="e2-rojo"></canvas><figcaption>Rojo</figcaption></figure>
+  <figure><canvas id="e2-verde"></canvas><figcaption>Verde</figcaption></figure>
+  <figure><canvas id="e2-azul"></canvas><figcaption>Azul</figcaption></figure>
+  <figure><canvas id="e2-cambiados"></canvas><figcaption>Si se confundiera el orden</figcaption></figure>
+</div>
+<p class="nota">En las tres primeras, más claro significa más cantidad de ese color.</p>
+<h3>Lo que reciben las redes</h3>
+<dl class="medidas">
+  <div><dt>Dimensiones de la tabla</dt><dd id="e2-matriz"></dd></div>
+  <div><dt>Aclarado por poca luz</dt><dd id="e2-ganancia"></dd></div>
+  <div><dt>Tamaño sin comprimir</dt><dd id="e2-tamano"></dd></div>
+  <div><dt>Tiempo en prepararla</dt><dd id="e2-tiempo"></dd></div>
+</dl>
+<h3>Compruébalo tú</h3>
+<ul id="retos-2" class="retos"></ul>

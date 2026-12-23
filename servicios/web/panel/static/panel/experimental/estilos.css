@@ -34,7 +34,6 @@
 .zona-controles .capas { margin-top: .9rem; }
 /* Tema «Identificación» de «Cómo funciona» */
 .pestanas:is(.tres, :has([data-tema="identidad"])) { grid-template-columns: repeat(3, 1fr); }
-.pixelada { image-rendering: pixelated; }
 .alineacion, .entra-sale { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin-bottom: .8rem; }
 .entra-sale { grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr); }
 :is(.alineacion, .entra-sale, .tamanos) figure { margin: 0; min-width: 0; }

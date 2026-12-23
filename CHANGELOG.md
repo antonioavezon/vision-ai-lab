@@ -40,6 +40,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - «Identificación» aparece en el menú, entre «Entrenamiento» y «Consulta».
 - Las páginas abiertas se actualizan solas cuando la aplicación se reinicia; si hay algo escrito, avisan. El navegador ya no usa código antiguo durante un minuto.
 - «Identificación» aparece también al entrar desde el propio equipo con su dirección de red, y el lanzador la abre en el navegador.
+- «Cómo funciona», etapas 1, 2 y 3 como lecciones completas: lupa hasta ver los píxeles, últimas imágenes, un píxel y sus vecinos en números, qué se pierde al reducir, y qué queda de tu mano o tu cara en la imagen que recibe la red (Fase 16).
+- Una prueba impide que Git incluya caras, imágenes, ejemplos, claves o modelos.
 - «Entrenamiento»: enseñar estados propios de la cara o las manos, confirmar cada captura y corregir los fallos.
 - Cuenta atrás en todas las preguntas y en «¿Cómo me siento?».
 - «Cómo funciona» reúne las etapas, los servicios y cómo aprendieron los modelos.

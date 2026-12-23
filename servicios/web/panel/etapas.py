@@ -7,7 +7,15 @@ Google (docs/02, secciones 2 y 9).
 
 from dataclasses import dataclass
 
-from .lecciones import CLASIFICACION_MANOS, GEOMETRIA_MANOS, Leccion
+from .lecciones import (
+    CAPTURA,
+    CLASIFICACION_MANOS,
+    DETECCION_CARA,
+    DETECCION_MANOS,
+    GEOMETRIA_MANOS,
+    PREPROCESO,
+    Leccion,
+)
 
 
 @dataclass(frozen=True)
@@ -66,6 +74,8 @@ ETAPAS = (
         "La cámara mide la luz, forma la imagen y la comprime como JPEG para que quepa por el cable USB. El programa la recibe tal cual, sin espejarla ni retocarla. La misma imagen sirve para las manos y para la cara.",
         "Un archivo JPEG por cada imagen, unas 30 veces por segundo.",
         "ambos",
+        leccion=CAPTURA,
+        enlaces=(Enlace("manos", 7, "Por qué se comparan varias imágenes seguidas"),),
     ),
     Etapa(
         2,
@@ -76,6 +86,11 @@ ETAPAS = (
         "Se descomprime y se obtiene, para cada píxel, su cantidad de rojo, verde y azul, en ese orden. Si la imagen es grande, se reduce a la mitad: es más rápido y elimina ruido. Si está oscura, se aclara y se suaviza. Nada de esto cambia lo que ves en el video.",
         "Una matriz de alto × ancho × 3 números, entre 0 y 255, que reciben ambos modelos.",
         "ambos",
+        leccion=PREPROCESO,
+        enlaces=(
+            Enlace("manos", 3, "Qué queda de tu mano en la imagen reducida"),
+            Enlace("cara", 3, "Qué queda de tu cara"),
+        ),
     ),
     Etapa(
         3,
@@ -92,6 +107,11 @@ ETAPAS = (
             "Dónde hay una palma y cómo está girada.",
             "Fotografías de manos tomadas con teléfonos, en lugares reales y con luz, ruido y movimiento variados, además de copias modificadas de ellas.",
             "Contar manos en una multitud, manos con guantes o tapadas por objetos, y cualquier forma de vigilancia o de reconocer a alguien.",
+        ),
+        leccion=DETECCION_MANOS,
+        enlaces=(
+            Enlace("cara", 3, "Cómo se busca una cara"),
+            Enlace("manos", 4, "Qué hace la segunda red con esta región"),
         ),
     ),
     Etapa(
@@ -166,6 +186,11 @@ ETAPAS = (
             "Dónde hay un rostro y seis puntos aproximados: ojos, nariz, boca y orejas.",
             "Fotografías de personas que dieron su consentimiento, tomadas con teléfonos en lugares reales y con luz, ruido y movimiento variados.",
             "Personas de espaldas, muy giradas o lejos, contar gente en una multitud, y cualquier forma de vigilancia o de reconocer a alguien.",
+        ),
+        leccion=DETECCION_CARA,
+        enlaces=(
+            Enlace("manos", 3, "Cómo se busca una mano"),
+            Enlace("cara", 4, "Qué hace la segunda red con esta región"),
         ),
     ),
     Etapa(

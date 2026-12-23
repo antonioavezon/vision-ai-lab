@@ -1,0 +1,23 @@
+<div data-destaca="lupa">
+  <canvas id="lupa" class="lupa pixelada" width="480" height="270" role="img" aria-label="Zona ampliada de la imagen"></canvas>
+  <p id="lupa-texto" class="nota"></p>
+</div>
+<div class="deslizador" data-destaca="aumento">
+  <label for="lupa-aumento">Aumento: <output id="lupa-valor" for="lupa-aumento"></output></label>
+  <input type="range" id="lupa-aumento" min="0" max="6" step="1" value="2">
+</div>
+<p class="nota">Toca la imagen de la cámara para elegir qué zona ampliar.</p>
+<h3>Un video son fotos seguidas</h3>
+<div data-destaca="tira">
+  <ol id="tira" class="tira"></ol>
+  <p class="nota">Las últimas seis imágenes, solo en la memoria de esta página: no se guardan.</p>
+</div>
+<dl class="medidas">
+  <div><dt>Resolución</dt><dd id="e1-resolucion"></dd></div>
+  <div><dt>Formato</dt><dd id="e1-formato"></dd></div>
+  <div><dt>Tamaño de esta imagen</dt><dd id="e1-tamano"></dd></div>
+  <div><dt>Si no se comprimiera</dt><dd id="e1-sin"></dd></div>
+  <div><dt>Frecuencia de captura</dt><dd id="e1-fps"></dd></div>
+</dl>
+<h3>Compruébalo tú</h3>
+<ul id="retos-1" class="retos"></ul>

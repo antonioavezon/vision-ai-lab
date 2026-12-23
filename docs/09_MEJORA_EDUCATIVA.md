@@ -151,7 +151,8 @@ y crece con las demás fases. Las etapas de manos y cara enlazan con ella, y ell
 | Fase | Estado |
 |---:|---|
 | 15 | Hecha el 23-12-2026. Falta que el usuario valide el estilo (M50 a M53). Se adelantó la malla en seis vistas de la fase 17 |
-| 16 a 19 | Pendientes |
+| 16 | Hecha el 23-12-2026: etapas 1, 2 y 3. Falta probarla ante la cámara (M60 y M61) |
+| 17 a 19 | Pendientes |
 | 20 | Primera versión de sus nueve etapas |
 
 **Pruebas de cada fase:** las existentes sin cambios; los cálculos dibujados deben coincidir con los de `vision`; navegación sin ratón; y

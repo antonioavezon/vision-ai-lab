@@ -9,7 +9,9 @@ import { PanelGeometria } from "./geometria.js";
 import { Guia } from "./guia.js";
 import "./codigo.js";
 import { barra, barrasDeDistancia, traducirRasgo } from "./distancias.js";
+import { cuadrados, dibujarDeteccion, LeccionDeteccion } from "./leccion_deteccion.js";
 import { LeccionDedo } from "./leccion_dedo.js";
+import { dibujarZona, LeccionImagen } from "./leccion_imagen.js";
 import { LineaDeTiempo } from "./linea.js";
 import { LineaDeCara } from "./linea_cara.js";
 import { VistaMalla } from "./malla3d.js";
@@ -23,10 +25,12 @@ import { Visor } from "./visor.js";
 const ETAPAS = [1, 2, 3, 4, 5, 6, 7, 8, 10]; // la 9 tiene su propia página
 const PERIODO_MS = 200; // las miniaturas y textos no necesitan 30 cambios por segundo
 const ANCHO_MINIATURA = 240;
-// Qué se dibuja sobre la imagen en cada etapa. Las dos primeras muestran la original.
+// Qué se dibuja sobre la imagen en cada etapa. Las dos primeras muestran la original, sin espejar.
 const CAPAS = {
   manos: {
-    3: ["recuadro", "lado"],
+    1: ["zona"],
+    2: ["zona"],
+    3: ["recuadro", "lado", "medidas"],
     4: ["huesos", "puntos", "numeros"],
     5: ["huesos", "puntos", "dedo", "vectores", "arco"],
     6: ["huesos", "puntos", "dedo", "punta", "media", "estado"],
@@ -35,7 +39,9 @@ const CAPAS = {
     10: ["huesos", "puntos", "postura"],
   },
   cara: {
-    3: ["caraRecuadro"],
+    1: ["zona"],
+    2: ["zona"],
+    3: ["caraRecuadro", "medidas", "cuadrados"],
     4: ["caraMalla", "caraNumeros"],
     5: ["caraRasgos", "caraPuntos"],
     6: ["caraRasgos", "caraGestos"],
@@ -47,10 +53,13 @@ const CAPAS = {
 
 // Otras que se pueden añadir. Las que faltan en NOMBRE_CAPA no se ofrecen en esa etapa.
 const CAPAS_EXTRA = {
-  manos: { 3: ["puntos"], 4: ["dedos", "coordenadas"], 5: ["articulaciones", "angulos", "distancias"], 6: ["recta", "estados"], 7: ["lado"], 8: ["puntos"], 10: ["lado"] },
-  cara: { 3: ["caraRasgos"], 4: ["caraRasgos", "caraPuntos"], 5: ["caraMalla", "caraGestos"], 6: ["caraExpresion"], 7: ["caraGestos"], 8: ["caraGestos"], 10: ["caraGestos"] },
+  manos: { 1: [], 2: [], 3: ["puntos"], 4: ["dedos", "coordenadas"], 5: ["articulaciones", "angulos", "distancias"], 6: ["recta", "estados"], 7: ["lado"], 8: ["puntos"], 10: ["lado"] },
+  cara: { 1: [], 2: [], 3: ["caraRasgos"], 4: ["caraRasgos", "caraPuntos"], 5: ["caraMalla", "caraGestos"], 6: ["caraExpresion"], 7: ["caraGestos"], 8: ["caraGestos"], 10: ["caraGestos"] },
 };
 const NOMBRE_CAPA = {
+  zona: "Zona elegida",
+  medidas: "Ancho y alto",
+  cuadrados: "Los tres cuadrados",
   recuadro: "Recuadro",
   lado: "Qué mano es",
   huesos: "Huesos",
@@ -88,6 +97,8 @@ if (PARTE_IDENTIDAD) {
   Object.assign(NOMBRE_CAPA, PARTE_IDENTIDAD.NOMBRES);
 }
 
+const esOriginal = () => tema !== "identidad" && etapa <= 2;
+
 let tema = "manos";
 let etapa = 1;
 let actualizada = 0;
@@ -116,6 +127,7 @@ const visor = new Visor({
     tabla.actualizar(visor.ultimo, visor.manos);
     cara.actualizar(visor.ultimo, visor.estado?.rostro);
     dibujarSobreImagen();
+    imagen.fotograma();
     for (const m of mallas) m.pintar();
     identidad?.actualizar();
     identidad?.animar();
@@ -151,6 +163,8 @@ const animo = new Animo(visor, new Temporizador(visor, voz.voz), {
   alResponder: (r) => voz.modo !== "no" && voz.decir(r.texto),
 });
 
+const imagen = new LeccionImagen(visor, dibujarSobreImagen);
+const deteccionVista = new LeccionDeteccion(visor);
 const guias = [...document.querySelectorAll(".guia")].map((caja) => new Guia(caja, voz.voz, senalar));
 // Pasar por un número o por un paso del cálculo señala en la imagen de dónde sale.
 for (const e of document.querySelectorAll(".etapa")) {
@@ -168,13 +182,17 @@ const identidad = PARTE_IDENTIDAD && new PARTE_IDENTIDAD.Identidad(visor, dibuja
 // --- Imagen ------------------------------------------------------------------
 
 function dibujarSobreImagen() {
-  if (!CAPAS[tema][etapa]) return borrar(visor.capas);
   if (tema === "identidad") return dibujarIdentidad(new Set(senalado ?? capasElegidas()));
-  const elegidas = senalado ? ["huesos", "puntos", ...senalado] : [...capasElegidas()];
+  // Desde la etapa 4, el esqueleto acompaña a lo que se señala.
+  const base = tema === "manos" && etapa >= 4 ? ["huesos", "puntos"] : [];
+  const elegidas = senalado ? [...base, ...senalado] : [...capasElegidas()];
   if (!visor.ultimo || !visor.anatomia) return;
   const capas = Object.fromEntries(elegidas.map((c) => [c, true]));
   const elegidos = tema === "cara" ? { puntoCara: cara.punto } : { elegido: tabla.elegido };
   dibujarCapas(visor.capas, visor.ultimo, visor.anatomia, { capas, espejo: visor.espejo, ...elegidos });
+  const todas = new Set(elegidas);
+  if (esOriginal()) return todas.has("zona") && imagen.zona && dibujarZona(visor.capas, imagen.zona);
+  if (etapa === 3) dibujarDeteccion(visor.capas, visor.ultimo, { partes: todas, tema, espejo: visor.espejo });
   const partes = new Set(elegidas.filter((c) => DE_LECCION.includes(c) || c.startsWith("vector")));
   if (tabla.mano && partes.size) {
     dibujarSenales(visor.capas, visor.anatomia, { mano: tabla.mano, ...leccion.seleccion, partes, espejo: visor.espejo });
@@ -228,16 +246,17 @@ function senalar(partes) {
 
 /** En las etapas 1 y 2 se ve lo que recibe el programa, así que nunca se espeja. */
 function aplicarEspejo() {
-  const original = !CAPAS[tema][etapa];
+  const original = esOriginal();
   visor.lienzo.classList.toggle("espejado", visor.espejo && !original);
   $("espejo").disabled = original;
   $("nota-imagen").textContent = original
-    ? "En esta etapa se ve la imagen original, sin espejar ni dibujos."
+    ? "En esta etapa se ve la imagen original, sin espejar. Toca un punto para examinarlo."
     : "El análisis usa siempre la imagen original; el espejo solo cambia cómo la ves.";
   dibujarSobreImagen();
 }
 
 $("capas").addEventListener("click", (evento) => {
+  if (esOriginal()) return visor.ultimo && imagen.elegir(visor.posicion(evento));
   if (CAPAS[tema][etapa] && capasElegidas().has("puntos")) tabla.elegirCerca(...visor.posicion(evento), visor.capas, visor.espejo);
 });
 
@@ -257,6 +276,8 @@ function captura() {
   $("e1-resolucion").textContent = ultimo ? `${ultimo.ancho} × ${ultimo.alto} píxeles` : NO_DISPONIBLE;
   $("e1-formato").textContent = ultimo ? "JPEG (MJPG)" : NO_DISPONIBLE;
   $("e1-tamano").textContent = ultimo ? `${numero(visor.bytes / 1024)} KiB` : NO_DISPONIBLE;
+  imagen.pintar();
+  if (!ultimo) $("e1-sin").textContent = NO_DISPONIBLE;
   $("e1-fps").textContent = visor.enMarcha ? medida(estado.ritmo.capturados_fps, "FPS", 1) : NO_DISPONIBLE;
 }
 
@@ -268,9 +289,9 @@ function preprocesamiento() {
   $("e2-ganancia").textContent = !datos ? NO_DISPONIBLE : ultimo.ganancia > 1 ? `×${numero(ultimo.ganancia, 1)}` : "No hizo falta";
   $("e2-tamano").textContent = datos ? `${numero(datos / 2 ** 20, 1)} MiB` : NO_DISPONIBLE;
   $("e2-tiempo").textContent = ultimo ? medida(estado?.ritmo.preproceso_ms, "ms", 1) : NO_DISPONIBLE;
+  imagen.pintar();
   if (!ultimo) {
-    $("e2-pixel").textContent = NO_DISPONIBLE;
-    for (const id of ["rojo", "verde", "azul", "cambiados", "reducida"]) borrar($(`e2-${id}`));
+    for (const id of ["rojo", "verde", "azul", "cambiados"]) borrar($(`e2-${id}`));
     return;
   }
 
@@ -291,15 +312,6 @@ function preprocesamiento() {
     }
     pincel.putImageData(salida, 0, 0);
   }
-
-  const centro = preparar("e2-reducida", 192, 192);
-  const escala = 192 / Math.max(ultimo.ancho, ultimo.alto);
-  const [w, h] = [ultimo.ancho * escala, ultimo.alto * escala];
-  centro.fillStyle = "#000";
-  centro.fillRect(0, 0, 192, 192);
-  centro.drawImage(visor.lienzo, (192 - w) / 2, (192 - h) / 2, w, h);
-  const [r, g, b] = centro.getImageData(96, 96, 1, 1).data;
-  $("e2-pixel").textContent = `${r}, ${g}, ${b}`;
 }
 
 function deteccion() {
@@ -318,6 +330,14 @@ function deteccion() {
       return li;
     }),
   );
+  deteccionVista.actualizar("manos");
+  if (!ultimo) return borrar($("e3-entrada"));
+  const centro = preparar("e3-entrada", 192, 192);
+  const escala = 192 / Math.max(ultimo.ancho, ultimo.alto);
+  const [w, h] = [ultimo.ancho * escala, ultimo.alto * escala];
+  centro.fillStyle = "#000";
+  centro.fillRect(0, 0, 192, 192);
+  centro.drawImage(visor.lienzo, (192 - w) / 2, (192 - h) / 2, w, h);
 }
 
 // --- Contenido de las etapas de la cara --------------------------------------
@@ -341,19 +361,16 @@ function deteccionCara() {
         ? "Se detecta un rostro."
         : "No se detecta ningún rostro.";
   $("e3c-detalle").textContent = "";
+  const px = deteccionVista.actualizar("cara");
   if (!ultimo) return borrar($("e3c-zona"));
   const { ancho, alto } = ultimo;
-  const lado = Math.min(ancho, alto);
-  const libre = ancho - lado;
-  // El servicio prueba el centro y después los lados; aquí se muestra el que contiene la cara.
-  const contiene = (x) => c && c.recuadro.x0 * ancho >= x && c.recuadro.x1 * ancho <= x + lado;
-  const x = [libre / 2, 0, libre].find(contiene) ?? libre / 2;
-  recortar("e3c-zona", x, 0, lado, 128);
+  const { lado, inicios, elegido } = cuadrados(ultimo, c?.recuadro);
+  recortar("e3c-zona", inicios[Math.max(elegido, 0)], 0, lado, 128);
   if (!c) return;
   const { x0, y0, x1, y1 } = c.recuadro;
   const w = (x1 - x0) * ancho;
   $("e3c-detalle").textContent =
-    `Tu cara ocupa ${numero(w)} × ${numero((y1 - y0) * alto)} píxeles de la imagen, y ${numero((w / lado) * 128)} de ancho en la reducida. ` +
+    `Tu cara ocupa ${numero(w)} × ${numero((y1 - y0) * alto)} píxeles de la imagen, y ${numero(px)} de ancho en la reducida. ` +
     "Con menos de 16, más o menos, deja de encontrarla.";
 }
 
@@ -493,6 +510,7 @@ function irA([nuevoTema, numeroEtapa], enfocar) {
   }
   $("dedos-bloque").hidden = !(tema === "manos" && [5, 6].includes(etapa));
   ofrecerCapas();
+  imagen.entrar(esOriginal() ? etapa : null);
   aplicarEspejo();
   actualizar(true);
   if (enfocar) visible.querySelector("h2").focus({ preventScroll: true });

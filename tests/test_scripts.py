@@ -6,6 +6,7 @@ incluye la ruta del proyecto, nunca afectan a los servicios reales.
 
 import hashlib
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -25,6 +26,31 @@ def puerto_libre():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
+
+
+class PruebaPrivacidad(unittest.TestCase):
+    """El repositorio es público: nunca debe llevar caras, imágenes, ejemplos ni claves."""
+
+    def git(self, *orden):
+        return subprocess.run(["git", "-C", RAIZ, *orden], capture_output=True, text=True)
+
+    def setUp(self):
+        if self.git("rev-parse").returncode:
+            self.skipTest("Esta copia no es un repositorio de Git.")
+
+    def test_git_no_sigue_datos_personales(self):
+        prohibido = re.compile(
+            r"(^|/)(datos|\.run)/|(^|/)\.env$|galeria\.json|clave_acceso|"
+            r"\.(png|jpe?g|webp|gif|bmp|mp4|webm|avi|wav|onnx|task|pkl|np[yz]|sqlite3?|db|pem|key)$", re.I)
+        seguidos = self.git("ls-files").stdout.splitlines()
+        self.assertGreater(len(seguidos), 100)
+        self.assertEqual([a for a in seguidos if prohibido.search(a)], [])
+
+    def test_lo_que_se_guarda_de_una_persona_esta_excluido(self):
+        for ruta in ("datos/experimental_rostros/galeria.json", "datos/ejemplos.sqlite3",
+                     "datos/clave_acceso", ".env", ".run/web.log",
+                     "modelos/cualquiera.onnx"):
+            self.assertEqual(self.git("check-ignore", "-q", ruta).returncode, 0, ruta)
 
 
 class PruebaScripts(unittest.TestCase):

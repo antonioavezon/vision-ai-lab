@@ -340,3 +340,16 @@ un navegador con fotografías: reconoce, distingue a otras tres personas, avisa 
 **Error encontrado y corregido:** con dos personas delante, la captura insistía más de 16 segundos sin decir por qué.
 
 **Pendiente para cerrarla:** M55 a M59, coste con ocho caras, medidas con la cámara real y pruebas con personas voluntarias.
+
+**Primera prueba con una persona:** el 23-12-2026 el usuario se capturó con su nombre y la aplicación le reconoció. Aún sin medir tiempos ni distancias.
+
+## Mejora de «Cómo funciona» · Fase 16 · 23-12-2026
+
+**Hecho:** las etapas 1, 2 y 3, de manos y cara, son lecciones completas: píxeles, color, resolución y detección, con explicación por voz, retos y el
+código que se ejecuta. Una prueba nueva impide subir datos personales al repositorio.
+
+**Pruebas (`scripts/probar.sh`):** todas superadas, incluidas las nuevas de zona, movimiento, búsqueda de la cara y privacidad.
+
+**Segunda comprobación:** en un navegador con fotografías, y 12 vistas sin desplazamiento horizontal a 320, 390 y 768 píxeles.
+
+**Limitación:** nadie ha seguido estas lecciones ante la cámara. Pendientes: M60 y M61.

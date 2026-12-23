@@ -42,5 +42,6 @@ iniciar() {
 
 errores=0
 for s in "${ELEGIDOS[@]}"; do iniciar "$s" || errores=1; done
+if [[ "$POC_ROSTROS" == si ]]; then aviso "reconocimiento facial experimental activado (docs/08)"; fi
 if [[ "$RED" == si && -n "$(pids_de web)" ]]; then mostrar_red; fi
 exit "$errores"

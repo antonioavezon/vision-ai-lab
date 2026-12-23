@@ -1,0 +1,133 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block titulo %}Reconocimiento facial experimental · Vision AI Lab{% endblock %}
+{% block clase %}ancho{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'panel/experimental/estilos.css' %}">
+<script type="module" src="{% static 'panel/experimental/rostros.js' %}"></script>{% endblock %}
+{% block contenido %}
+<h1 class="oculto">Reconocimiento facial experimental</h1>
+<div class="paneles lateral">
+  {% include "panel/partes/visor.html" %}
+
+  <div class="panel zona-controles">
+    {% include "panel/experimental/camara.html" %}
+
+    <h2>Modo</h2>
+    <div class="modos" role="radiogroup" aria-label="Modo">
+      <label><input type="radio" name="modo" value="mediapipe"> <span><b>A. Modelo actual</b> MediaPipe: un solo rostro</span></label>
+      <label><input type="radio" name="modo" value="deteccion"> <span><b>B. Detección múltiple</b> YuNet: cuántos hay y dónde</span></label>
+      <label><input type="radio" name="modo" value="identidad"> <span><b>C. Reconocimiento facial</b> YuNet y SFace: quién es, si está registrado</span></label>
+      <label><input type="radio" name="modo" value="comparacion"> <span><b>D. Comparación</b> todas las estrategias, misma imagen</span></label>
+    </div>
+
+    <h2>Cómo se busca</h2>
+    <div class="ajustes">
+      <label>Estrategia
+        <select id="estrategia">
+          <option value="completa">1. Imagen completa</option>
+          <option value="reducida">2. Reducida, recorte original</option>
+          <option value="regiones 2x2">3. Regiones 2 × 2</option>
+          <option value="regiones 3x3">4. Regiones 3 × 3</option>
+          <option value="hibrida">5. Global y, si cuesta, regiones</option>
+        </select>
+      </label>
+      <label>Máximo de rostros
+        <select id="maximo"><option>1</option><option>2</option><option>4</option><option>8</option></select>
+      </label>
+      <label>Análisis por segundo
+        <select id="fps"><option>1</option><option>2</option><option>5</option><option>10</option><option>15</option><option value="0">Máximo</option></select>
+      </label>
+      <label>Hilos de CPU
+        <select id="hilos"><option>1</option><option>2</option><option>4</option><option>8</option></select>
+      </label>
+      <label>Ancho al reducir
+        <select id="ancho_reducido"><option>320</option><option>480</option><option>640</option><option>960</option></select>
+      </label>
+      <label>Solape entre regiones
+        <select id="solape"><option value="0.1">10 %</option><option value="0.2">20 %</option><option value="0.3">30 %</option></select>
+      </label>
+    </div>
+    <p id="estrategia-nota" class="nota"></p>
+
+    <fieldset class="capas">
+      <legend>Mostrar en la imagen</legend>
+      <label class="casilla"><input type="checkbox" id="ver-medidas"> Ancho y alto</label>
+      <label class="casilla"><input type="checkbox" id="ver-calidad"> Calidad</label>
+      <label class="casilla"><input type="checkbox" id="ver-puntos"> Puntos de alineación</label>
+    </fieldset>
+    <ul class="exp-leyenda" aria-label="Colores">
+      <li data-color="verde">Coincidencia confirmada</li>
+      <li data-color="naranja">Pendiente o ambigua</li>
+      <li data-color="rojo">Sin coincidencia</li>
+      <li data-color="gris">Calidad insuficiente</li>
+      <li data-color="azul">Detectado, en análisis</li>
+    </ul>
+
+    <details>
+      <summary>Límites de calidad e identidad</summary>
+      <p class="nota">Los valores iniciales salen de pruebas con fotografías públicas, no de tu cámara. La similitud coseno va de −1 a 1 y <b>no es una probabilidad</b>.</p>
+      <form id="limites" class="limites-formulario"></form>
+      <div class="ajustes">
+        <button type="button" id="aplicar-limites">Aplicar</button>
+        <button type="button" id="reponer-limites">Volver a los iniciales</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="panel zona-resultado">
+    {% include "panel/experimental/pestanas.html" %}
+    <p class="exp-advertencia"><b>Experimental.</b> Solo reconoce a personas que aceptaron registrarse, y se equivoca. No lo uses para decidir quién entra ni para vigilar.</p>
+    <p id="exp-resumen" class="resultado" role="status">Enciende la cámara para empezar.</p>
+    <ul class="exp-cuentas">
+      <li><b id="n-detectados">0</b> detectados</li>
+      <li><b id="n-conocidos">0</b> reconocidos</li>
+      <li><b id="n-sin">0</b> sin coincidencia</li>
+      <li><b id="n-calidad">0</b> sin evidencia suficiente</li>
+    </ul>
+    <ul id="rostros" class="exp-rostros"></ul>
+
+    <section id="explicacion" aria-labelledby="t-explicacion" hidden>
+      <h2 id="t-explicacion"></h2>
+      <ol id="pasos" class="pasos"></ol>
+    </section>
+
+    <section id="comparacion" aria-labelledby="t-comparacion" hidden>
+      <h2 id="t-comparacion">Comparación sobre la misma imagen</h2>
+      <div class="tabla-ancha"><table class="datos-mano exp-tabla">
+        <thead><tr><th>Estrategia</th><th>Rostros</th><th>El menor</th><th>Tiempo</th><th>Pasadas</th><th>Mpx</th><th>Repetidos</th></tr></thead>
+        <tbody id="comparacion-cuerpo"></tbody>
+      </table></div>
+      <p class="nota">MediaPipe se compara solo en lo que hace: localizar un rostro. No identifica a nadie. «Repetidos» son los que se quitaron al unir regiones.</p>
+    </section>
+
+    <h2>Medidas</h2>
+    <dl class="medidas" id="medidas"></dl>
+
+    <section aria-labelledby="t-ensayos">
+      <h2 id="t-ensayos">Ensayos</h2>
+      <p class="nota">Mide la distancia con una cinta, indica quién hay y quédate en tu sitio. El sistema no calcula distancias: sin calibrar la cámara, sería inventarlas.</p>
+      <form id="ensayo" class="ajustes">
+        <label>Distancia (m) <input type="number" id="e-distancia" min="0.2" max="30" step="0.1" value="1"></label>
+        <label>Personas presentes <input type="number" id="e-personas" min="0" max="20" value="1" required></label>
+        <label>Duración <select id="e-duracion"><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label>
+        <label>Conjunto <select id="e-conjunto"><option>calibración</option><option>evaluación</option></select></label>
+        {% include "panel/partes/espera.html" %}
+        <fieldset class="capas"><legend>¿Quiénes de los registrados están?</legend><div id="e-esperadas"><span class="nota">No hay nadie registrado.</span></div></fieldset>
+        <fieldset class="capas"><legend>Condiciones</legend><div id="e-condiciones"></div></fieldset>
+        <button class="principal" id="e-empezar" disabled>Empezar el ensayo</button>
+      </form>
+      <p id="e-estado" class="nota" role="status"></p>
+      <div class="tabla-ancha"><table class="datos-mano exp-tabla">
+        <thead><tr><th>N.º</th><th>Distancia</th><th>Personas</th><th>Ancho</th><th>Detección</th><th>Identificación</th><th>Falsas</th><th>Rechazos</th><th>Sin evidencia</th><th>Estrategia</th></tr></thead>
+        <tbody id="ensayos"></tbody>
+      </table></div>
+      <div class="ajustes">
+        <a class="boton" href="{% url 'experimental_exportar' 'csv' %}">Exportar CSV</a>
+        <a class="boton" href="{% url 'experimental_exportar' 'json' %}">Exportar JSON</a>
+        <button type="button" id="e-borrar">Borrar los ensayos</button>
+      </div>
+      <p class="nota">Se exportan solo cifras: ni imágenes, ni vectores, ni nombres. Se pierden al reiniciar, así que expórtalos.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

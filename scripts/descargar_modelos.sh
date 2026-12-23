@@ -5,6 +5,7 @@
 #   --origen-local  busca antes una copia en esa carpeta; solo la lee.
 set -euo pipefail
 source "$(dirname "$0")/comun.sh"
+MANIFIESTO="${MANIFIESTO:-$RAIZ/modelos/manifiesto.tsv}"
 
 locales=()
 while (($#)); do
@@ -45,5 +46,5 @@ while IFS=$'\t' read -r sha ruta url; do
         fallo "$ruta: no se obtuvo o su huella no coincide; se descarta"
         errores=1
     fi
-done <"$RAIZ/modelos/manifiesto.tsv"
+done <"$MANIFIESTO"
 exit "$errores"

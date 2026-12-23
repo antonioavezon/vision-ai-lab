@@ -19,6 +19,7 @@
       <a href="{% url 'consulta' %}"{% if actual == 'consulta' %} aria-current="page"{% endif %}>Consulta</a>
       <a href="{% url 'configurar' %}"{% if actual == 'configurar' %} aria-current="page"{% endif %}>Configurar</a>
       <a href="{% url 'acerca' %}"{% if actual == 'acerca' %} aria-current="page"{% endif %}>Acerca de</a>
+      {% if poc_rostros %}<a href="{% url 'experimental' %}"{% if actual == 'experimental' or actual == 'experimental_registro' %} aria-current="page"{% endif %}>Rostros (experimental)</a>{% endif %}
       {% endwith %}
     </nav>{% endblock %}
   </header>

@@ -1,4 +1,5 @@
-from django.urls import path, register_converter
+from django.conf import settings
+from django.urls import include, path, register_converter
 from django.views.generic import RedirectView
 
 from panel import animo, aprendizaje, calibracion, preferencias, vistas
@@ -50,3 +51,6 @@ urlpatterns = [
     path("api/<tema:tema>/muestras/<int:id>", aprendizaje.muestra),
     path("health", vistas.salud, name="salud"),
 ]
+
+if settings.POC_ROSTROS:
+    urlpatterns.append(path("", include("panel.experimental.rutas")))

@@ -13,6 +13,7 @@ export PUERTO_WEB="${PUERTO_WEB:-8010}" PUERTO_VISION="${PUERTO_VISION:-8011}" P
 export TEMPERATURA_MAXIMA="${TEMPERATURA_MAXIMA:-95}"
 export RED="${RED:-no}"
 export DATOS="${DATOS:-$RAIZ/datos}" # ejemplos y clave de acceso; nunca se sube a Git
+export POC_ROSTROS="${POC_ROSTROS:-no}" # reconocimiento facial experimental (docs/08)
 export VOZ_MODELO="${VOZ_MODELO:-es_MX-ald-medium}"
 
 # Colores solo en una terminal: los registros y tuberías reciben texto limpio.

@@ -130,8 +130,7 @@ echo 'RED=si' >> .env
 **2. Reinicia la aplicación:**
 
 ```bash
-scripts/detener.sh
-scripts/ejecutar.sh
+scripts/reiniciar.sh
 ```
 
 Al final verás las direcciones y la clave, por ejemplo:

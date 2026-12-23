@@ -16,10 +16,10 @@
       <a href="{% url 'camara' %}"{% if actual == 'camara' %} aria-current="page"{% endif %}>Cámara</a>
       <a href="{% url 'como_funciona' %}"{% if actual == 'como_funciona' or actual == 'calibracion' %} aria-current="page"{% endif %}>Cómo funciona</a>
       <a href="{% url 'entrenamiento' %}"{% if actual == 'entrenamiento' %} aria-current="page"{% endif %}>Entrenamiento</a>
+      {% if poc_rostros %}<a href="{% url 'experimental' %}"{% if actual|slice:":12" == 'experimental' %} aria-current="page"{% endif %}>Identificación</a>{% endif %}
       <a href="{% url 'consulta' %}"{% if actual == 'consulta' %} aria-current="page"{% endif %}>Consulta</a>
       <a href="{% url 'configurar' %}"{% if actual == 'configurar' %} aria-current="page"{% endif %}>Configurar</a>
       <a href="{% url 'acerca' %}"{% if actual == 'acerca' %} aria-current="page"{% endif %}>Acerca de</a>
-      {% if poc_rostros %}<a href="{% url 'experimental' %}"{% if actual|slice:":12" == 'experimental' %} aria-current="page"{% endif %}>Rostros (experimental)</a>{% endif %}
       {% endwith %}
     </nav>{% endblock %}
   </header>

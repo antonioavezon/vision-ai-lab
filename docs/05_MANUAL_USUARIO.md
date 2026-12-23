@@ -239,7 +239,8 @@ que se gira arrastrando.
 
 ### Reconóceme (experimental)
 
-En el menú, «Rostros (experimental)». Aparece solo con `POC_ROSTROS=si` y en el propio equipo.
+Se enciende con `scripts/poc_rostros.sh iniciar`, que descarga lo que falte, reinicia la aplicación y comprueba que funciona. Aparece en el menú como
+**Identificación**, entre «Entrenamiento» y «Consulta», y solo en el propio equipo. Para quitarlo: `scripts/poc_rostros.sh parar`.
 
 1. Pulsa **Iniciar**, escribe tu nombre y marca la autorización.
 2. Pulsa **Capturar** y sigue las indicaciones: de frente, sonriendo, un poco a cada lado y de frente otra vez. Debes estar solo ante la cámara.
@@ -251,7 +252,7 @@ después de 30 segundos sin verte. A quien no conoce le muestra «¿Quién eres?
 **Olvidar** borra a una persona. Al cerrar la aplicación se olvida a todas, salvo que marques «Recordar estas caras». «Registro» permite añadir
 tomas una a una, y «Laboratorio» reúne los modos, las medidas y los ensayos.
 
-### Identificación (experimental)
+### Las lecciones de «Identificación» en «Cómo funciona»
 
 Tercer tema, junto a Manos y Cara. Aparece solo con `POC_ROSTROS=si` y en el propio equipo, nunca por la red. Tiene nueve etapas con las mismas
 piezas que las demás lecciones:

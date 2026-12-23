@@ -60,10 +60,13 @@ def cliente():
 @pytest.mark.parametrize("ruta", PAGINAS)
 def test_las_paginas_se_ven_en_este_equipo(cliente, ruta):
     html = cliente.get(ruta).content.decode()
-    assert "Rostros (experimental)" in html
+    menu = re.search(r'<nav aria-label="Principal">.*?</nav>', html, re.DOTALL).group()
+    assert re.findall(r">([^<>\s][^<>]*)</a>", menu)[2:5] == [
+        "Entrenamiento",
+        "Identificación",
+        "Consulta",
+    ]
     assert html.count('aria-current="page"') == 1
-    import re
-
     ids = re.findall(r'\bid="([^"]+)"', html)
     assert len(ids) == len(set(ids))
 
@@ -132,7 +135,7 @@ def test_la_bandera_decide_si_existe(valor, activa):
     codigo = (
         "import configuracion.asgi, sys; from django.test import Client;"
         "c = Client(headers={'host': '127.0.0.1'});"
-        "print(c.get('/experimental/').status_code, 'Rostros' in c.get('/acerca/').content.decode(),"
+        "print(c.get('/experimental/').status_code, 'Identificación' in c.get('/acerca/').content.decode(),"
         "any('experimental' in m for m in sys.modules))"
     )
     entorno = os.environ | {"POC_ROSTROS": valor, "DATOS": "/nonexistent"}
@@ -156,7 +159,7 @@ def test_reconoceme_pide_nombre_y_permiso_antes_de_capturar(cliente):
     assert re.search(r'<input id="nombre"[^>]*required', html)
     assert 'id="autorizo"' in html and "checked" not in html
     assert re.search(r'id="capturar"[^>]*disabled', html)
-    assert re.findall(r'aria-current="page">([^<]+)<', html) == ["Rostros (experimental)"]
+    assert re.findall(r'aria-current="page">([^<]+)<', html) == ["Identificación"]
 
 
 # --- Tema «Identificación» de «Cómo funciona» -----------------------------------------------

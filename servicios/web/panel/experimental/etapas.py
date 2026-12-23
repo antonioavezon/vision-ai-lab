@@ -530,7 +530,7 @@ ETAPAS = (
                 ),
                 (
                     "Aquí no se convierte el tamaño en metros: haría falta calibrar la cámara. Para medir "
-                    "distancias reales están los ensayos de «Rostros (experimental)»."
+                    "distancias reales están los ensayos de «Identificación», en «Laboratorio»."
                 ),
             ),
             formulas=(

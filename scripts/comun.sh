@@ -33,6 +33,16 @@ es_servicio() { [[ " ${SERVICIOS[*]} " == *" $1 "* ]]; }
 # proyecto, así que ningún programa ajeno puede tenerla por casualidad.
 marca_de() { echo "VISION_AI_LAB_MARCA=$RAIZ:$1"; }
 
+# Con qué código y configuración se inicia un servicio. Permite saber si se quedó atrás.
+version_de() { echo "VISION_AI_LAB_VERSION=$(git -C "$RAIZ" rev-parse HEAD 2>/dev/null || true):$POC_ROSTROS"; }
+
+al_dia() {
+    local pid
+    for pid in $(pids_de "$1"); do
+        grep -qzxF "$(version_de)" "/proc/$pid/environ" 2>/dev/null || return 1
+    done
+}
+
 # Muestra los PID de un servicio de ESTE proyecto, buscando su marca.
 # No se usa el nombre del proceso ni el puerto: podrían ser de otro programa.
 pids_de() {

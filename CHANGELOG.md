@@ -35,6 +35,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Cuatro rótulos con color, signo y texto: IA, cálculo, interpretación y representación educativa (Fase 15).
 - En cada etapa se elige qué se dibuja sobre la imagen, y se enlaza con las etapas donde aparece la misma idea (Fase 15).
 - Rostro en seis vistas, de la foto a la malla en 3D (etapa 4 de la cara).
+- Experimental, apagado por defecto: «Reconóceme» captura una cara con nombre, la señala al reconocerla y la saluda; e «Identificación», tercer tema de «Cómo funciona».
 - «Entrenamiento»: enseñar estados propios de la cara o las manos, confirmar cada captura y corregir los fallos.
 - Cuenta atrás en todas las preguntas y en «¿Cómo me siento?».
 - «Cómo funciona» reúne las etapas, los servicios y cómo aprendieron los modelos.

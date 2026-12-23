@@ -19,6 +19,10 @@ export const ESTADOS = {
 };
 export const tituloDe = (r) => (r.alias ? r.alias : ESTADOS[r.estado].texto);
 
+/** PNG en base64 → imagen. */
+export const imagenDe = (base64) =>
+  createImageBitmap(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: "image/png" }));
+
 export const api = (metodo, ruta, datos) => pedir(metodo, `/api/experimental/${ruta}`, datos);
 
 /** Resultados del módulo experimental. Mientras está abierta, el módulo trabaja. */
@@ -67,8 +71,9 @@ export class VisorRostros {
   elegido = null; // id del rostro seleccionado
   #recibido = 0;
 
-  constructor(al) {
+  constructor(al, { flechas = false } = {}) {
     this.al = al;
+    this.flechas = flechas; // señala a cada persona con su nombre, sin recuadros
     this.visor = new Visor({
       fotograma: () => this.dibujar(),
       estado: () => {
@@ -154,6 +159,7 @@ export class VisorRostros {
     const e = capas.width / 1280;
     // Se reflejan las coordenadas y no el lienzo, para que los textos no salgan al revés.
     const enX = (x) => (espejo ? capas.width - x : x);
+    if (this.flechas) return this.#dibujarNombres(p, datos.rostros, enX, e);
     for (const r of datos.rostros) {
       const { color } = ESTADOS[r.estado];
       const x = espejo ? enX(r.x + r.ancho) : r.x;
@@ -183,6 +189,67 @@ export class VisorRostros {
       p.fillRect(tx, ty, w, lineas.length * alto);
       p.fillStyle = TINTA;
       lineas.forEach((l, i) => p.fillText(l, tx + 7 * e, ty + (i + 0.5) * alto));
+    }
+  }
+
+  /** Un óvalo en la cara y una flecha desde el nombre: ◯ ← ANTONIO */
+  #dibujarNombres(p, rostros, enX, e) {
+    const { width: ancho, height: alto } = p.canvas;
+    const ocupadas = rostros.map((r) => ({ x: enX(r.x + r.ancho / 2) - r.ancho / 2, y: r.y, w: r.ancho, h: r.alto }));
+    // Primero los nombres: si falta sitio, que falte para los demás.
+    for (const r of rostros.toSorted((a, b) => (b.estado === "conocido") - (a.estado === "conocido"))) {
+      const { color } = ESTADOS[r.estado];
+      const conocido = r.estado === "conocido";
+      const [cx, cy] = [enX(r.x + r.ancho / 2), r.y + r.alto / 2];
+      const [rx, ry] = [r.ancho * 0.62, r.alto * 0.62];
+      p.lineCap = p.lineJoin = "round";
+      const trazar = (dibujar, grosor) => {
+        for (const [tinta, w] of [[TINTA, grosor + 3], [color, grosor]]) {
+          p.strokeStyle = tinta;
+          p.lineWidth = w * e;
+          p.beginPath();
+          dibujar();
+          p.stroke();
+        }
+      };
+      trazar(() => p.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI), conocido ? 6 : 3);
+      const texto = conocido ? r.alias.toLocaleUpperCase("es") : r.estado === "sin coincidencia" || r.estado === "sin referencias" ? "¿Quién eres?" : "…";
+      const cuerpo = (conocido ? 40 : 24) * e;
+      p.font = `700 ${cuerpo}px system-ui, sans-serif`;
+      p.textBaseline = "middle";
+      const [w, h] = [p.measureText(texto).width + cuerpo * 0.8, cuerpo * 1.5];
+      // El primer sitio libre: a un lado, al otro, encima o debajo. Nunca sobre otra cara.
+      const flecha = 70 * e;
+      const sitios = [
+        [cx + rx + flecha, cy - h / 2, 1, 0],
+        [cx - rx - flecha - w, cy - h / 2, -1, 0],
+        [cx - w / 2, cy - ry - flecha - h, 0, -1],
+        [cx - w / 2, cy + ry + flecha, 0, 1],
+      ];
+      const libre = ([x, y]) =>
+        x >= 0 && y >= 0 && x + w <= ancho && y + h <= alto && !ocupadas.some((o) => x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h);
+      const [tx, ty, dx, dy] = sitios.find(libre) ?? [Math.min(Math.max(cx - w / 2, 0), ancho - w), Math.min(cy + ry, alto - h), 0, 0];
+      ocupadas.push({ x: tx, y: ty, w, h });
+      if (dx || dy) {
+        const punta = [cx + dx * (rx + 8 * e), cy + dy * (ry + 8 * e)];
+        const cola = [tx + w / 2 - (dx * w) / 2, ty + h / 2 - (dy * h) / 2];
+        const ala = 18 * e;
+        // Las alas de la flecha se abren hacia la cola, a ambos lados de su dirección.
+        const lado = (s) => [punta[0] + dx * ala + dy * s * ala * 0.7, punta[1] + dy * ala + dx * s * ala * 0.7];
+        trazar(() => {
+          p.moveTo(...cola);
+          p.lineTo(...punta);
+          p.moveTo(...lado(1));
+          p.lineTo(...punta);
+          p.lineTo(...lado(-1));
+        }, 5);
+      }
+      p.fillStyle = color;
+      p.beginPath();
+      p.roundRect(tx, ty, w, h, 8 * e);
+      p.fill();
+      p.fillStyle = TINTA;
+      p.fillText(texto, tx + cuerpo * 0.4, ty + h / 2);
     }
   }
 }

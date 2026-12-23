@@ -30,7 +30,7 @@
 <dl class="medidas"><div data-destaca="previo"><dt>Similitud con la observación anterior</dt><dd id="i6-previo"></dd></div></dl>
 <p id="i6-nota" class="nota"></p>
 {% elif etapa.numero == 7 %}
-<p id="i7-vacio" class="nota">Para comparar hace falta alguien registrado. <a href="{% url 'experimental_registro' %}">Registrar a una persona voluntaria</a>, con entre 5 y 10 tomas.</p>
+<p id="i7-vacio" class="nota">Para comparar hace falta alguien registrado. <a href="{% url 'experimental' %}">Capturar tu cara con tu nombre</a>.</p>
 <div id="i7-lleno">
   <div class="dos-vectores">
     <div data-destaca="matriz-tuya"><h4>Lo que se ve ahora</h4><div id="i7-tuya"></div></div>
@@ -84,7 +84,7 @@
   </label>
   <label>Máximo de rostros <select id="i9-maximo"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
 </div>
-<p class="nota">La resolución elegida aquí no cambia la tuya habitual. <a href="{% url 'experimental' %}">Medir distancias reales con ensayos</a></p>
+<p class="nota">La resolución elegida aquí no cambia la tuya habitual. <a href="{% url 'experimental_laboratorio' %}">Medir distancias reales con ensayos</a></p>
 {% endif %}
 </div>
 {% if etapa.numero != 2 and etapa.numero != 4 and etapa.numero != 6 %}

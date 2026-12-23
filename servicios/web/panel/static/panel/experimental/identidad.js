@@ -6,7 +6,7 @@ import { $, numero, porcentaje } from "../comun.js";
 import { Retos } from "../retos.js";
 import { crear, fila } from "../tablas.js";
 import { Trazo } from "../trazo.js";
-import { api, ESTADOS, mostrarMedidas, Resultados, tituloDe } from "./comun.js";
+import { api, ESTADOS, imagenDe, mostrarMedidas, Resultados, tituloDe } from "./comun.js";
 import { aGrados, medio, medirCinco, preguntasIdentidad, PUNTOS, razon } from "./geometria5.js";
 import { Matriz } from "./matriz.js";
 
@@ -47,8 +47,6 @@ export const NOMBRES = {
   malla: "Malla",
   zonas: "Zonas",
 };
-
-const imagenDe = (base64) => createImageBitmap(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: "image/png" }));
 
 export class Identidad {
   #etapa = null;

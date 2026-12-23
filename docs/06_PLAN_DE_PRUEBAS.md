@@ -97,3 +97,8 @@ Objetivo de rendimiento: 30 FPS a 720p. Conseguido: 30 FPS con 24 a 45 ms de ret
 | M52 | «Explícamelo paso a paso» con la voz encendida, pausando y repitiendo | Lo que se dibuja corresponde a lo que se oye | Pendiente |
 | M53 | Pedir a alguien sin conocimientos que siga la lección y cuente con sus palabras cómo se decide | Anotar qué no se entendió | Pendiente |
 | M54 | Etapa 4 de la cara: las seis vistas, sonriendo y abriendo la boca; también en el teléfono | La malla sigue a la cara sin tirones | Pendiente |
+| M55 | Reconóceme: capturarte a un metro, con luz normal, y volver a mirar a la cámara | Te señala y te saluda por tu nombre; anotar cuántos segundos tarda | Pendiente |
+| M56 | Salir de la imagen 40 segundos y volver, cinco veces | Saluda en cada regreso, una sola vez | Pendiente |
+| M57 | Con una persona voluntaria no registrada, por separado y a tu lado | A ti te nombra; a ella le pregunta quién es. Anotar cualquier confusión | Pendiente |
+| M58 | Alejarte a 2, 3 y 4 metros medidos con cinta | Anotar hasta dónde te nombra | Pendiente |
+| M59 | Al día siguiente, con otra luz y otra ropa, habiendo marcado «Recordar» | Anotar si te reconoce | Pendiente |

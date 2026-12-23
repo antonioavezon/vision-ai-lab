@@ -237,6 +237,20 @@ que se gira arrastrando.
 | Interpretación | Reglas y límites que eligieron personas |
 | Representación educativa | Un dibujo o una simplificación para entenderlo |
 
+### Reconóceme (experimental)
+
+En el menú, «Rostros (experimental)». Aparece solo con `POC_ROSTROS=si` y en el propio equipo.
+
+1. Pulsa **Iniciar**, escribe tu nombre y marca la autorización.
+2. Pulsa **Capturar** y sigue las indicaciones: de frente, sonriendo, un poco a cada lado y de frente otra vez. Debes estar solo ante la cámara.
+3. Revisa las cinco tomas. Con **Sí, soy yo** se aprende tu cara; con **No, descartar** no se guarda nada.
+
+Desde entonces, cuando te vea, una flecha señalará tu cara con tu nombre y dirá «¡Hola, Antonio!». Saluda una vez al llegar, y otra si vuelves
+después de 30 segundos sin verte. A quien no conoce le muestra «¿Quién eres?».
+
+**Olvidar** borra a una persona. Al cerrar la aplicación se olvida a todas, salvo que marques «Recordar estas caras». «Registro» permite añadir
+tomas una a una, y «Laboratorio» reúne los modos, las medidas y los ensayos.
+
 ### Identificación (experimental)
 
 Tercer tema, junto a Manos y Cara. Aparece solo con `POC_ROSTROS=si` y en el propio equipo, nunca por la red. Tiene nueve etapas con las mismas
@@ -254,7 +268,7 @@ piezas que las demás lecciones:
 | 8. Decisión | Las preguntas que se siguen y dónde se detiene la tuya |
 | 9. Distancia y varias caras | Cada rostro por separado, y tu cara con cada vez menos píxeles |
 
-Las etapas 7 y 8 necesitan que alguien se registre voluntariamente en «Rostros (experimental)». El recorte y los 128 números se muestran solo del
+Las etapas 7 y 8 necesitan que alguien haya capturado su cara en «Reconóceme». El recorte y los 128 números se muestran solo del
 rostro elegido y no se guardan ni se exportan.
 
 ### Etapa 9: calibración y evaluación

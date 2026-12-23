@@ -18,7 +18,7 @@ from panel.experimental import etapas, vistas
 from panel.servicios import ErrorVision
 
 pytestmark = pytest.mark.django_db
-PAGINAS = ("/experimental/", "/experimental/registro/")
+PAGINAS = ("/experimental/", "/experimental/registro/", "/experimental/laboratorio/")
 SERVIDOR = "192.168.1.10:8010"
 ENSAYO = {
     "id": 1,
@@ -149,6 +149,14 @@ def test_la_bandera_decide_si_existe(valor, activa):
         cwd=Path(__file__).parents[1],
     )
     assert r.stdout.split() == (["200", "True", "True"] if activa else ["404", "False", "False"])
+
+
+def test_reconoceme_pide_nombre_y_permiso_antes_de_capturar(cliente):
+    html = cliente.get("/experimental/").content.decode()
+    assert re.search(r'<input id="nombre"[^>]*required', html)
+    assert 'id="autorizo"' in html and "checked" not in html
+    assert re.search(r'id="capturar"[^>]*disabled', html)
+    assert re.findall(r'aria-current="page">([^<]+)<', html) == ["Rostros (experimental)"]
 
 
 # --- Tema «Identificación» de «Cómo funciona» -----------------------------------------------

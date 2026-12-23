@@ -37,6 +37,13 @@ PERMITIDAS = tuple(
 @solo_este_equipo
 @require_GET
 @ensure_csrf_cookie
+def reconoceme(request):
+    return render(request, "panel/experimental/reconoceme.html", {"pagina": "reconoceme"})
+
+
+@solo_este_equipo
+@require_GET
+@ensure_csrf_cookie
 def rostros(request):
     return render(request, "panel/experimental/rostros.html", {"pagina": "rostros"})
 

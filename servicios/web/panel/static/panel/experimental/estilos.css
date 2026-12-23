@@ -33,7 +33,7 @@
 #pasos { min-height: 0; }
 .zona-controles .capas { margin-top: .9rem; }
 /* Tema «Identificación» de «Cómo funciona» */
-.pestanas:has([data-tema="identidad"]) { grid-template-columns: repeat(3, 1fr); }
+.pestanas:is(.tres, :has([data-tema="identidad"])) { grid-template-columns: repeat(3, 1fr); }
 .pixelada { image-rendering: pixelated; }
 .alineacion, .entra-sale { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin-bottom: .8rem; }
 .entra-sale { grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr); }
@@ -56,3 +56,15 @@
 .tamanos canvas { display: block; width: 100%; height: auto; border-radius: 5px; background: #0b0f0f; }
 #identidad-aviso:empty { display: none; }
 @media (max-width: 34rem) { .dos-vectores { gap: .6rem; } .alineacion { grid-template-columns: minmax(0, 1fr); } .alineacion figure:last-child { max-width: 11rem; } }
+/* Reconóceme */
+.saludo { margin: .4rem 0 0; padding: 1.1rem 1.2rem; border: 1px solid var(--linea); border-radius: 10px; }
+.saludo p { margin: 0; }
+#saludo { font-size: clamp(1.5rem, 4vw, 2.1rem); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.saludo:has(.conocido) { border-color: var(--bien); background: color-mix(in srgb, var(--bien) 12%, var(--panel)); }
+#saludo-detalle { min-height: 1.5em; margin-top: .3rem; }
+#captura .casilla { margin: .7rem 0; }
+.fotos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin: .4rem 0 .8rem; }
+.fotos canvas { width: 100%; height: auto; border-radius: 7px; background: #0b0f0f; }
+#captura-resultado { font-weight: 600; }
+:is(#captura-resultado, #revision-aviso):empty { display: none; }
+#personas li { align-items: center; }

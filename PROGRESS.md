@@ -334,4 +334,9 @@ distintos, y 12 vistas sin desplazamiento horizontal a 320, 390 y 768 píxeles.
 **Hecho:** módulo experimental apagado por defecto, y «Identificación» como tercer tema de «Cómo funciona», con nueve lecciones enlazadas con las
 de manos y cara.
 
-**Pendiente para cerrarla:** coste por rostro adicional, medidas con la cámara real, `docs/08` y pruebas con personas voluntarias.
+**«Reconóceme»:** captura con nombre en cinco tomas revisadas por la persona, flecha con su nombre sobre la imagen y saludo en voz alta. Comprobado en
+un navegador con fotografías: reconoce, distingue a otras tres personas, avisa si el nombre no cuadra, y recuerda u olvida según se elija.
+
+**Error encontrado y corregido:** con dos personas delante, la captura insistía más de 16 segundos sin decir por qué.
+
+**Pendiente para cerrarla:** M55 a M59, coste por rostro adicional, medidas con la cámara real, `docs/08` y pruebas con personas voluntarias.

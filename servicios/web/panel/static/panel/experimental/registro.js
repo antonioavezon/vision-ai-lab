@@ -3,7 +3,7 @@ import { $, numero } from "../comun.js";
 import { crear } from "../tablas.js";
 import { Cancelada, Temporizador } from "../temporizador.js";
 import { Voz } from "../voz.js";
-import { api, mostrarMedidas, tituloDe, VisorRostros } from "./comun.js";
+import { api, imagenDe, mostrarMedidas, tituloDe, VisorRostros } from "./comun.js";
 
 const TOMAS = {
   "de frente": "Mira a la cámara, a un metro.",
@@ -97,8 +97,7 @@ $("cancelar").addEventListener("click", () => (temporizador.cancelado = true));
 
 async function mostrarMuestra() {
   const { vista: png, calidad: c, parecida_a: parecida, similitud } = pendiente;
-  const bytes = Uint8Array.from(atob(png), (l) => l.charCodeAt(0));
-  $("muestra").getContext("2d").drawImage(await createImageBitmap(new Blob([bytes], { type: "image/png" })), 0, 0);
+  $("muestra").getContext("2d").drawImage(await imagenDe(png), 0, 0);
   mostrarMedidas($("muestra-calidad"), [
     ["Ancho", `${numero(c.ancho_px)} px`],
     ["Nitidez", numero(c.nitidez)],

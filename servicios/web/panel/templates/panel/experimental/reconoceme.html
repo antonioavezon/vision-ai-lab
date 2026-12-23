@@ -1,0 +1,62 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block titulo %}Reconóceme · Vision AI Lab{% endblock %}
+{% block clase %}ancho{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'panel/experimental/estilos.css' %}">
+<script type="module" src="{% static 'panel/experimental/reconoceme.js' %}"></script>{% endblock %}
+{% block contenido %}
+<h1 class="oculto">Reconóceme</h1>
+<div class="paneles lateral">
+  {% include "panel/partes/visor.html" %}
+
+  <div class="panel zona-controles">
+    {% include "panel/experimental/camara.html" %}
+    {% include "panel/partes/voz.html" with solo_respuestas=True %}
+  </div>
+
+  <div class="panel zona-resultado">
+    {% include "panel/experimental/pestanas.html" %}
+    <div class="saludo">
+      <p id="saludo" role="status">Conectando…</p>
+      <p id="saludo-detalle" class="nota"></p>
+    </div>
+
+    <section aria-labelledby="t-captura">
+      <h2 id="t-captura">Dime tu nombre</h2>
+      <p>Escríbelo y captura tu cara. Cuando vuelva a verte, te saludaré.</p>
+      <form id="captura">
+        <div class="ajustes"><label>Nombre <input id="nombre" maxlength="30" autocomplete="off" required></label></div>
+        <label class="casilla"><input type="checkbox" id="autorizo"> <span>La persona está aquí y autoriza que se registren los datos de su rostro en este equipo.</span></label>
+        {% include "panel/partes/espera.html" %}
+        <div class="ajustes">
+          <button id="capturar" class="principal" disabled>Capturar</button>
+          <button type="button" id="cancelar" hidden>Cancelar</button>
+        </div>
+      </form>
+      <p class="nota">Son cinco tomas seguidas, unos diez segundos. Sigue las indicaciones sobre la imagen.</p>
+      <p id="captura-resultado" role="status"></p>
+    </section>
+
+    <section id="revision" aria-labelledby="t-revision" hidden>
+      <h2 id="t-revision" tabindex="-1">¿Está ok?</h2>
+      <div id="revision-fotos" class="fotos" role="img" aria-label="Las tomas de tu cara"></div>
+      <p id="revision-aviso" class="aviso"></p>
+      <div class="ajustes">
+        <button type="button" id="si" class="principal">Sí, soy yo</button>
+        <button type="button" id="no">No, descartar</button>
+      </div>
+      <p class="nota">Las fotos se borran al responder. De cada una quedan 128 números para compararte.</p>
+    </section>
+
+    <section aria-labelledby="t-personas">
+      <h2 id="t-personas">A quién conozco</h2>
+      <p id="nadie" class="nota">Todavía a nadie.</p>
+      <ul id="personas" class="aprendidos"></ul>
+      <p id="galeria-aviso" class="aviso" hidden></p>
+      <label class="casilla"><input type="checkbox" id="recordar"> <span>Recordar estas caras al cerrar la aplicación.</span></label>
+      <p class="nota">Si no lo marcas, se olvidan al cerrarla. Si lo marcas, se guardan solo en este equipo, en un archivo que únicamente puede leer tu usuario. No va cifrado.</p>
+      <p class="nota"><a href="{% url 'como_funciona' %}#identidad-7">Cómo sé que eres tú</a>. Me puedo equivocar: no me uses para decidir quién entra ni para vigilar.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -6,6 +6,8 @@ que no interfiere con los servicios que ya estén en marcha.
 
 import http.client
 import json
+import re
+import re
 import shutil
 import socket
 import subprocess
@@ -77,6 +79,12 @@ class PruebaIntegracion(unittest.TestCase):
         self.assertEqual(inicial["configuraciones"][0]["umbrales"], vigentes["umbrales"])
         inicial = json.load(self.pedir("127.0.0.1", ruta="/api/cara/configuraciones"))
         self.assertEqual(inicial["configuraciones"][0]["umbrales"], vigentes["rostro"]["limites"])
+        # Cada fragmento de código que anuncian las lecciones existe en «vision».
+        pagina = self.pedir("127.0.0.1", ruta="/como-funciona/").read().decode()
+        fragmentos = set(re.findall(r'data-fragmento="([^"]+)"', pagina))
+        self.assertTrue(fragmentos)
+        for f in fragmentos:
+            self.assertEqual(self.pedir("127.0.0.1", ruta=f"/api/codigo/{f}").status, 200, f)
         self.assertEqual(self.codigo_ws("127.0.0.1"), 101)
 
         # Sin RED=si, nada responde en la dirección de red.

@@ -31,6 +31,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Detección del rostro y botón «¿Cómo me siento?», que describe la expresión y la lee en voz alta. Solo se analiza cuando se pide.
 - La cara tiene las mismas etapas, demostraciones, calibración y preguntas que las manos.
 - Explicación de cómo se entrenó cada red neuronal, según las fichas de Google.
+- «Cómo funciona»: lección completa del dedo doblado (etapas 5 y 6), con explicación guiada por voz, dibujo del ángulo y de las distancias sobre la mano, retos que se marcan solos, límite de prueba y tres niveles para profundizar, incluido el código que se está ejecutando (Fase 15).
+- Cuatro rótulos con color, signo y texto: IA, cálculo, interpretación y representación educativa (Fase 15).
+- En cada etapa se elige qué se dibuja sobre la imagen, y se enlaza con las etapas donde aparece la misma idea (Fase 15).
+- Rostro en seis vistas, de la foto a la malla en 3D (etapa 4 de la cara).
 - «Entrenamiento»: enseñar estados propios de la cara o las manos, confirmar cada captura y corregir los fallos.
 - Cuenta atrás en todas las preguntas y en «¿Cómo me siento?».
 - «Cómo funciona» reúne las etapas, los servicios y cómo aprendieron los modelos.

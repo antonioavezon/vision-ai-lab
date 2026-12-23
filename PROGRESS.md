@@ -313,3 +313,10 @@ los scripts y 3 de integración. Resultados en [`docs/07`](docs/07_RESULTADOS_PR
 horizontal, a 320, 390 y 768 píxeles.
 
 **Errores encontrados y corregidos:** los «rasgos que más pesan» salían todos iguales; y cancelar entre dos ejemplos de una sesión podía perderse.
+
+## Mejora de «Cómo funciona» · 23-12-2026
+
+**Hecho:** diagnóstico de todas las etapas, tabla de trabajo y plan por fases en [`docs/09`](docs/09_MEJORA_EDUCATIVA.md). Todavía no se ha
+cambiado la aplicación.
+
+**Pendiente:** aprobar el plan para empezar la fase 15.

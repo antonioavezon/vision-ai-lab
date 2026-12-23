@@ -178,6 +178,7 @@ Si además quieres borrar los registros y comprobar que la cámara y los puertos
 | «No se pudo abrir la cámara…» | Cierra la videollamada o el programa que la esté usando |
 | «Sin conexión con el servicio de visión» | Ejecuta `scripts/ejecutar.sh` |
 | El móvil no carga la página | Comprueba que use la misma red y que el cortafuegos permita el puerto: `sudo firewall-cmd --add-port=8010/tcp` |
+| No aparece «Identificación» en el menú | Ejecuta `scripts/poc_rostros.sh iniciar`. Solo se ve en el propio equipo, no desde el móvil |
 | Cualquier otra cosa | Ejecuta `scripts/verificar_entorno.sh`: indica qué falta y cómo resolverlo |
 
 ## Documentación

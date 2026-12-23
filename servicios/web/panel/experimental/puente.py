@@ -15,8 +15,7 @@ RUTA = "/ws/experimental"
 
 async def puente(scope, receive, send) -> None:
     await receive()  # websocket.connect
-    direccion = scope["client"][0] if scope.get("client") else ""
-    if not es_este_equipo(direccion) or not websocket_permitido(scope):
+    if not es_este_equipo(scope) or not websocket_permitido(scope):
         await send({"type": "websocket.close", "code": NO_PERMITIDO})
         return
     url = settings.URL_VISION.replace("http", "ws", 1) + "/experimental/ws"

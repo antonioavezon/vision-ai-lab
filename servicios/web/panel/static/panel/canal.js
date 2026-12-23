@@ -13,6 +13,7 @@ export function desempaquetar(mensaje) {
 export class Canal {
   #ws = null;
   #visible = true;
+  #abierta = false; // si ya lo estuvo alguna vez
 
   /** «al» contiene las funciones conectar, anatomia, estado, fotograma, aviso y desconectar. */
   constructor(url, al) {
@@ -35,7 +36,11 @@ export class Canal {
   #conectar() {
     const ws = (this.#ws = new WebSocket(this.url));
     ws.binaryType = "arraybuffer";
-    ws.onopen = () => this.al.conectar();
+    ws.onopen = () => {
+      if (this.#abierta) dispatchEvent(new Event("reconectado"));
+      this.#abierta = true;
+      this.al.conectar();
+    };
     ws.onmessage = ({ data }) => {
       if (typeof data !== "string") return this.al.fotograma(desempaquetar(data));
       const mensaje = JSON.parse(data);

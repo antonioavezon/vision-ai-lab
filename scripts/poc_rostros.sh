@@ -30,7 +30,11 @@ comprobar() {
     if curl -sf -m 5 -o /dev/null "$url"; then
         ok "identificación en marcha"
         echo "Abre en este equipo: $url"
-        echo "Si ya tenías la aplicación abierta, recarga la página."
+        # Desde una terminal con escritorio, se abre sola.
+        if [[ -t 1 && -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v xdg-open >/dev/null; then
+            xdg-open "$url" >/dev/null 2>&1 &
+            echo "La abro en tu navegador."
+        fi
     else
         fallo "la aplicación responde, pero no la pantalla de identificación. Mira .run/web.log"
         return 1

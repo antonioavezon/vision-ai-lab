@@ -1,6 +1,7 @@
 """Configuración de Django. Solo se activa lo que el proyecto ya utiliza."""
 
 import os
+import secrets
 from pathlib import Path
 
 from django.core.management.utils import get_random_secret_key
@@ -10,6 +11,8 @@ from django.utils.csp import CSP
 # inicio. Cuando los haya, deberá conservarse entre reinicios.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or get_random_secret_key()
 DEBUG = False
+# Cambia en cada arranque: así una página abierta sabe que se quedó atrás (al_dia.js).
+INICIO = secrets.token_hex(8)
 
 # Con RED=si se puede entrar desde otros equipos, pero solo con la clave de acceso.
 CLAVE_ACCESO = os.environ.get("CLAVE_ACCESO", "") if os.environ.get("RED") == "si" else ""
@@ -71,6 +74,8 @@ TIME_ZONE = "America/Santiago"
 # WhiteNoise sirve el CSS y el JavaScript directamente desde cada aplicación.
 STATIC_URL = "static/"
 WHITENOISE_USE_FINDERS = True
+# El navegador pregunta siempre si cambió: tras actualizar, no mezcla código nuevo y antiguo.
+WHITENOISE_MAX_AGE = 0
 
 # El navegador solo puede cargar recursos de esta aplicación: nada de internet.
 SECURE_CSP = {

@@ -77,10 +77,11 @@ def aplicar_en_vision() -> None:
 
 def contexto(request) -> dict:
     """Disponible en todas las plantillas, salvo para quien aún no ha entrado."""
+    comun = {"inicio": settings.INICIO}
     if request.path == "/entrar/":
-        return {}
+        return comun
     p = leer()
-    return {"preferencias": {c: p[c] for c in ("video", "voz", "cara_seria")}}
+    return comun | {"preferencias": {c: p[c] for c in ("video", "voz", "cara_seria")}}
 
 
 @require_GET

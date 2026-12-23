@@ -185,3 +185,17 @@ def test_rechaza_un_dominio_ajeno():
 def test_el_navegador_solo_puede_cargar_recursos_propios():
     politica = cliente.get("/").headers["Content-Security-Policy"]
     assert "default-src 'self'" in politica
+
+
+def test_una_pagina_abierta_puede_saber_que_la_aplicacion_se_reinicio():
+    en_marcha = cliente.get("/health").json()["inicio"]
+    for ruta in ("/", "/consulta/", "/entrar/"):
+        html = cliente.get(ruta).content.decode()
+        assert f'<meta name="inicio" content="{en_marcha}">' in html
+        assert "panel/al_dia.js" in html
+    with override_settings(INICIO="otro"):  # otro arranque
+        assert cliente.get("/health").json()["inicio"] != en_marcha
+
+
+def test_el_navegador_no_guarda_codigo_antiguo():
+    assert "max-age=0" in cliente.get("/static/panel/visor.js")["Cache-Control"]

@@ -15,6 +15,7 @@ from django.conf import settings
 from django.test import Client, override_settings
 
 from panel.experimental import etapas, vistas
+from panel.experimental.acceso import es_este_equipo
 from panel.servicios import ErrorVision
 
 pytestmark = pytest.mark.django_db
@@ -225,3 +226,24 @@ def test_el_detalle_de_un_rostro_solo_se_pide_por_su_numero(cliente, vision):
     assert vision[-1][:2] == ("GET", "/experimental/detalle/3/0")
     for ruta in ("detalle", "detalle/3", "detalle/3/x", "detalle/3/0/vector"):
         assert cliente.get(f"/api/experimental/{ruta}").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("cliente", "servidor", "esperado"),
+    [
+        ("127.0.0.1", "127.0.0.1", True),
+        ("::1", "::1", True),
+        ("192.168.1.10", "192.168.1.10", True),  # el mismo equipo, por su dirección de red
+        ("192.168.1.50", "192.168.1.10", False),
+        ("", "", False),
+        ("testclient", "testserver", False),
+    ],
+)
+def test_solo_cuenta_como_este_equipo_quien_lo_es(cliente, servidor, esperado):
+    assert es_este_equipo({"client": (cliente, 5000), "server": (servidor, 8010)}) is esperado
+
+
+def test_sin_direcciones_no_se_supone_nada():
+    assert not es_este_equipo({})
+    assert not es_este_equipo({"client": None, "server": ("127.0.0.1", 8010)})
+    assert not es_este_equipo({"client": ("192.168.1.50", 1), "server": None})

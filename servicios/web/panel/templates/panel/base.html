@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="inicio" content="{{ inicio }}">
   <title>{% block titulo %}Vision AI Lab{% endblock %}</title>
   <link rel="icon" href="{% static 'panel/icono.svg' %}">
   <link rel="stylesheet" href="{% static 'panel/estilos.css' %}">
+  <script type="module" src="{% static 'panel/al_dia.js' %}"></script>
   {% block scripts %}{% endblock %}
 </head>
 <body>

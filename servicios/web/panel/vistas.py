@@ -210,4 +210,4 @@ def estado(request):
 
 @require_GET
 def salud(request):
-    return JsonResponse({"status": "healthy"})
+    return JsonResponse({"status": "healthy", "inicio": settings.INICIO})

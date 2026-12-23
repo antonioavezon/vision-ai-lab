@@ -38,6 +38,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Experimental, apagado por defecto: «Reconóceme» captura una cara con nombre, la señala al reconocerla y la saluda; e «Identificación», tercer tema de «Cómo funciona».
 - `scripts/poc_rostros.sh iniciar` enciende la identificación en un solo paso, y `scripts/reiniciar.sh` aplica cambios. `ejecutar.sh` avisa si lo que está en marcha es anterior a los cambios.
 - «Identificación» aparece en el menú, entre «Entrenamiento» y «Consulta».
+- Las páginas abiertas se actualizan solas cuando la aplicación se reinicia; si hay algo escrito, avisan. El navegador ya no usa código antiguo durante un minuto.
+- «Identificación» aparece también al entrar desde el propio equipo con su dirección de red, y el lanzador la abre en el navegador.
 - «Entrenamiento»: enseñar estados propios de la cara o las manos, confirmar cada captura y corregir los fallos.
 - Cuenta atrás en todas las preguntas y en «¿Cómo me siento?».
 - «Cómo funciona» reúne las etapas, los servicios y cómo aprendieron los modelos.

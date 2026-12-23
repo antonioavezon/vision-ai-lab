@@ -46,7 +46,19 @@ h3 { font-size: 1rem; margin: 0; }
 [data-estado="caido"] output { color: var(--mal); }
 
 .origen { display: inline-block; margin-right: .4rem; padding: 0 .5rem; border: 1px solid var(--linea); border-radius: 5px; color: var(--texto); }
-.origen[data-origen="IA"] { border-color: var(--acento); color: var(--acento); font-weight: 600; }
+/* Cuatro categorías: cada una con su color, su signo y su texto. */
+.origen[data-origen="IA"] { --tono: light-dark(#0f766e, #4fc4b7); }
+.origen[data-origen="Cálculo"] { --tono: light-dark(#1d5fa8, #7db8f5); }
+.origen[data-origen="Interpretación"] { --tono: light-dark(#9a4f00, #f0ae62); }
+.origen[data-origen="Representación educativa"] { --tono: light-dark(#86378f, #dc9be4); border-style: dashed; }
+.origen:is([data-origen="IA"], [data-origen="Cálculo"], [data-origen="Interpretación"], [data-origen="Representación educativa"]) { border-color: var(--tono); color: var(--tono); font-weight: 600; }
+.origen::before { margin-right: .35em; }
+.origen[data-origen="IA"]::before { content: "◆" / ""; }
+.origen[data-origen="Cálculo"]::before { content: "=" / ""; }
+.origen[data-origen="Interpretación"]::before { content: "≥" / ""; }
+.origen[data-origen="Representación educativa"]::before { content: "✎" / ""; }
+.rotulos { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .9rem 0 0; padding: 0; font-size: .9rem; color: var(--suave); }
+.rotulos .origen { margin-right: .2rem; }
 
 @media (max-width: 34rem) {
   .servicios li { grid-template-columns: 1fr auto; gap: 0 1rem; }
@@ -358,6 +370,75 @@ input:not([type]) { font: inherit; color: var(--texto); background: var(--panel)
 .paneles.lateral.con-intro { grid-template: "intro intro" auto "visor resultado" auto "controles resultado" 1fr / minmax(0, 3fr) minmax(22rem, 2.4fr); }
 .aprendieron { margin-top: 2rem; }
 .aprendieron :is(p, dd) { text-align: justify; hyphens: auto; }
+/* Lecciones: idea, explicación guiada, demostración, retos y niveles */
+.idea { font-size: 1.12rem; margin: 0 0 .9rem; }
+.mayuscula::first-letter { text-transform: uppercase; }
+.mayuscula { display: inline-block; }
+.guia { margin: 0 0 1.2rem; }
+.guia.activa { padding: .9rem 1rem; border: 1px solid var(--acento); border-radius: 10px; background: color-mix(in srgb, var(--acento) 8%, var(--panel)); }
+.guia-pasos { list-style: none; margin: 0; padding: 0; }
+.guia-pasos li { min-height: 5.8em; font-size: 1.08rem; }
+.guia-botones { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.guia-cuenta { margin: 0 0 0 .4rem; }
+.senalado { outline: 3px solid var(--acento); outline-offset: 5px; border-radius: 5px; }
+.titulo-control { margin: .9rem 0 .4rem; font-size: .9rem; color: var(--suave); }
+.dedos-elegir button { border-left: 6px solid var(--dedo); }
+.dedos-elegir button::first-letter { text-transform: uppercase; }
+.dedos-elegir [aria-pressed="true"] { border-left-color: var(--dedo); }
+#capas-elegibles { margin-top: .9rem; }
+.demo { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr); gap: 1rem; align-items: center; }
+.demo p { margin: 0 0 .3rem; }
+.dibujo-angulo { display: block; width: 100%; height: auto; font: 600 15px system-ui, sans-serif; fill: var(--texto); }
+.dibujo-angulo .arco { fill: color-mix(in srgb, var(--acento) 30%, transparent); stroke: var(--acento); stroke-width: 2; }
+.dibujo-angulo .vertice { fill: var(--texto); }
+.dibujo-angulo .valor { font-size: 27px; font-weight: 700; }
+.dibujo-angulo.sin-dato :is(line, circle, .arco) { opacity: .25; }
+.dibujo-angulo line { stroke-opacity: 1; }
+.barras.distancias-dedo li { padding: .35rem .6rem; }
+.distancias-dedo .punta { --color: light-dark(#8fcf86, #5d8f57); }
+.distancias-dedo .media { --color: light-dark(#f5a9c8, #a35a78); }
+.barras.distancias-dedo li { background: linear-gradient(90deg, var(--color) var(--valor), transparent var(--valor)); }
+.malla3d { display: block; width: 100%; max-width: 26rem; aspect-ratio: 1; margin: .7rem 0 .4rem; border-radius: 7px; background: #0b0f0f; }
+.malla3d.girable { cursor: grab; touch-action: pan-y; }
+.camino { margin: .4rem 0; padding: 0; list-style: none; counter-reset: pregunta; }
+.camino li { counter-increment: pregunta; display: flex; justify-content: space-between; gap: 1rem; padding: .45rem .7rem; border-left: 4px solid var(--linea); }
+.camino li + li { margin-top: .3rem; }
+.camino span::before { content: counter(pregunta) ". "; color: var(--suave); }
+.camino b { text-align: right; flex: none; max-width: 45%; }
+.camino [data-respuesta="si"] { border-left-color: var(--bien); background: color-mix(in srgb, var(--bien) 14%, transparent); }
+.camino [data-respuesta="no"] { border-left-color: var(--texto); }
+.camino [data-respuesta="omitida"] { color: var(--suave); }
+.camino [data-respuesta="omitida"] b { font-weight: 400; }
+.enlace { padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; }
+.retos { list-style: none; margin: .4rem 0 0; padding: 0; }
+.retos li { padding: .25rem 0 .25rem 1.9rem; position: relative; }
+.retos .marca { position: absolute; left: 0; top: .42rem; width: 1.2rem; height: 1.2rem; border: 2px solid var(--suave); border-radius: 50%; }
+.retos .hecho { color: var(--bien); }
+.retos .hecho .marca { border-color: var(--bien); background: var(--bien); }
+.retos .hecho .marca::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: .85rem; line-height: 1; color: var(--panel); }
+.preguntas { margin: 1.6rem 0 0; }
+.preguntas div { padding: .7rem 0; border-top: 1px solid var(--linea); }
+.preguntas dt { font-weight: 600; }
+.preguntas dd { margin: .15rem 0 0; }
+.niveles details { margin: 0; }
+.niveles details:last-child { border-bottom: 1px solid var(--linea); }
+.formulas { margin: 0 0 .8rem; }
+.formulas div { padding: .4rem 0; }
+.formulas dt { overflow-x: auto; }
+.formulas code { font: 1rem/1.5 ui-monospace, monospace; white-space: pre; }
+.formulas dd { margin: 0; color: var(--suave); }
+.codigo { margin: 0 0 1.2rem; }
+.codigo figcaption { text-align: left; }
+.codigo small { color: var(--suave); overflow-wrap: anywhere; }
+.codigo pre { margin: .4rem 0 0; padding: .8rem 1rem; overflow-x: auto; border: 1px solid var(--linea); border-radius: 7px; background: var(--fondo); font: .84rem/1.5 ui-monospace, monospace; text-align: left; tab-size: 4; }
+.codigo code { font: inherit; }
+@media (max-width: 34rem) {
+  .demo { grid-template-columns: minmax(0, 1fr); }
+  .dibujo-angulo { max-width: 11rem; margin: 0 auto; }
+  .guia-pasos li { min-height: 7.4em; }
+  .camino li { display: block; }
+  .camino b { display: block; max-width: none; text-align: left; }
+}
 /* Manos y cara, con el mismo peso */
 .columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
 .columnas h3 { font-size: 1.1rem; }

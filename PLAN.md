@@ -19,6 +19,7 @@ Cada fase se cierra solo con evidencias. El estado actual está en [`PROGRESS.md
 | 12 | Dashboard de consulta | Responde con datos reales, indica el momento y reconoce lo que no sabe |
 | 13 | Voz con Piper | Tres modalidades, sin repetir ni superponer; la aplicación funciona sin Piper |
 | 14 | Optimización y pruebas finales | Todos los escenarios de `docs/06_PLAN_DE_PRUEBAS.md` con resultado registrado |
+| 15–21 | Mejora de «Cómo funciona» (propuesta, sin aprobar) | Detalle y criterios en [`docs/09`](docs/09_MEJORA_EDUCATIVA.md) |
 
 Añadido después a petición del usuario: detección del rostro, «¿Cómo me siento?» y el mismo recorrido de aprendizaje para la cara que para las manos.
 

@@ -1,0 +1,15 @@
+<div class="guia">
+  <ol class="guia-pasos">
+    {% for e in etapa.leccion.guia %}<li data-senal="{{ e.senal }}">{{ e.texto }}</li>
+    {% endfor %}
+  </ol>
+  <div class="guia-botones">
+    <button type="button" data-guia="empezar" class="principal" hidden>Explícamelo paso a paso</button>
+    <button type="button" data-guia="anterior" hidden>Anterior</button>
+    <button type="button" data-guia="pausar" hidden>Pausar</button>
+    <button type="button" data-guia="siguiente" hidden>Siguiente</button>
+    <button type="button" data-guia="repetir" hidden>Repetir</button>
+    <button type="button" data-guia="detener" hidden>Cerrar</button>
+    <span class="guia-cuenta nota" role="status"></span>
+  </div>
+</div>

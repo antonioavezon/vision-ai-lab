@@ -198,7 +198,7 @@ function pasosCara(rostro) {
     lista.push(
       ["IA", "Otra red sitúa 478 puntos en la cara."],
       ["IA", "Una tercera lee esos puntos y mide 52 gestos, de 0 a 1."],
-      ["Cálculo", "Unas reglas comparan once de ellos con sus límites y eligen la expresión."],
+      ["Interpretación", "Unas reglas comparan once de ellos con sus límites y eligen la expresión."],
       ["Cálculo", "De cada gesto se usa el valor central de los últimos instantes, para que un parpadeo no se note."],
     );
   }
@@ -214,7 +214,7 @@ function pasosManos(manos) {
       ["IA", "Otra red sitúa 21 puntos en cada mano e indica si es izquierda o derecha."],
       ["Convención", "Cada punto tiene un número fijo, del 0 al 20. Los nombres de los dedos salen de ese número, no de la IA."],
       ["Cálculo", "Con esos puntos se miden, en tres dimensiones, los huesos y los ángulos de cada articulación."],
-      ["Cálculo", "Un dedo está extendido si su punta se aleja de la mano. No influye hacia dónde apunta."],
+      ["Interpretación", "Un dedo está extendido si su punta se aleja de la mano. No influye hacia dónde apunta."],
       ["Cálculo", "Se elige el estado más repetido en los últimos instantes, para que un error breve no se note."],
       ["Cálculo", "El recuadro es el menor rectángulo que contiene esos puntos, con un pequeño margen."],
     );

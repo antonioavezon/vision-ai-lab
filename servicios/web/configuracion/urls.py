@@ -34,6 +34,7 @@ urlpatterns = [
     path("api/voz", vistas.voz),
     path("api/animo", animo.animo),
     path("api/animo/cara-seria", animo.cara_seria),
+    path("api/codigo/<slug:nombre>", vistas.codigo),
     path("api/historial", vistas.historial),
     path("api/estado", vistas.estado, name="estado"),
     path("api/<tema:tema>/ejemplos", calibracion.ejemplos),

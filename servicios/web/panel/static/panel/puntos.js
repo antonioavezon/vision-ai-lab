@@ -67,6 +67,11 @@ export class TablaPuntos {
     this.#cambiar();
   }
 
+  /** Elige un punto sin alternar: volver a pedirlo no lo suelta. */
+  fijar(id) {
+    if (this.#punto !== id) this.elegir(id);
+  }
+
   elegirCerca(x, y, lienzo, espejo) {
     let mejor = { distancia: lienzo.width * DISTANCIA_MAXIMA };
     this.#manos.forEach((mano, indice) =>

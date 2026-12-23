@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException, WebSocket
 from pydantic import BaseModel, Field, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import codigo
 from .analisis.analizador import Analizador, Criterio
 from .analisis.aprendizaje import Aprendizaje, rasgos_cara
 from .analisis.clasificacion import Umbrales, clasificar_mano
@@ -203,6 +204,13 @@ def crear_app(crear: Callable[[], Servicio] = crear_servicio) -> FastAPI:
             "resultado": describir_resultado(ultimo) if ultimo else None,
             "eventos": [asdict(e) for e in app.state.servicio.registro.eventos()],
         }
+
+    @app.get("/codigo/{nombre}")
+    def leer_codigo(nombre: str):
+        try:
+            return codigo.leer(nombre)
+        except KeyError:
+            raise HTTPException(404, "Ese fragmento no existe.") from None
 
     @app.put("/umbrales")
     async def cambiar_umbrales(datos: dict):

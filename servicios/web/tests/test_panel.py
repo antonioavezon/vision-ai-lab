@@ -7,7 +7,7 @@ import pytest
 from django.test import Client, override_settings
 
 from panel.autor import AUTOR
-from panel.etapas import APRENDIZAJE, POR_TEMA
+from panel.etapas import APRENDIZAJE, ETAPAS, POR_TEMA
 
 pytestmark = pytest.mark.django_db
 cliente = Client(headers={"host": "127.0.0.1"})
@@ -78,8 +78,40 @@ def test_las_manos_y_la_cara_tienen_las_mismas_etapas():
     assert [e.numero for e in POR_TEMA["manos"]] == [*range(1, 9), 10]
     assert [e.numero for e in POR_TEMA["cara"]] == [*range(1, 9), 10]
     for etapas in POR_TEMA.values():
-        assert all(e.red for e in etapas if e.origen == "IA")
+        # La 10 entrena un clasificador propio: no tiene ficha de Google.
+        assert [e.numero for e in etapas if e.origen == "IA" and not e.red] == [10]
         assert not any(e.red for e in etapas if e.origen != "IA")
+
+
+def test_los_origenes_son_los_rotulos_acordados():
+    origenes = {o for e in ETAPAS for o in (e.origen, e.ademas) if o}
+    assert origenes == {"Cámara", "IA", "Cálculo", "Interpretación"}
+
+
+def test_las_lecciones_responden_las_preguntas_y_ofrecen_los_tres_niveles():
+    html = cliente.get("/como-funciona/").content.decode()
+    lecciones = [e.leccion for e in ETAPAS if e.leccion]
+    assert lecciones
+    for leccion in lecciones:
+        assert all(texto for _, texto in leccion.preguntas)
+        assert leccion.guia and leccion.tecnica and leccion.formulas and leccion.codigo
+        # Un paso largo sonaría partido y no coincidiría con lo que se señala.
+        assert all(len(e.texto) <= 400 and e.senal for e in leccion.guia)
+    assert html.count('class="guia"') == len(lecciones)
+
+
+def test_los_enlaces_entre_etapas_llevan_a_una_que_existe():
+    html = cliente.get("/como-funciona/").content.decode()
+    enlaces = [x for e in ETAPAS for x in e.enlaces]
+    assert enlaces
+    for x in enlaces:
+        assert x.numero in [e.numero for e in POR_TEMA[x.tema]]
+        assert f'href="#{x.ancla}"' in html
+
+
+def test_el_codigo_no_responde_si_vision_no_esta():
+    with override_settings(URL_VISION="http://127.0.0.1:1"):
+        assert cliente.get("/api/codigo/angulo").status_code == 503
 
 
 def test_como_funciona_solo_muestra_la_primera_etapa():

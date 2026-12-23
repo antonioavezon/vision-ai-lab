@@ -14,7 +14,13 @@ from .etapas import APRENDIZAJE, ETAPAS, POR_TEMA
 from .interprete import interpretar, narrar, resumir
 from .preferencias import VELOCIDADES, VOCES
 from .preferencias import leer as leer_preferencias
-from .servicios import comprobar_servicios, consultar_resultado, sintetizar
+from .servicios import (
+    ErrorVision,
+    comprobar_servicios,
+    consultar_resultado,
+    leer_codigo,
+    sintetizar,
+)
 
 LARGO_MAXIMO = 200
 LARGO_MAXIMO_VOZ = 800
@@ -54,6 +60,15 @@ def camara(request):
 def como_funciona(request):
     contexto = {"etapas": ETAPAS, "temas": POR_TEMA, "pasos": APRENDIZAJE}
     return render(request, "panel/como_funciona.html", contexto)
+
+
+@require_GET
+def codigo(request, nombre: str):
+    """Código que ejecuta la aplicación, para enseñarlo en una lección."""
+    try:
+        return JsonResponse(leer_codigo(nombre))
+    except ErrorVision as error:
+        return JsonResponse({"error": str(error)}, status=error.codigo)
 
 
 def _manos(respuesta: dict) -> list[dict] | None:
